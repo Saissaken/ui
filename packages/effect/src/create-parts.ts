@@ -43,6 +43,42 @@ class Core {
   callbacks: Record<string, (...args: unknown[]) => unknown> = {}
 }
 
+// Instances driven by a controller, so parts outside the component, like a
+// trigger in a table row, can find them, with what to tell when one changes.
+type Entry = {
+  instance: PrimitiveInstance | undefined
+  watchers: Set<() => void>
+}
+const controlled = new WeakMap<object, Entry>()
+
+function entryOf(controller: object) {
+  let entry = controlled.get(controller)
+  if (!entry) {
+    controlled.set(
+      controller,
+      (entry = { instance: undefined, watchers: new Set() })
+    )
+  }
+  return entry
+}
+
+// Registers an instance with its controller while it runs in a page, and
+// returns what removes it.
+function register(controller: unknown, instance: PrimitiveInstance) {
+  if (typeof controller !== "object" || controller === null) {
+    return () => {}
+  }
+  const entry = entryOf(controller)
+  entry.instance = instance
+  entry.watchers.forEach((watch) => watch())
+  return () => {
+    if (entry.instance === instance) {
+      entry.instance = undefined
+      entry.watchers.forEach((watch) => watch())
+    }
+  }
+}
+
 // Never on the wire: the server's page state and history entries hold `null`,
 // and a client render that adopts them makes its own instance, with the same ids.
 const CoreSlot = Schema.Null.pipe(
@@ -402,6 +438,7 @@ function createParts<
           // What reaches outside the instance, like its controller, starts
           // once it runs in a page, since a server never stops it.
           keep(instance)
+          const unregister = register(core.props?.controller, instance)
           const unsubscribe = instance.subscribe(() => {
             if (!core.applying) {
               emit(CoreMessage.Rendered({ version: renderVersion(instance) }))
@@ -409,6 +446,7 @@ function createParts<
           })
           return () => {
             unsubscribe()
+            unregister()
             core.emit = undefined
             // Leaving the page settles a pending controller `open()` and detaches the controller.
             instance.destroy()
@@ -458,7 +496,204 @@ function createParts<
   }) as unknown as PartsComponent<P, Tags>
 }
 
+// What a connected component holds: the controller it reads, and whether it
+// runs in a page, since a controller finds its instance only there.
+class Connection {
+  controller: object | undefined = undefined
+  mounted = false
+}
+
+const ConnectionSlot = Schema.Null.pipe(
+  Schema.decodeTo(
+    Schema.declare(
+      (value): value is Connection => value instanceof Connection,
+      {
+        identifier: "UiSdk.Connection",
+      }
+    ),
+    SchemaTransformation.transform({
+      decode: () => new Connection(),
+      encode: () => null,
+    })
+  )
+)
+
+const ConnectionModel = Schema.Struct({
+  version: Schema.Number,
+  connection: ConnectionSlot,
+})
+
+const ConnectionMessage = UiSchema.TaggedEnum({
+  // The controller's instance changed, or something it renders did.
+  Rendered: { version: Schema.Number },
+})
+type ConnectionMessage = typeof ConnectionMessage.Type
+
+/**
+ * What the `view` closure of a component `createConnected` made gets: the
+ * instance its controller drives, once it runs in the page, and a part for
+ * each slot named in `tags`, bound to that instance. Until then, each part
+ * renders the element's own attributes, `fallback`, like a plain button.
+ * @stable
+ */
+type ConnectedParts<
+  P extends Primitive,
+  Tags extends { [S in SlotName<P>]?: Readonly<Record<string, string>> },
+> = {
+  /** The instance the controller drives, undefined until it runs in the page. */
+  readonly instance: ReturnType<P> | undefined
+  /** A slot's state, undefined until the instance runs in the page. */
+  stateOf: <S extends SlotName<P>>(
+    slot: S,
+    props?: PropsOf<P, S>
+  ) => StateOf<P, S> | undefined
+} & {
+  readonly [S in keyof Tags & SlotName<P> as Camel<S & string>]: View.Part<
+    string,
+    PartArgs<PropsOf<P, S>>
+  >
+}
+
+/**
+ * The headless component `createConnected` makes: its prop is the controller.
+ * @stable
+ */
+type ConnectedComponent<
+  P extends Primitive,
+  Tags extends { [S in SlotName<P>]?: Readonly<Record<string, string>> },
+> = Component.Headless<
+  { readonly controller: object },
+  never,
+  ConnectedParts<P, Tags>,
+  never,
+  never,
+  never
+>
+
+/**
+ * Parts of a primitive that render outside its component and find it through
+ * its controller, like a trigger in a table row that opens a popover
+ * elsewhere. `tags` maps each slot to the attributes its element has until
+ * the component mounts, like `{ type: "button" }` for a trigger. Parts bind
+ * once the component runs in the page, so the server and the first client
+ * render show the unbound element and hydration matches.
+ *
+ * @example
+ * const PopoverConnected = createConnected(popover, { trigger: { type: "button" } })
+ * @stable
+ */
+function createConnected<
+  P extends Primitive,
+  const Tags extends {
+    [S in SlotName<P>]?: Readonly<Record<string, string>>
+  },
+>(primitive: P, tags: Tags) {
+  const schema = schemaOf(primitive)
+  const ids = Object.fromEntries(
+    Object.entries(schema.slots).map(([slot, props]) => [
+      slot,
+      Object.keys(props).filter((prop) => kindOf(props[prop]) === "id"),
+    ])
+  )
+  return Html.component({
+    name: `${pascal(primitive.name)}Connected`,
+    props: Opaque,
+    model: ConnectionModel,
+    message: ConnectionMessage,
+  }).make({
+    init: () => ({ version: 0, connection: new Connection() }),
+    update: ($, message) =>
+      message.version === $.model.version
+        ? $.model
+        : $.evolve({ version: message.version }),
+    subscriptions: ({ model }) => [
+      Subscription.direct<Connection, ConnectionMessage>(
+        "ui-sdk-connected",
+        undefined,
+        model.connection,
+        (_context, { emit }) => {
+          const connection = model.connection
+          const controller = connection.controller
+          if (!controller) {
+            return () => {}
+          }
+          const entry = entryOf(controller)
+          let version = 0
+          let unsubscribe: (() => void) | undefined
+          const rendered = () =>
+            emit(ConnectionMessage.Rendered({ version: ++version }))
+          const watch = () => {
+            unsubscribe?.()
+            unsubscribe = entry.instance?.subscribe(rendered)
+            rendered()
+          }
+          connection.mounted = true
+          entry.watchers.add(watch)
+          watch()
+          return () => {
+            connection.mounted = false
+            entry.watchers.delete(watch)
+            unsubscribe?.()
+          }
+        }
+      ),
+    ],
+    parts: (p, model) => {
+      const connection = model.connection
+      connection.controller = (p.props as { controller?: object }).controller
+      const instance =
+        connection.mounted && connection.controller
+          ? controlled.get(connection.controller)?.instance
+          : undefined
+      const partOf = (slot: string, given?: Record<string, unknown>) => {
+        const props: Record<string, unknown> = { ...given }
+        for (const prop of ids[slot] ?? []) {
+          if (props[prop] === undefined) {
+            props[prop] = p.id(slot)
+          }
+        }
+        return instance!.part(slot, props as never)
+      }
+      const parts: Record<string, unknown> = {
+        instance,
+        stateOf: (slot: string, props?: Record<string, unknown>) =>
+          instance ? partState(partOf(slot, props)) : undefined,
+      }
+      for (const slot in tags) {
+        const fallback = tags[slot] as Record<string, string>
+        parts[camel(slot)] = p.part(
+          (builder, props?: Record<string, unknown>) => {
+            if (!instance) {
+              return builder.forward((node) =>
+                node.attrs(
+                  Object.fromEntries(
+                    Object.entries(fallback).filter(
+                      ([name]) => node.elementAttrs[name] == null
+                    )
+                  )
+                )
+              )
+            }
+            const part = partOf(slot, props)
+            return builder
+              .forward((node) => {
+                const author = node.elementAttrs
+                takeOwnId(part, author.id)
+                return node.attrs(mergeAttrs(author, partAttrs(part)))
+              })
+              .onMount(BindPart({ part }))
+          }
+        )
+      }
+      return parts as ConnectedParts<P, Tags>
+    },
+  }) as unknown as ConnectedComponent<P, Tags>
+}
+
 export {
+  type ConnectedComponent,
+  type ConnectedParts,
+  createConnected,
   createParts,
   type Parts,
   type PartsComponent,

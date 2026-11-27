@@ -1,6 +1,10 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { createPopoverController, Popover } from "@ui-sdk/effect/popover"
+import {
+  ConnectedPopover,
+  createPopoverController,
+  Popover,
+} from "@ui-sdk/effect/popover"
 import { Schema } from "effect"
 import {
   popoverContentOptions,
@@ -150,7 +154,25 @@ const Fixture = Html.component({
           void controller.open()
           return undefined
         })
-        .children("Open with controller")
+        .children("Open with controller"),
+      parts.shortcut
+        ? ConnectedPopover(h, {
+            props: { controller },
+            view: (remote) => {
+              const keys = { shortcut: popoverFixture.shortcut.remote.keys }
+              return remote
+                .trigger(h.button, keys)
+                .children(
+                  popoverFixture.shortcut.remote.trigger,
+                  remote.instance
+                    ? remote
+                        .shortcut(h.span, keys)
+                        .children(remote.stateOf("shortcut", keys)?.text)
+                    : null
+                )
+            },
+          })
+        : null
     ),
 })
 

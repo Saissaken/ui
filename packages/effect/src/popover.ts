@@ -1,5 +1,5 @@
 import { popover } from "@ui-sdk/core/popover"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * Rich content in a floating panel, opened from a button. Its `view` gets the
@@ -17,6 +17,17 @@ const Popover = createParts(popover, {
   close: "button",
   arrow: "div",
   shortcut: "span",
+})
+
+/**
+ * A trigger outside the popover, and the shortcut inside it, connected
+ * through the popover's `controller`. Until the popover mounts, the trigger
+ * is a plain button.
+ * @stable
+ */
+const ConnectedPopover = createConnected(popover, {
+  trigger: { type: "button" },
+  shortcut: {},
 })
 
 export { createPopoverController } from "@ui-sdk/core/popover"
@@ -39,4 +50,4 @@ export type {
   PopoverTriggerState,
 } from "@ui-sdk/core/popover"
 
-export { Popover }
+export { ConnectedPopover, Popover }

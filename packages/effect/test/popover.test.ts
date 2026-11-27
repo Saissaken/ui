@@ -3,7 +3,13 @@ import { UiSchema } from "@effect/ui"
 import { BrowserHost, Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { expect, it } from "vitest"
-import { Popover } from "../src/popover"
+import {
+  ConnectedPopover,
+  createPopoverController,
+  Popover,
+} from "../src/popover"
+
+const controller = createPopoverController()
 
 const tick = Effect.promise(
   () => new Promise<void>((resolve) => setTimeout(resolve, 30))
@@ -52,6 +58,42 @@ const App = Html.component({
       h.output(last)
     ),
 })
+
+const Remote = Html.component({ name: "Remote", model: Schema.Null }).make({
+  init: () => null,
+  view: (h) =>
+    h.div(
+      Popover(h, {
+        props: { controller },
+        view: (popover) =>
+          popover.present("content")
+            ? popover.content(h.div).class("popup").children("Shared")
+            : h.span("closed"),
+      }),
+      ConnectedPopover(h, {
+        props: { controller },
+        view: (remote) => remote.trigger(h.button).children("Share"),
+      })
+    ),
+})
+
+it("opens from a trigger connected through its controller", () =>
+  Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const app = yield* container
+        yield* BrowserHost.mountEffect(Remote, {}, app)
+        yield* tick
+        const trigger = app.querySelector("button")!
+        expect(trigger.getAttribute("aria-haspopup")).toBe("dialog")
+        expect(trigger.getAttribute("aria-expanded")).toBe("false")
+        trigger.click()
+        yield* tick
+        expect(app.querySelector(".popup")!.textContent).toBe("Shared")
+        expect(trigger.getAttribute("aria-expanded")).toBe("true")
+      })
+    )
+  ))
 
 it("opens from its trigger and closes from its close button", () =>
   Effect.runPromise(
