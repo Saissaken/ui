@@ -5,7 +5,10 @@
     "src/fixtures/*/solid*.tsx",
     "src/ssr/solid.ts",
     "src/ssr/hydrate.ts",
-    "solid-ssr.ts"
+    "solid-ssr.ts",
+    "src/fixtures/*/effect*.ts",
+    "src/effect",
+    "src/ssr/effect*.ts"
   ],
   "compilerOptions": {
     "types": ["vite/client"]

@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src/fixtures/*/effect*.ts", "src/effect", "src/ssr/effect*.ts"],
+  "compilerOptions": {
+    "types": ["vite/client"]
+  }
+}
