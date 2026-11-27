@@ -5,8 +5,8 @@ name: Release
 # that pull request merges, the versions on main aren't on npm yet, so it
 # packs and publishes them. Otherwise it does nothing.
 on:
-  push:
-    branches: [main]
+  # Automatic triggers are off in this fork; runs start only by hand.
+  workflow_dispatch:
 
 permissions: {}
 
