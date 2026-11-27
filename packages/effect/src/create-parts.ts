@@ -2,6 +2,7 @@
 // for each slot named in `tags`, typed and read from the primitive's schema.
 import type {
   Attrs,
+  Feature,
   OptionsOf,
   Part,
   Primitive,
@@ -322,8 +323,24 @@ type PartsComponent<
 function createParts<
   P extends Primitive,
   const Tags extends { [S in SlotName<P>]?: string },
->(primitive: P, tags: Tags) {
-  const schema = schemaOf(primitive)
+>(primitive: P, tags: Tags, features: ReadonlyArray<Feature> = []) {
+  const base = schemaOf(primitive)
+  // A feature's slots, like a menu's checkbox items, read like the primitive's own.
+  const schema = {
+    options: base.options,
+    slots: Object.assign(
+      {},
+      base.slots,
+      ...features.map((feature) =>
+        Object.fromEntries(
+          Object.entries(feature.slots).map(([slot, definition]) => [
+            slot,
+            (definition as { props?: Record<string, PropSpec> }).props ?? {},
+          ])
+        )
+      )
+    ) as Record<string, Record<string, PropSpec>>,
+  }
   const name = pascal(primitive.name)
   const callbacks = callbacksOf(schema.options)
   const keyed = new Set(
@@ -376,6 +393,9 @@ function createParts<
       core.id = id
       noteEarlyText()
       core.instance = unwatched(() => primitive(optionsOf(core)))
+      for (const feature of features) {
+        core.instance.use(feature)
+      }
     } else if (core.props !== props) {
       core.props = props as Record<string, unknown>
       core.applying = true
@@ -400,9 +420,13 @@ function createParts<
     if (keyed.has(slot) && "value" in props) {
       props.id = (instance.api as ListApi).internal.keyOf(props.value)
     }
+    // A part keyed by its value, like an item, takes an id of its own from it.
+    const key =
+      (props.id as string | undefined) ??
+      (props.value == null ? undefined : String(props.value))
     for (const prop of ids[slot] ?? []) {
       if (props[prop] === undefined) {
-        props[prop] = unique(slot, props.id as string | undefined)
+        props[prop] = unique(slot, key)
       }
     }
     return props

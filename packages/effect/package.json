@@ -12,9 +12,10 @@
   },
   "bugs": "https://github.com/vercel-labs/ui/issues",
   "exports": {
+    "./menu": "./src/menu.ts",
+    "./popover": "./src/popover.ts",
     "./primitive": "./src/primitive.ts",
-    "./tabs": "./src/tabs.ts",
-    "./popover": "./src/popover.ts"
+    "./tabs": "./src/tabs.ts"
   },
   "sideEffects": false,
   "files": [
