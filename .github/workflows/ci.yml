@@ -7,7 +7,7 @@ on:
       suite:
         description: Which tier to run.
         type: choice
-        options: [full, main, nightly, engines, affected]
+        options: [full, main, nightly, engines, affected, effect]
         default: full
   # The nightly workflow runs the nightly tier, the weekly one the full suite.
   workflow_call:
@@ -173,6 +173,7 @@ jobs:
           case "$SUITE" in
             skip | affected | affected-engines) list="" ;;
             main) list="$(shards chromium 10)" ;;
+            effect) list="$(shards chromium 4)" ;;
             nightly | engines) list="$(shards webkit 2)$(shards firefox 3)" ;;
             *) list="$(shards chromium 10)$(shards webkit 2)$(shards firefox 3)" ;;
           esac
@@ -276,7 +277,9 @@ jobs:
           # Shards of different engines share numbers, so each names its own report.
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.engine }}-${{ matrix.shard }}.zip
         run: |
-          if [ "${{ matrix.engine }}" = chromium ]; then
+          if [ "${{ needs.plan.outputs.suite }}" = effect ]; then
+            projects=(--project effect --project "effect-*")
+          elif [ "${{ matrix.engine }}" = chromium ]; then
             projects=(--project react --project vue --project web --project solid --project svelte --project effect --project "*-data" --project "*-ssr" --project "*-portal" --project "*-sheet")
           else
             projects=(--project "*-${{ matrix.engine }}")
