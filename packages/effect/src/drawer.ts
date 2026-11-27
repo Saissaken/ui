@@ -1,0 +1,47 @@
+import { drawer } from "@ui-sdk/core/drawer"
+import { createParts } from "./create-parts"
+
+/**
+ * A dialog presented as a sheet that slides in from an edge.
+ * Its `view` gets the parts: `trigger`, `title`, `description`, `close`, `shortcut`, `backdrop`, `viewport`, `content`, `handle` and `outlet`.
+ * @stable
+ */
+const Drawer = createParts(drawer, {
+  trigger: "button",
+  title: "h2",
+  description: "p",
+  close: "button",
+  shortcut: "kbd",
+  backdrop: "div",
+  viewport: "div",
+  content: "div",
+  handle: "button",
+  outlet: "div",
+})
+
+export { createDrawerController, sheetPhysics } from "@ui-sdk/core/drawer"
+export type {
+  DrawerApi,
+  DrawerBackdropState,
+  DrawerContentProps,
+  DrawerContentState,
+  DrawerController,
+  DrawerDismissAttemptDetails,
+  DrawerDismissReason,
+  DrawerDriver,
+  DrawerHandleState,
+  DrawerKeyframes,
+  DrawerOpenChangeReason,
+  DrawerOptions,
+  DrawerOutletProps,
+  DrawerOutletState,
+  DrawerPayloadChangeReason,
+  DrawerPrimitive,
+  DrawerSide,
+  DrawerSnapPointChangeReason,
+  DrawerTriggerProps,
+  SheetPhysics,
+  SnapPoint,
+} from "@ui-sdk/core/drawer"
+
+export { Drawer }

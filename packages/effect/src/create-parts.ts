@@ -305,6 +305,18 @@ type PartsComponent<
 >
 
 /**
+ * How `createParts` builds a component: its name, and the features whose
+ * slots it adds, like a menu's checkbox items.
+ * @stable
+ */
+type PartsOptions = {
+  /** The component's name, the primitive's in Pascal case unless given. */
+  readonly name?: string
+  /** Features that add slots, each used the first time one of its parts renders. */
+  readonly features?: ReadonlyArray<Feature>
+}
+
+/**
  * A primitive as a headless Effect UI component: its props are the
  * primitive's options, its events their callbacks, and its parts the slots
  * named in `tags`, in camel case. The consumer's `view` closure applies each
@@ -323,7 +335,8 @@ type PartsComponent<
 function createParts<
   P extends Primitive,
   const Tags extends { [S in SlotName<P>]?: string },
->(primitive: P, tags: Tags, features: ReadonlyArray<Feature> = []) {
+>(primitive: P, tags: Tags, options: PartsOptions = {}) {
+  const features = options.features ?? []
   const base = schemaOf(primitive)
   // A feature's slots, like a menu's checkbox items, read like the primitive's own.
   const schema = {
@@ -341,7 +354,14 @@ function createParts<
       )
     ) as Record<string, Record<string, PropSpec>>,
   }
-  const name = pascal(primitive.name)
+  const name = options.name ?? pascal(primitive.name)
+  // A feature's slots add its code to the instance the first time one renders,
+  // so a menu that never renders a checkbox item never runs it.
+  const featureOf = new Map<string, Feature>(
+    features.flatMap((feature) =>
+      Object.keys(feature.slots).map((slot) => [slot, feature] as const)
+    )
+  )
   const callbacks = callbacksOf(schema.options)
   const keyed = new Set(
     Object.entries(schema.slots).flatMap(([slot, props]) =>
@@ -393,9 +413,6 @@ function createParts<
       core.id = id
       noteEarlyText()
       core.instance = unwatched(() => primitive(optionsOf(core)))
-      for (const feature of features) {
-        core.instance.use(feature)
-      }
     } else if (core.props !== props) {
       core.props = props as Record<string, unknown>
       core.applying = true
@@ -485,8 +502,16 @@ function createParts<
         `ui-sdk-${p.id("root")}`
       ) as unknown as PrimitiveInstance
       const unique = (slot: string, key: string | undefined) => p.id(slot, key)
-      const partOf = (slot: string, props?: Record<string, unknown>) =>
-        instance.part(slot, slotProps(instance, slot, props, unique) as never)
+      const partOf = (slot: string, props?: Record<string, unknown>) => {
+        const feature = featureOf.get(slot)
+        if (feature) {
+          instance.use(feature)
+        }
+        return instance.part(
+          slot,
+          slotProps(instance, slot, props, unique) as never
+        )
+      }
 
       const parts: Record<string, unknown> = {
         instance,
@@ -722,5 +747,6 @@ export {
   type Parts,
   type PartsComponent,
   type PartsEvents,
+  type PartsOptions,
   pascal,
 }

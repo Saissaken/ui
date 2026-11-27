@@ -1,0 +1,46 @@
+import { input, inputGroup } from "@ui-sdk/core/input"
+import { createParts } from "./create-parts"
+
+/**
+ * A text input.
+ * Its `view` gets the parts: `root`.
+ * @stable
+ */
+const Input = createParts(input, {
+  root: "input",
+})
+
+/**
+ * Holds an Input or Textarea with icons, text and buttons around it. Presses
+ * on its text and icons focus the field.
+ * Its `view` gets the parts: `group` and `clear`.
+ * @stable
+ */
+const InputGroup = createParts(
+  inputGroup,
+  {
+    group: "div",
+    clear: "button",
+  },
+  { name: "InputGroup" }
+)
+
+export { createInputController } from "@ui-sdk/core/input"
+export type {
+  InputController,
+  InputGroupOptions,
+  InputGroupPrimitive,
+  InputGroupState,
+  InputOptions,
+  InputPrimitive,
+  InputProps,
+  InputState,
+  InputValueChangeReason,
+  TextareaOptions,
+  TextareaPrimitive,
+  TextareaProps,
+  TextareaState,
+  TextareaSubmitDetails,
+} from "@ui-sdk/core/input"
+
+export { Input, InputGroup }

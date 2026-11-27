@@ -7,4 +7,5 @@ export {
   type Parts,
   type PartsComponent,
   type PartsEvents,
+  type PartsOptions,
 } from "./create-parts"

@@ -35,7 +35,7 @@ const Menu = createParts(
     separator: "div",
     shortcut: "span",
   },
-  [menuContextTrigger, menuCheckable, menuItemIcons]
+  { features: [menuContextTrigger, menuCheckable, menuItemIcons] }
 )
 
 /**
