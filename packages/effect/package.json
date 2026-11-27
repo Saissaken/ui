@@ -1,0 +1,39 @@
+{
+  "name": "@ui-sdk/effect",
+  "version": "0.1.0-beta.19",
+  "description": "UI SDK for Effect UI.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "homepage": "https://ui-sdk.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vercel-labs/ui.git",
+    "directory": "packages/effect"
+  },
+  "bugs": "https://github.com/vercel-labs/ui/issues",
+  "exports": {
+    "./primitive": "./src/primitive.ts"
+  },
+  "sideEffects": false,
+  "files": ["dist", "docs"],
+  "scripts": {
+    "build": "node ../../scripts/build/build-package.mjs",
+    "prepack": "cp ../../LICENSE LICENSE",
+    "typecheck": "node ../../scripts/tsgo.mjs --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@effect/ui": "*",
+    "@ui-sdk/core": "workspace:^",
+    "effect": "^4.1.4"
+  },
+  "devDependencies": {
+    "@effect/ui": "file:../../../tarballs/effect-ui-c9f4f6e.tgz",
+    "@types/node": "^26.6.4",
+    "@ui-sdk/core": "workspace:*",
+    "effect": "^4.1.6",
+    "happy-dom": "^21.0.4",
+    "typescript": "catalog:",
+    "vitest": "^5.0.3"
+  }
+}
