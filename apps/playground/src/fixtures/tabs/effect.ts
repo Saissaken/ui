@@ -40,42 +40,48 @@ const Fixture = Html.component({
             FixtureMessage.ChangedTabs({ value: args[0] }),
         },
         view: (tabs) =>
-          tabs.root(h.div).class("tabs").children(
-            tabs
-              .list(h.div)
-              .class("tablist")
-              .attr("aria-label", tabsFixture.label)
-              .children(
-                ...tabsFixture.tabs.map((tab) =>
-                  tabs
-                    .tab(h.button.key(tab.value), {
-                      value: tab.value,
-                      disabled: tab.disabled,
-                    })
-                    .class("tab")
-                    .children(tab.label)
+          tabs
+            .root(h.div)
+            .class("tabs")
+            .children(
+              tabs
+                .list(h.div)
+                .class("tablist")
+                .attr("aria-label", tabsFixture.label)
+                .children(
+                  ...tabsFixture.tabs.map((tab) =>
+                    tabs
+                      .tab(h.button.key(tab.value), {
+                        value: tab.value,
+                        disabled: tab.disabled,
+                      })
+                      .class("tab")
+                      .children(tab.label)
+                  ),
+                  tabs.indicator(h.span, indicatorOptions()).class("indicator")
                 ),
-                tabs.indicator(h.span, indicatorOptions()).class("indicator")
-              ),
-            ...tabsFixture.tabs
-              .filter((tab) =>
-                tabs.present("panel", { value: tab.value, keepMounted })
-              )
-              .map((tab) =>
-                tabs
-                  .panel(h.div.key(tab.value), {
-                    value: tab.value,
-                    keepMounted,
-                  })
-                  .class("panel")
-                  .children(
-                    tab.content,
-                    tab.field
-                      ? h.label(`${tab.field} `, h.input.attr("type", "password"))
-                      : null
-                  )
-              )
-          ),
+              ...tabsFixture.tabs
+                .filter((tab) =>
+                  tabs.present("panel", { value: tab.value, keepMounted })
+                )
+                .map((tab) =>
+                  tabs
+                    .panel(h.div.key(tab.value), {
+                      value: tab.value,
+                      keepMounted,
+                    })
+                    .class("panel")
+                    .children(
+                      tab.content,
+                      tab.field
+                        ? h.label(
+                            `${tab.field} `,
+                            h.input.attr("type", "password")
+                          )
+                        : null
+                    )
+                )
+            ),
       }),
       h.button("After"),
       h.output

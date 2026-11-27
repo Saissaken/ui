@@ -15,11 +15,13 @@ async function mountEffect(component: Component.Any, root: HTMLElement) {
   const scope = Effect.runSync(Scope.make())
   await Effect.runPromise(
     // A fixture's root needs no services but the browser host's.
-    (BrowserHost.mountEffect(component as never, {}, root) as Effect.Effect<
-      unknown,
-      never,
-      Scope.Scope
-    >).pipe(Scope.provide(scope))
+    (
+      BrowserHost.mountEffect(component as never, {}, root) as Effect.Effect<
+        unknown,
+        never,
+        Scope.Scope
+      >
+    ).pipe(Scope.provide(scope))
   )
   await settled()
 }

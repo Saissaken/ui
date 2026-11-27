@@ -25,13 +25,7 @@ import {
   unwatched,
   yieldToAuthor,
 } from "@ui-sdk/core/renderer"
-import {
-  Component,
-  Mount,
-  Subscription,
-  UiSchema,
-  type View,
-} from "@effect/ui"
+import { Component, Mount, Subscription, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema, SchemaTransformation, Stream } from "effect"
 
@@ -196,9 +190,9 @@ type Camel<Name extends string> = Uncapitalize<Pascal<Name>>
 
 // The options that are callbacks.
 type CallbackKeys<Options> = {
-  [Key in keyof Options & `on${string}`]-?: NonNullable<
-    Options[Key]
-  > extends (...args: never[]) => unknown
+  [Key in keyof Options & `on${string}`]-?: NonNullable<Options[Key]> extends (
+    ...args: never[]
+  ) => unknown
     ? Key
     : never
 }[keyof Options & `on${string}`]
@@ -425,8 +419,7 @@ function createParts<
         p.props,
         `ui-sdk-${p.id("root")}`
       ) as unknown as PrimitiveInstance
-      const unique = (slot: string, key: string | undefined) =>
-        p.id(slot, key)
+      const unique = (slot: string, key: string | undefined) => p.id(slot, key)
       const partOf = (slot: string, props?: Record<string, unknown>) =>
         instance.part(slot, slotProps(instance, slot, props, unique) as never)
 

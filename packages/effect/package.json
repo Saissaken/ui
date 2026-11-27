@@ -32,7 +32,7 @@
     "effect": "^4.1.4"
   },
   "devDependencies": {
-    "@effect/ui": "file:../../../tarballs/effect-ui-c9f4f6e.tgz",
+    "@effect/ui": "file:../../vendor/effect-ui-c9f4f6e.tgz",
     "@types/node": "^26.6.4",
     "@ui-sdk/core": "workspace:*",
     "effect": "^4.1.6",

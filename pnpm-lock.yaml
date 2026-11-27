@@ -178,8 +178,8 @@ importers:
   apps/playground:
     dependencies:
       '@effect/ui':
-        specifier: file:../../../tarballs/effect-ui-c9f4f6e.tgz
-        version: file:../tarballs/effect-ui-c9f4f6e.tgz(effect@4.1.6)
+        specifier: file:../../vendor/effect-ui-c9f4f6e.tgz
+        version: file:vendor/effect-ui-c9f4f6e.tgz(effect@4.1.6)
       '@guidepup/virtual-screen-reader':
         specifier: ^0.33.0
         version: 0.33.0
@@ -433,8 +433,8 @@ importers:
   packages/effect:
     devDependencies:
       '@effect/ui':
-        specifier: file:../../../tarballs/effect-ui-c9f4f6e.tgz
-        version: file:../tarballs/effect-ui-c9f4f6e.tgz(effect@4.1.6)
+        specifier: file:../../vendor/effect-ui-c9f4f6e.tgz
+        version: file:vendor/effect-ui-c9f4f6e.tgz(effect@4.1.6)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.4
@@ -972,8 +972,8 @@ packages:
   '@dxup/unimport@0.1.2':
     resolution: {integrity: sha512-/B8YJGPzaYq1NbsQmwgP8EZqg40NpTw4ZB3suuI0TplbxKHeK94jeaawLmVhCv+YwUnOpiWEz9U6SeThku/8JQ==}
 
-  '@effect/ui@file:../tarballs/effect-ui-c9f4f6e.tgz':
-    resolution: {integrity: sha512-zgwRlmVmS4Bth6Pxj5sTOLMJOxzWe51pZ5khG5uynhCX9vN1FbPnWnivP8LLoOm7z39vdgLchTRcV/MLxYc3Hw==, tarball: file:../tarballs/effect-ui-c9f4f6e.tgz}
+  '@effect/ui@file:vendor/effect-ui-c9f4f6e.tgz':
+    resolution: {integrity: sha512-zgwRlmVmS4Bth6Pxj5sTOLMJOxzWe51pZ5khG5uynhCX9vN1FbPnWnivP8LLoOm7z39vdgLchTRcV/MLxYc3Hw==, tarball: file:vendor/effect-ui-c9f4f6e.tgz}
     version: 0.0.0
     peerDependencies:
       effect: ^4.1.4
@@ -7266,7 +7266,7 @@ snapshots:
 
   '@dxup/unimport@0.1.2': {}
 
-  '@effect/ui@file:../tarballs/effect-ui-c9f4f6e.tgz(effect@4.1.6)':
+  '@effect/ui@file:vendor/effect-ui-c9f4f6e.tgz(effect@4.1.6)':
     dependencies:
       effect: 4.1.6
 

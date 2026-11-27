@@ -123,16 +123,18 @@ export default defineConfig<{ playground: boolean }>({
       testMatch: portalSpecs,
       testIgnore: [kitchenSinks, countGates, ...specsThatSkip(framework)],
     })),
-    ...["react", "vue", "web", "svelte", "solid", "effect"].map((framework) => ({
-      name: `${framework}-sheet`,
-      use: {
-        browserName: "chromium" as const,
-        framework,
-        fixtureOptions: { presentation: "sheet" },
-      },
-      testMatch: sheetSpecs,
-      testIgnore: specsThatSkip(framework),
-    })),
+    ...["react", "vue", "web", "svelte", "solid", "effect"].map(
+      (framework) => ({
+        name: `${framework}-sheet`,
+        use: {
+          browserName: "chromium" as const,
+          framework,
+          fixtureOptions: { presentation: "sheet" },
+        },
+        testMatch: sheetSpecs,
+        testIgnore: specsThatSkip(framework),
+      })
+    ),
     ...browsers.map((browser) => ({
       name: `web-${browser.name}`,
       use: { ...browser.use, framework: "web" },

@@ -33,27 +33,34 @@ const App = Html.component({
       Tabs(h, {
         props: { defaultValue: "account" },
         onEmit: {
-          ValueChange: ({ args }) =>
-            AppMessage.ChangedTabs({ value: args[0] }),
+          ValueChange: ({ args }) => AppMessage.ChangedTabs({ value: args[0] }),
         },
         view: (tabs) =>
-          tabs.root(h.div).class("tabs").children(
-            tabs.list(h.div).attr("aria-label", "Settings").children(
-              ...values.map((value) =>
-                tabs
-                  .tab(h.button.key(value), {
-                    value,
-                    disabled: value === "billing",
-                  })
-                  .children(value)
-              )
+          tabs
+            .root(h.div)
+            .class("tabs")
+            .children(
+              tabs
+                .list(h.div)
+                .attr("aria-label", "Settings")
+                .children(
+                  ...values.map((value) =>
+                    tabs
+                      .tab(h.button.key(value), {
+                        value,
+                        disabled: value === "billing",
+                      })
+                      .children(value)
+                  )
+                ),
+              ...values
+                .filter((value) => tabs.present("panel", { value }))
+                .map((value) =>
+                  tabs
+                    .panel(h.div.key(value), { value })
+                    .children(`${value} panel`)
+                )
             ),
-            ...values
-              .filter((value) => tabs.present("panel", { value }))
-              .map((value) =>
-                tabs.panel(h.div.key(value), { value }).children(`${value} panel`)
-              )
-          ),
       }),
       h.output(action)
     ),
@@ -72,7 +79,9 @@ it("renders tabs and selects one on click", () =>
           "false",
           "false",
         ])
-        expect(app.querySelector('[role="tablist"]')!.getAttribute("aria-label")).toBe("Settings")
+        expect(
+          app.querySelector('[role="tablist"]')!.getAttribute("aria-label")
+        ).toBe("Settings")
         expect(app.querySelector(".tabs")).not.toBeNull()
         expect(app.querySelectorAll('[role="tabpanel"]').length).toBe(1)
         ;(tabs[1] as HTMLElement).click()
