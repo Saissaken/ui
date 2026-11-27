@@ -13,7 +13,8 @@
   "bugs": "https://github.com/vercel-labs/ui/issues",
   "exports": {
     "./primitive": "./src/primitive.ts",
-    "./tabs": "./src/tabs.ts"
+    "./tabs": "./src/tabs.ts",
+    "./popover": "./src/popover.ts"
   },
   "sideEffects": false,
   "files": [

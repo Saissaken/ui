@@ -96,7 +96,6 @@ it("renders tabs and selects one on click", () =>
           "password panel"
         )
         expect(app.querySelector("output")!.textContent).toBe("password")
-        console.log(app.innerHTML)
       })
     )
   ))

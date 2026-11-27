@@ -174,9 +174,12 @@ function mergeAttrs(author: Readonly<Record<string, string>>, attrs: Attrs) {
   return result
 }
 
-// The callbacks among a schema's props, as `on<Name>` keys.
+// The callbacks among a schema's props, as `on<Name>` keys. An action, like a
+// menu's `onAction`, is one too.
 const callbacksOf = (schema: Record<string, PropSpec>) =>
-  Object.keys(schema).filter((key) => kindOf(schema[key]) === "callback")
+  Object.keys(schema).filter((key) =>
+    ["callback", "action"].includes(kindOf(schema[key]))
+  )
 
 // The event an `on<Name>` option emits: `<Name>`, with the callback's arguments.
 const eventOf = (key: string) => key.slice(2)

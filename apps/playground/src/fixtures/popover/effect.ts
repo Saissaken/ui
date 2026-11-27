@@ -1,0 +1,161 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { createPopoverController, Popover } from "@ui-sdk/effect/popover"
+import { Schema } from "effect"
+import {
+  popoverContentOptions,
+  popoverFixture,
+  popoverOptions,
+  popoverParts,
+} from "tests/fixtures/popover.ts"
+import { mountEffect } from "../../effect/mount"
+
+const controller = createPopoverController()
+const options = popoverOptions()
+const content = popoverContentOptions()
+const parts = popoverParts()
+
+const FixtureModel = Schema.Struct({
+  action: Schema.String,
+  triggerShown: Schema.Boolean,
+})
+
+const FixtureMessage = UiSchema.TaggedEnum({
+  Acted: { action: Schema.String },
+  RemovedTrigger: {},
+})
+
+const Fixture = Html.component({
+  name: "Fixture",
+  model: FixtureModel,
+  message: FixtureMessage,
+}).make({
+  init: () => ({ action: "", triggerShown: true }),
+  update: ($, message) =>
+    FixtureMessage.match(message, {
+      Acted: ({ action }) => $.evolve({ action }),
+      RemovedTrigger: () => $.evolve({ triggerShown: false }),
+    }),
+  view: (h, model) =>
+    h.div.class("fixture").children(
+      h.button("Before"),
+      Popover(h, {
+        props: { ...options, controller },
+        view: (popover) => {
+          // The panel, inside the sheet's viewport while it presents as one.
+          const panel = popover
+            .content(h.div, { sideOffset: 8, ...content })
+            .class("popup")
+            .children(
+              popover.arrow(h.div).class("arrow"),
+              parts.title
+                ? popover
+                    .title(h.h2)
+                    .class("title")
+                    .children(popoverFixture.title)
+                : null,
+              popover
+                .description(h.p)
+                .class("description")
+                .children(popoverFixture.description),
+              h.label
+                .class("field")
+                .children(
+                  `${popoverFixture.field} `,
+                  h.input.value(popoverFixture.defaultValue)
+                ),
+              h.div.class("actions").children(
+                h.button
+                  .on("click", () => FixtureMessage.Acted({ action: "save" }))
+                  .children(
+                    popoverFixture.action,
+                    parts.shortcut
+                      ? popover
+                          .shortcut(h.span, {
+                            shortcut: popoverFixture.shortcut.save,
+                          })
+                          .children(
+                            popover.stateOf("shortcut", {
+                              shortcut: popoverFixture.shortcut.save,
+                            }).text
+                          )
+                      : null
+                  ),
+                popover.close(h.button).children(popoverFixture.close),
+                parts.removable
+                  ? h.button
+                      .on("click", () => FixtureMessage.RemovedTrigger())
+                      .children(popoverFixture.remove)
+                  : null
+              ),
+              parts.nested
+                ? Popover(h, {
+                    view: (nested) =>
+                      h.div.style({ display: "contents" }).children(
+                        nested
+                          .trigger(h.button)
+                          .children(popoverFixture.nested.trigger),
+                        nested.present("content")
+                          ? nested
+                              .content(h.div)
+                              .class("popup")
+                              .children(
+                                nested
+                                  .title(h.h2)
+                                  .class("title")
+                                  .children(popoverFixture.nested.title),
+                                h.button
+                                  .on("click", () =>
+                                    FixtureMessage.Acted({ action: "archive" })
+                                  )
+                                  .children(popoverFixture.nested.action)
+                              )
+                          : null
+                      ),
+                  })
+                : null
+            )
+          const trigger = parts.shortcut
+            ? { shortcut: popoverFixture.shortcut.trigger }
+            : {}
+          return h.div
+            .style({ display: "contents" })
+            .children(
+              model.triggerShown
+                ? popover
+                    .trigger(h.button, trigger)
+                    .children(
+                      popoverFixture.trigger,
+                      parts.shortcut
+                        ? popover
+                            .shortcut(h.span, trigger)
+                            .children(popover.stateOf("shortcut", trigger).text)
+                        : null
+                    )
+                : null,
+              popover.present("content", content)
+                ? popover.present("viewport")
+                  ? popover.viewport(h.div).children(panel)
+                  : panel
+                : null
+            )
+        },
+      }),
+      h.button("After"),
+      h.output
+        .attrs({ role: "status", "aria-label": "Last action" })
+        .children(model.action),
+      h.button
+        .on("click", () => {
+          void controller.open()
+          return undefined
+        })
+        .children("Open with controller")
+    ),
+})
+
+function mount(root: HTMLElement) {
+  return mountEffect(Fixture, root)
+}
+
+export { mount }
