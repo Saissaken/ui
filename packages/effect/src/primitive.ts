@@ -2,6 +2,7 @@
 export {
   type ConnectedComponent,
   type ConnectedParts,
+  contents,
   createConnected,
   createParts,
   type Parts,

@@ -1,10 +1,12 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import { Menu } from "@ui-sdk/effect/menu"
 import {
   ConnectedPopover,
   createPopoverController,
   Popover,
 } from "@ui-sdk/effect/popover"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import {
   popoverContentOptions,
@@ -92,10 +94,40 @@ const Fixture = Html.component({
                       .children(popoverFixture.remove)
                   : null
               ),
+              parts.menu
+                ? Menu(h, {
+                    props: { container: options.container },
+                    onEmit: (event) =>
+                      event._tag === "Action"
+                        ? FixtureMessage.Acted({ action: event.args[0] })
+                        : undefined,
+                    view: (menu) =>
+                      contents(h).children(
+                        menu
+                          .trigger(h.button)
+                          .children(popoverFixture.menu.trigger),
+                        menu.present("content")
+                          ? menu
+                              .content(h.div)
+                              .class("popup")
+                              .children(
+                                ...popoverFixture.menu.items.map((item) =>
+                                  menu
+                                    .item(h.div.key(item.value), {
+                                      value: item.value,
+                                    })
+                                    .class("item")
+                                    .children(item.label)
+                                )
+                              )
+                          : null
+                      ),
+                  })
+                : null,
               parts.nested
                 ? Popover(h, {
                     view: (nested) =>
-                      h.div.style({ display: "contents" }).children(
+                      contents(h).children(
                         nested
                           .trigger(h.button)
                           .children(popoverFixture.nested.trigger),
@@ -122,27 +154,25 @@ const Fixture = Html.component({
           const trigger = parts.shortcut
             ? { shortcut: popoverFixture.shortcut.trigger }
             : {}
-          return h.div
-            .style({ display: "contents" })
-            .children(
-              model.triggerShown
-                ? popover
-                    .trigger(h.button, trigger)
-                    .children(
-                      popoverFixture.trigger,
-                      parts.shortcut
-                        ? popover
-                            .shortcut(h.span, trigger)
-                            .children(popover.stateOf("shortcut", trigger).text)
-                        : null
-                    )
-                : null,
-              popover.present("content", content)
-                ? popover.present("viewport")
-                  ? popover.viewport(h.div).children(panel)
-                  : panel
-                : null
-            )
+          return contents(h).children(
+            model.triggerShown
+              ? popover
+                  .trigger(h.button, trigger)
+                  .children(
+                    popoverFixture.trigger,
+                    parts.shortcut
+                      ? popover
+                          .shortcut(h.span, trigger)
+                          .children(popover.stateOf("shortcut", trigger).text)
+                      : null
+                  )
+              : null,
+            popover.present("content", content)
+              ? popover.present("viewport")
+                ? popover.viewport(h.div).children(panel)
+                : panel
+              : null
+          )
         },
       }),
       h.button("After"),

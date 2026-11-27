@@ -189,6 +189,12 @@ function joined(name: string, author: string, own: string) {
   return own
 }
 
+// A part in one render: its slot, and the item it stands for, if any.
+function renderedKey(slot: string, props?: Record<string, unknown>) {
+  const item = props?.id ?? props?.value
+  return item === undefined ? slot : `${slot}\u0000${String(item)}`
+}
+
 /**
  * A part's attributes over the author's, as the other adapters merge them:
  * the part's win, but for an `id` and what `yieldToAuthor` leaves to the
@@ -513,6 +519,15 @@ function createParts<
         )
       }
 
+      // The props each part got in this render. Asking whether a part is
+      // present, or for its state, after it rendered starts from them, so
+      // the ask doesn't hand the part fewer props than it renders with.
+      const rendered = new Map<string, Record<string, unknown> | undefined>()
+      const asked = (slot: string, props?: Record<string, unknown>) => {
+        const before = rendered.get(renderedKey(slot, props))
+        return before ? { ...before, ...props } : props
+      }
+
       const parts: Record<string, unknown> = {
         instance,
         get api() {
@@ -522,13 +537,14 @@ function createParts<
           return instance.get()
         },
         present: (slot: string, props?: Record<string, unknown>) =>
-          isPresent(partOf(slot, props)),
+          isPresent(partOf(slot, asked(slot, props))),
         stateOf: (slot: string, props?: Record<string, unknown>) =>
-          partState(partOf(slot, props)),
+          partState(partOf(slot, asked(slot, props))),
       }
       for (const slot in tags) {
         parts[camel(slot)] = p.part(
           (builder, props?: Record<string, unknown>) => {
+            rendered.set(renderedKey(slot, props), props)
             const part = partOf(slot, props)
             return builder
               .forward((node) => {
@@ -703,10 +719,19 @@ function createConnected<
         }
         return instance!.part(slot, props as never)
       }
+      // The props each part got in this render. Asking whether a part is
+      // present, or for its state, after it rendered starts from them, so
+      // the ask doesn't hand the part fewer props than it renders with.
+      const rendered = new Map<string, Record<string, unknown> | undefined>()
+      const asked = (slot: string, props?: Record<string, unknown>) => {
+        const before = rendered.get(renderedKey(slot, props))
+        return before ? { ...before, ...props } : props
+      }
+
       const parts: Record<string, unknown> = {
         instance,
         stateOf: (slot: string, props?: Record<string, unknown>) =>
-          instance ? partState(partOf(slot, props)) : undefined,
+          instance ? partState(partOf(slot, asked(slot, props))) : undefined,
       }
       for (const slot in tags) {
         const fallback = tags[slot] as Record<string, string>
@@ -723,6 +748,7 @@ function createConnected<
                 )
               )
             }
+            rendered.set(renderedKey(slot, props), props)
             const part = partOf(slot, props)
             return builder
               .forward((node) => {
@@ -739,9 +765,39 @@ function createConnected<
   }) as unknown as ConnectedComponent<P, Tags>
 }
 
+/**
+ * A wrapper that groups nodes without a box or a role of its own, for a view
+ * that has to return one node, like a submenu's trigger and its content. The
+ * nodes in it stay the items of the list around it, so a menu's items keep
+ * their position and count.
+ *
+ * @example
+ * ```ts
+ * Menu(h, {
+ *   props: { parent: menu.api },
+ *   view: (sub) =>
+ *     contents(h).children(
+ *       sub.trigger(h.div).children("Share"),
+ *       sub.present("content") ? sub.content(h.div).children(items) : null
+ *     ),
+ * })
+ * ```
+ * @stable
+ */
+function contents<
+  Div extends { style(style: { readonly display: string }): Div },
+>(h: {
+  readonly div: {
+    attrs(attributes: Readonly<Record<string, string | undefined>>): Div
+  }
+}): Div {
+  return h.div.attrs({ role: "none" }).style({ display: "contents" })
+}
+
 export {
   type ConnectedComponent,
   type ConnectedParts,
+  contents,
   createConnected,
   createParts,
   type Parts,

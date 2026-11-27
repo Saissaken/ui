@@ -2,6 +2,7 @@ import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
 import { createMenuController, Menu } from "@ui-sdk/effect/menu"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { menuFixture, type MenuFixtureItem } from "tests/fixtures/menu.ts"
 import { menuOptions } from "tests/fixtures/page.ts"
@@ -94,7 +95,7 @@ function items(
           key: `submenu-${index}`,
           props: { parent: menu.api },
           view: (sub) =>
-            h.div.style({ display: "contents" }).children(
+            contents(h).children(
               sub.trigger(h.div).class("item").children(entry.label),
               sub.present("content")
                 ? sub
@@ -130,16 +131,14 @@ const Fixture = Html.component({
             .content(h.div)
             .class("popup")
             .children(...items(h, menu, menuFixture.items))
-          return h.div
-            .style({ display: "contents" })
-            .children(
-              menu.trigger(h.button).children(menuFixture.trigger),
-              menu.present("content")
-                ? menu.present("viewport")
-                  ? menu.viewport(h.div).children(content)
-                  : content
-                : null
-            )
+          return contents(h).children(
+            menu.trigger(h.button).children(menuFixture.trigger),
+            menu.present("content")
+              ? menu.present("viewport")
+                ? menu.viewport(h.div).children(content)
+                : content
+              : null
+          )
         },
       }),
       h.button("After"),
