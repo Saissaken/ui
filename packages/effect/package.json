@@ -12,10 +12,14 @@
   },
   "bugs": "https://github.com/vercel-labs/ui/issues",
   "exports": {
-    "./primitive": "./src/primitive.ts"
+    "./primitive": "./src/primitive.ts",
+    "./tabs": "./src/tabs.ts"
   },
   "sideEffects": false,
-  "files": ["dist", "docs"],
+  "files": [
+    "dist",
+    "docs"
+  ],
   "scripts": {
     "build": "node ../../scripts/build/build-package.mjs",
     "prepack": "cp ../../LICENSE LICENSE",

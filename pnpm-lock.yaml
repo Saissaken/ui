@@ -177,6 +177,9 @@ importers:
 
   apps/playground:
     dependencies:
+      '@effect/ui':
+        specifier: file:../../../tarballs/effect-ui-c9f4f6e.tgz
+        version: file:../tarballs/effect-ui-c9f4f6e.tgz(effect@4.1.6)
       '@guidepup/virtual-screen-reader':
         specifier: ^0.33.0
         version: 0.33.0
@@ -186,6 +189,9 @@ importers:
       '@ui-sdk/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@ui-sdk/effect':
+        specifier: workspace:*
+        version: link:../../packages/effect
       '@ui-sdk/react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -204,6 +210,9 @@ importers:
       '@vue/server-renderer':
         specifier: ^3.5.43
         version: 3.5.43
+      effect:
+        specifier: ^4.1.6
+        version: 4.1.6
       react:
         specifier: 'catalog:'
         version: 19.2.3
