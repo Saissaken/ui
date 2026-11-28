@@ -68,7 +68,9 @@ async function hydrateEffect(root: HTMLElement, fixture: Component.Any) {
         >
       ).pipe(Scope.provide(scope))
     )
-    await Effect.runPromise(hydrated.adopted)
+    // The hydrating render is the one that adopts the server's nodes, and it
+    // runs synchronously. Later renders, like a popover becoming a sheet once
+    // it's bound, rightly change the markup, so they aren't mismatches.
     for (const element of server) {
       if (!element.isConnected) {
         errors.push(`Hydration replaced the server's ${describe(element)}.`)
@@ -79,6 +81,7 @@ async function hydrateEffect(root: HTMLElement, fixture: Component.Any) {
         errors.push(`Hydration added ${describe(element)}.`)
       }
     }
+    await Effect.runPromise(hydrated.adopted)
   }
   // With ?hydrate=manual, the page stays server markup until window.hydrate() runs.
   if (new URLSearchParams(location.search).get("hydrate") === "manual") {

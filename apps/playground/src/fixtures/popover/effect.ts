@@ -198,11 +198,9 @@ function fixture() {
                   .trigger(h.button, keys)
                   .children(
                     popoverFixture.shortcut.remote.trigger,
-                    remote.instance
-                      ? remote
-                          .shortcut(h.span, keys)
-                          .children(remote.stateOf("shortcut", keys)?.text)
-                      : null
+                    remote
+                      .shortcut(h.span, keys)
+                      .children(remote.stateOf("shortcut", keys)?.text)
                   )
               },
             })
