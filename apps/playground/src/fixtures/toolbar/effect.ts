@@ -1,0 +1,212 @@
+import { UiSchema, type View } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Toggle, ToggleGroup } from "@ui-sdk/effect/toggle"
+import { createToolbarController, Toolbar } from "@ui-sdk/effect/toolbar"
+import { Schema } from "effect"
+import {
+  toolbarFixture as f,
+  toolbarLocked,
+  toolbarOptions,
+} from "tests/fixtures/toolbar.ts"
+import { mountEffect } from "../../effect/mount"
+
+const FixtureModel = Schema.Struct({
+  action: Schema.String,
+  locked: Schema.Boolean,
+})
+
+const FixtureMessage = UiSchema.TaggedEnum({
+  Acted: { action: Schema.String },
+  Unlocked: {},
+})
+
+type Msg = typeof FixtureMessage.Type
+type H = Html.H<Msg>
+type Parts = Parameters<NonNullable<Parameters<typeof Toolbar>[1]["view"]>>[0]
+type Group = typeof f.style
+
+// A toggle group that joins the toolbar. The other adapters hand a toggle
+// group, and each toggle in it, the toolbar and the group around them through
+// context. Here they take them as options: the toolbar's arrow keys, through
+// its scope, disabled while a toolbar group around them is.
+function group(
+  h: H,
+  toolbar: Parts,
+  { label, defaultValue, items }: Group,
+  multiple: boolean,
+  groupDisabled: boolean
+) {
+  const scope = () => toolbar.api.internal.scopeIn(groupDisabled)
+  return ToggleGroup(h, {
+    key: label,
+    props: { multiple, defaultValue, toolbar: scope },
+    onEmit: (event) =>
+      event._tag === "ValueChange"
+        ? FixtureMessage.Acted({
+            action: `${label}: ${event.args[0].join(", ") || "none"}`,
+          })
+        : undefined,
+    view: (toggles) =>
+      toggles
+        .group(h.div)
+        .class("toggle-group")
+        .attr("aria-label", label)
+        .children(
+          ...items.map((item: Group["items"][number]) =>
+            Toggle(h, {
+              key: item.value,
+              props: {
+                value: item.value,
+                disabled: "disabled" in item && item.disabled,
+                group: () => toggles.api,
+                toolbar: scope,
+              },
+              view: (toggle) =>
+                toggle.root(h.button).class("toggle").children(item.label),
+            })
+          )
+        ),
+  })
+}
+
+// The fixture's toolbar has three items that are another component rendered
+// through a toolbar part: the Font menu trigger, the Font size number field
+// and, with ?rendered-toggle, the Spellcheck toggle. An element takes one part
+// here, so Font and Font size are the toolbar's own button and input, which
+// keep their place in the arrow keys' order, and Spellcheck is a toggle that
+// joins the toolbar, as it is without ?rendered-toggle.
+function fixture() {
+  const controller = createToolbarController()
+  const options = toolbarOptions()
+  const lockable = toolbarLocked()
+  return Html.component({
+    name: "Fixture",
+    model: FixtureModel,
+    message: FixtureMessage,
+  }).make({
+    init: () => ({ action: "", locked: lockable }),
+    update: ($, message) =>
+      FixtureMessage.match(message, {
+        Acted: ({ action }) => $.evolve({ action }),
+        Unlocked: () => $.evolve({ locked: false }),
+      }),
+    view: (h, model) => {
+      const locked = lockable && model.locked
+      return h.div.class("fixture").children(
+        h.button("Before"),
+        Toolbar(h, {
+          props: { ...options, controller },
+          view: (toolbar) => {
+            // Each item takes an id of its own, as the other adapters make
+            // one for each part, since parts without one would share it.
+            const id = (key: string) => h.id("toolbar-item", key)
+            // Wraps an item in a disabled group while locked, for ?locked.
+            const lock = (label: string, item: View.Input<Msg, unknown>) =>
+              lockable
+                ? toolbar
+                    .group(h.div.key(label), {
+                      id: id(label),
+                      disabled: locked,
+                    })
+                    .attr("aria-label", label)
+                    .children(item)
+                : item
+            return toolbar
+              .root(h.div)
+              .class("toolbar")
+              .attr("aria-label", f.label)
+              .children(
+                lock("Locked style", group(h, toolbar, f.style, true, locked)),
+                toolbar.separator(h.div.key("separator-1")),
+                group(h, toolbar, f.alignment, false, false),
+                toolbar.separator(h.div.key("separator-2")),
+                toolbar
+                  .button(h.button.key("font"), { id: id("font") })
+                  .children(f.font.trigger),
+                toolbar.input(h.input.key("size"), { id: id("size") }).attrs({
+                  "aria-label": f.size.label,
+                  value: String(f.size.defaultValue),
+                }),
+                toolbar
+                  .input(h.input.key("comment"), { id: id("comment") })
+                  .attrs({
+                    "aria-label": f.comment.label,
+                    value: f.comment.defaultValue,
+                  }),
+                toolbar
+                  .group(h.div.key("history"), {
+                    id: id("history"),
+                    disabled: locked,
+                  })
+                  .class("toolbar-group")
+                  .attr("aria-label", f.history.label)
+                  .children(
+                    ...f.history.items.map((item) =>
+                      toolbar
+                        .button(h.button.key(item.label), {
+                          id: id(item.label),
+                          disabled: "disabled" in item && item.disabled,
+                          groupDisabled: locked,
+                        })
+                        .on("click", () =>
+                          FixtureMessage.Acted({
+                            action: item.label.toLowerCase(),
+                          })
+                        )
+                        .children(item.label)
+                    )
+                  ),
+                lock(
+                  "Locked proofing",
+                  Toggle(h, {
+                    key: "spellcheck",
+                    props: {
+                      toolbar: () => toolbar.api.internal.scopeIn(locked),
+                    },
+                    onEmit: (event) =>
+                      event._tag === "PressedChange"
+                        ? FixtureMessage.Acted({
+                            action: `spellcheck: ${event.args[0] ? "on" : "off"}`,
+                          })
+                        : undefined,
+                    view: (toggle) =>
+                      toggle
+                        .root(h.button)
+                        .class("toggle")
+                        .children(f.spellcheck.label),
+                  })
+                ),
+                lock(
+                  "Locked help",
+                  toolbar
+                    .link(h.a.key("help"), {
+                      id: id("help"),
+                      groupDisabled: locked,
+                    })
+                    .attr("href", f.help.href)
+                    .children(f.help.label)
+                )
+              )
+          },
+        }),
+        h.button("After"),
+        h.output
+          .attrs({ role: "status", "aria-label": "Last action" })
+          .children(model.action),
+        h.button
+          .on("click", () => {
+            controller.focus()
+            return undefined
+          })
+          .children("Focus toolbar"),
+        h.button.on("click", () => FixtureMessage.Unlocked()).children("Unlock")
+      )
+    },
+  })
+}
+
+function mount(root: HTMLElement) {
+  return mountEffect(fixture(), root)
+}
+
+export { fixture, mount }
