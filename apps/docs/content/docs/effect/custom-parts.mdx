@@ -1,0 +1,120 @@
+---
+title: Custom Parts
+description: Give a part or a whole component logic of its own, and render parts outside their component.
+---
+
+The component from [Rendering Primitives](./rendering) is enough until a part needs its own logic. Parts are functions of your view, so a custom part is a function too, and a component with logic of its own is an Effect UI component around the parts. Both keep the same `rating.ts` definition from [Compose Behaviors](../core/compose-behaviors#complete-primitive).
+
+## Write a Part
+
+A part with its own rendering is a function that takes the view's `h`, the parts, and what it needs. `Parts` types the parts a `createParts` component hands its view:
+
+```ts title="rating-star.ts"
+import type { Html } from "@effect/ui/html"
+import type { Parts } from "@ui-sdk/effect/primitive"
+import type { rating } from "./rating"
+
+type RatingParts = Parts<typeof rating, { root: "div"; star: "button" }>
+
+// One star, named for screen readers, that shows whether it's filled.
+function ratingStar<M>(h: Html.H<M>, parts: RatingParts, star: number) {
+  const filled = star <= parts.state.value
+  return parts
+    .star(h.button.key(String(star)), { value: String(star) })
+    .attr("aria-label", `${star} ${star === 1 ? "star" : "stars"}`)
+    .children(filled ? "★" : "☆")
+}
+
+export { ratingStar }
+```
+
+Use it in place of the star in [Render the Rating](./rendering#render-the-rating), like `...stars.map((star) => ratingStar(h, rating, star))`. It reads the instance's state, and still renders the `star` part, so its behavior stays connected.
+
+## Write a Root With Its Own Logic
+
+When the component needs state or events of its own, wrap it in an Effect UI component. This one keeps the value in its Model, adds a Clear button, and emits `Rated` to whoever renders it:
+
+```ts title="rating-field.ts"
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { Rating } from "./rating-parts"
+import { ratingStar } from "./rating-star"
+
+const Message = UiSchema.TaggedEnum({
+  Rated: { value: Schema.Number },
+  Cleared: {},
+})
+
+const Events = UiSchema.TaggedEnum({ Rated: { value: Schema.Number } })
+
+const RatingField = Html.component({
+  name: "RatingField",
+  props: Schema.Struct({ label: Schema.String }),
+  model: Schema.Number,
+  message: Message,
+  events: Events,
+}).make({
+  init: () => 0,
+  update: ($, message) =>
+    Message.match(message, {
+      Rated: ({ value }) => $.set(value).emit(Events.Rated({ value })),
+      Cleared: () => $.set(0).emit(Events.Rated({ value: 0 })),
+    }),
+  view: (h, value) =>
+    h.div.children(
+      Rating(h, {
+        props: { value },
+        onEmit: {
+          ValueChange: ({ args: [next] }) => Message.Rated({ value: next }),
+        },
+        view: (rating) =>
+          rating
+            .root(h.div)
+            .attr("aria-label", h.props.label)
+            .children(
+              ...[1, 2, 3, 4, 5].map((star) => ratingStar(h, rating, star))
+            ),
+      }),
+      value > 0
+        ? h.button
+            .attr("type", "button")
+            .on("click", () => Message.Cleared())
+            .children("Clear")
+        : null
+    ),
+})
+
+export { RatingField }
+```
+
+The rating is controlled by `value`, so the Clear button changes it by changing the Model. To call the primitive's own methods instead, use `rating.api`, like `rating.api.rate(3)`, from a handler. `rating.instance` is the core instance, with its `get()` and `part()`.
+
+## Merge Props
+
+A part merges its attributes with the ones you chain on its element. The part's win, except an `id`, and a name or typing hint you pass, like `aria-label` or `autocomplete`. Classes join, and your `style` comes after the part's. Your event handlers run first, and one set with `{ preventDefault: true }` that returns a message skips the built-in behavior.
+
+## Parts Outside the Root
+
+A part that renders somewhere else in the page, like a trigger in each row of a table, can't be inside its component's view. `createConnected` makes a component for those parts that finds the instance through the primitive's `controller`. Pass it a fallback for each slot: the attributes its element has until the component mounts, like `{ type: "button" }` for a trigger. The ready-made components export theirs, like `ConnectedPopover`. [Controllers](./controllers#connected-components) lists them.
+
+```ts
+import { popover } from "@ui-sdk/core/popover"
+import { createConnected } from "@ui-sdk/effect/primitive"
+
+const PopoverTriggers = createConnected(popover, {
+  trigger: { type: "button" },
+})
+
+export { PopoverTriggers }
+```
+
+Its `view` gets those parts, the `instance` once it runs, and `stateOf(slot, props)`. Until the component mounts, each part renders its fallback, so the server and the first render in the browser match.
+
+## Render Content Into a Part
+
+A few parts hold content their primitive makes, like a Token Input's tokens, which its editor creates as you type. `TokenInputTokens` is a Mount for that editor. Put it on the `editor` part with the parts' `instance` and a render function, and it renders each token's content into its host, in place of its label: `input.editor(h.div).onMount(TokenInputTokens({ input: input.instance, render }))`. The render function, a `TokenInputRenderToken`, gets `h`, the token's parts, typed `TokenInputTokenParts`, and the token: `token`, its chip, and `tokenRemove`, which removes it when pressed.
+
+## Compose a Popup
+
+A custom component can also use an existing Popover or Dialog. [Compose Ours](../core/behaviors/popups#compose-ours) shows that connection with an emoji picker.

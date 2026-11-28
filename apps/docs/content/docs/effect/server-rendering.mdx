@@ -1,0 +1,123 @@
+---
+title: Server Rendering
+description: Render initial HTML on the server and add interactions in the browser.
+---
+
+ui-sdk parts render HTML with Effect UI's server renderer, `HtmlServer.renderToHtml`. Their initial attributes include ARIA state and the group's tab stop.
+
+## Render the Initial State
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Toggle } from "@ui-sdk/effect/toggle"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Toggle(h, {
+      props: { defaultPressed: true },
+      view: (toggle) => toggle.root(h.button).children("Bold"),
+    }),
+})
+
+export { Example }
+```
+
+The server sends a button with `aria-pressed="true"`. It can toggle after hydration. Native HTML behavior, such as submitting a form, can work before hydration.
+
+## Render and Hydrate
+
+On the server, render the root to HTML and its state, and put both in the page. In the browser, hydrate the same root from that state:
+
+```ts title="server.ts"
+import { HtmlServer } from "@effect/ui/html"
+import { Effect } from "effect"
+import { App } from "./app"
+
+async function page() {
+  const { html, state } = await Effect.runPromise(
+    HtmlServer.renderToHtml(App, {})
+  )
+  return `<!doctype html><html><head><script type="application/json" id="state">${HtmlServer.serializeState(state)}</script></head><body><div id="app">${html}</div></body></html>`
+}
+
+export { page }
+```
+
+```ts title="main.ts"
+import { HtmlHydrate } from "@effect/ui/html"
+import { Effect, Layer } from "effect"
+import { App } from "./app"
+
+const state = JSON.parse(document.getElementById("state")!.textContent!)
+Effect.runFork(
+  Layer.launch(
+    HtmlHydrate.hydrate(App, {}, document.getElementById("app")!, state)
+  )
+)
+```
+
+Each component's instance is created on its first render, on the server and in the browser alike, so both give its parts the same IDs. A component's own state never goes into the page's state: the browser builds it again from the same props.
+
+## Read Browser Values After Mount
+
+The server does not know the browser's language. Start with the same placeholder on the server and client, then read the language from a Subscription, which only runs in the browser:
+
+```ts
+import { Subscription, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema, Stream } from "effect"
+
+const Message = UiSchema.TaggedEnum({
+  ReadLanguage: { language: Schema.String },
+})
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.String,
+  message: Message,
+}).make({
+  init: () => "",
+  update: ($, message) =>
+    Message.match(message, {
+      ReadLanguage: ({ language }) => $.set(language),
+    }),
+  subscriptions: () => [
+    Subscription.make(
+      "language",
+      Stream.sync(() => Message.ReadLanguage({ language: navigator.language }))
+    ),
+  ],
+  view: (h, language) => h.p(language || "Loading language…"),
+})
+
+export { Example }
+```
+
+Both initial renders show "Loading language…". Once mounted, the paragraph shows the browser's language. Read other browser-only values the same way, or in an event handler.
+
+A controller's reads, like `isPressed()`, return `undefined` on the server too, so they never belong in a view.
+
+## Saved Preferences
+
+Preferences like a color scheme or an emoji skin tone are saved in the browser, so the server can't render them. [Preferences](../core/behaviors/preferences) covers the preferences themselves.
+
+To have them right from the first paint, put `preferencesScript([...])` from `@ui-sdk/core` in a `<script>` in the `<head>` of the page your server writes. As the page loads, before any bundle runs, it puts each global preference's saved value on its attribute on `<html>`, so CSS that selects those attributes is right before hydration. A preference kept in a cookie needs no script: read the request's `Cookie` header on the server and pass the value to your root as a prop, so both renders show it.
+
+## Keep IDs and Values Consistent
+
+Use the same initial component values on the server and client. For example, do not render an open dialog on the server and a closed one for the first client render.
+
+Parts generate IDs for relationships such as a Dialog trigger’s `aria-controls` and a Field label’s `for`. You usually do not need to supply them.
+
+Pass an explicit `id` when something outside the component needs to refer to a part. On the server, render order matters: if a Field label renders before a control with your ID, the label initially uses the generated ID. Hydration updates the reference to yours. The same applies to Dialog triggers, titles, and descriptions.
+
+Use classes or data attributes for styling, rather than generated IDs.
+
+Popups render in place, so your server layout doesn't need a portal root. [Popups](./popups) covers containers; [Forms](./forms) covers submission and validation.

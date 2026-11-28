@@ -1,121 +1,179 @@
 {
+  "accordion": {
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "autocomplete": {
+    "effect-docs": "todo: port its Effect page and examples."
+  },
   "avatar": {
     "rtl": "Nothing in it depends on direction.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "button": {
     "a11y": "Covered by the form and toggle specs, which render it among other controls.",
     "rtl": "Covered by the form and toggle specs, which render it among other controls.",
     "ssr": "Covered by the form and toggle specs, which render it among other controls.",
     "fixtures": "Covered by the form and toggle specs, which render it among other controls.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "calendar": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "carousel": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "checkbox": {
     "a11y": "Covered by the form and toggle specs, which render it among other controls.",
     "rtl": "Covered by the form and toggle specs, which render it among other controls.",
     "ssr": "Covered by the form and toggle specs, which render it among other controls.",
     "fixtures": "Covered by the form and toggle specs, which render it among other controls.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "collapsible": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "color-picker": {
     "a11y": "todo",
     "rtl": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "combobox": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "command": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "date-input": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "date-picker": {
     "a11y": "todo",
     "rtl": "todo",
     "ssr": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "dialog": {
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "drawer": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "field": {
     "rtl": "Covered by the form and toggle specs, which render it among other controls.",
     "ssr": "Covered by the form and toggle specs, which render it among other controls.",
     "fixtures": "Covered by the form and toggle specs, which render it among other controls.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "file-input": {
     "rtl": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "hover-card": {
-    "unit": "todo"
+    "unit": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "image-cropper": {
     "rtl": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "input": {
     "a11y": "Covered by the form and toggle specs, which render it among other controls.",
     "rtl": "Covered by the form and toggle specs, which render it among other controls.",
     "ssr": "Covered by the form and toggle specs, which render it among other controls.",
     "fixtures": "Covered by the form and toggle specs, which render it among other controls.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "label": {
     "a11y": "Checked with its control in field.a11y.spec.ts.",
     "rtl": "Nothing in it depends on direction.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "listbox": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "menu": {
-    "docs-spec": "Covered by tests/docs/examples.spec.ts."
+    "docs-spec": "Covered by tests/docs/examples.spec.ts.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "menubar": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "meter": {
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "navigation-menu": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "number-input": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "otp-input": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "pagination": {
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "password-input": {
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "popover": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "progress": {
     "leak": "Adds no page listeners, frames or popup layers.",
-    "unit": "todo"
+    "unit": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "radio": {
     "a11y": "Covered by the form and toggle specs, which render it among other controls.",
     "rtl": "Covered by the form and toggle specs, which render it among other controls.",
     "ssr": "Covered by the form and toggle specs, which render it among other controls.",
     "fixtures": "Covered by the form and toggle specs, which render it among other controls.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "rating": {
     "a11y": "todo",
     "rtl": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "resizable": {
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "scroll-area": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "segmented-control": {
     "a11y": "todo",
     "rtl": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "select": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "separator": {
     "a11y": "Covered by the form and toggle specs, which render it among other controls.",
@@ -123,31 +181,53 @@
     "ssr": "Covered by the form and toggle specs, which render it among other controls.",
     "fixtures": "Covered by the form and toggle specs, which render it among other controls.",
     "leak": "Adds no page listeners, frames or popup layers.",
-    "unit": "Only sets attributes, which its spec checks."
+    "unit": "Only sets attributes, which its spec checks.",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "slider": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "switch": {
     "a11y": "Covered by the form and toggle specs, which render it among other controls.",
     "rtl": "Covered by the form and toggle specs, which render it among other controls.",
     "ssr": "Covered by the form and toggle specs, which render it among other controls.",
     "fixtures": "Covered by the form and toggle specs, which render it among other controls.",
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "timeline": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "toast": {
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "toggle": {
-    "leak": "Adds no page listeners, frames or popup layers."
+    "leak": "Adds no page listeners, frames or popup layers.",
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "token-input": {
     "a11y": "todo",
     "rtl": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "toolbar": {
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "tooltip": {
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "tree": {
+    "effect-docs": "todo: port its Effect page and examples."
   },
   "trigger-menu": {
     "rtl": "todo",
-    "leak": "todo"
+    "leak": "todo",
+    "effect-docs": "todo: port its Effect page and examples."
+  },
+  "waterfall": {
+    "effect-docs": "todo: port its Effect page and examples."
   }
 }

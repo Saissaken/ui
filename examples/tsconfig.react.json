@@ -6,8 +6,12 @@
     "node_modules",
     "*/solid",
     "*/vue",
+    "*/effect",
     "components/*/solid",
     "components/*/vue",
-    "mount/vue.ts"
+    "components/*/effect",
+    "mount/vue.ts",
+    "mount/effect.ts",
+    "prerender/effect.ts"
   ]
 }

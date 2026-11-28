@@ -1,4 +1,5 @@
 import { createMDX } from "fumadocs-mdx/next"
+import { readdirSync } from "node:fs"
 import path from "node:path"
 import {
   newestByMajor,
@@ -9,7 +10,14 @@ import {
 
 const withMDX = createMDX()
 
-const frameworks = ["react", "vue", "svelte", "web-components", "solid"]
+const frameworks = [
+  "react",
+  "vue",
+  "svelte",
+  "web-components",
+  "solid",
+  "effect",
+]
 
 const publicDir = path.join(import.meta.dirname, "public")
 const newest = (versions) =>
@@ -17,6 +25,17 @@ const newest = (versions) =>
     ...Object.fromEntries(newestByMajor(versions)),
     latest: newestRelease(versions),
   })
+
+// Effect's component pages land one by one. Until a component has one, a
+// link that names no framework goes to React's.
+const componentPages = (framework) =>
+  readdirSync(
+    path.join(import.meta.dirname, "content/docs", framework, "components")
+  ).map((file) => file.replace(/\.mdx$/, ""))
+const effectPages = componentPages("effect")
+const unportedEffectPages = componentPages("react").filter(
+  (page) => !effectPages.includes(page)
+)
 
 /** @type {import('next').NextConfig} */
 const config = {
@@ -149,6 +168,16 @@ const config = {
       // The shared sections link to a framework's pages without naming one, like
       // /docs/components/field. They go to the framework the reader last read,
       // which its pages remember in a cookie, else React.
+      ...(unportedEffectPages.length
+        ? [
+            {
+              source: `/docs/components/:name(${unportedEffectPages.join("|")})`,
+              has: [{ type: "cookie", key: "framework", value: "effect" }],
+              destination: "/docs/react/components/:name",
+              permanent: false,
+            },
+          ]
+        : []),
       ...frameworks.map((framework) => ({
         source: `/docs/:page(${pages})/:rest*`,
         has: [{ type: "cookie", key: "framework", value: framework }],

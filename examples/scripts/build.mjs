@@ -4,7 +4,7 @@
 import { writeFile } from "node:fs/promises"
 import { build } from "vite"
 
-const all = ["react", "vue", "svelte", "solid", "web", "styles"]
+const all = ["react", "vue", "svelte", "solid", "web", "effect", "styles"]
 const named = process.argv.slice(2)
 const unknown = named.filter((framework) => !all.includes(framework))
 if (unknown.length) {

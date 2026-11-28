@@ -1,0 +1,143 @@
+---
+title: Controllers
+description: Read and change a component from outside its parts.
+---
+
+A controller connects code to a mounted component. Use one when the button or action that changes it lives somewhere else.
+
+## Connect a Controller
+
+Create it once, beside your component, and pass it in the component's `props`:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { createToggleController, Toggle } from "@ui-sdk/effect/toggle"
+import { Schema } from "effect"
+
+const toggle = createToggleController()
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    h.div.children(
+      h.button
+        .on("click", () => {
+          toggle.toggle()
+          return undefined
+        })
+        .children("Toggle Bold"),
+      Toggle(h, {
+        props: { controller: toggle },
+        view: (bold) => bold.root(h.button).children("Bold"),
+      })
+    ),
+})
+
+export { Example }
+```
+
+A controller drives one mounted component at a time, so create one per copy you mount, like in a function that makes the component. Each component's entry exports its own, like `createTabsController` from `@ui-sdk/effect/tabs`.
+
+Controller methods run the same callbacks, and emit the same events, as user input. Controlled values and cancellation follow [State and Events](./state-and-events).
+
+Each component lists its methods, such as `open()`, `close()`, `setValue()`, or `focus()`.
+
+A read like `toggle.isPressed()` answers when you call it, so call it from a handler or a Command. It returns `undefined` on the server and until the component mounts. Your view doesn't run again when it changes either. To render the state, keep it in your Model with the component's events.
+
+## Share a Popup
+
+A trigger can live outside its popup's component, like one per row of a table. Components with such parts export a `Connected` component, like `ConnectedPopover`, that finds the popup through the same controller. A `payload` tells the content which trigger opened it:
+
+```ts
+import { Html } from "@effect/ui/html"
+import {
+  ConnectedPopover,
+  createPopoverController,
+  Popover,
+} from "@ui-sdk/effect/popover"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const editor = createPopoverController<string>()
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    h.div.children(
+      ConnectedPopover(h, {
+        props: { controller: editor },
+        view: (remote) =>
+          contents(h).children(
+            remote
+              .trigger(h.button.key("notes"), { payload: "Notes" })
+              .children("Edit Notes"),
+            remote
+              .trigger(h.button.key("tasks"), { payload: "Tasks" })
+              .children("Edit Tasks")
+          ),
+      }),
+      Popover(h, {
+        props: { controller: editor },
+        view: (popover) =>
+          contents(h).children(
+            popover.present("content")
+              ? popover
+                  .content(h.div)
+                  .children(
+                    popover
+                      .title(h.h2)
+                      .children(`Edit ${String(popover.state.payload ?? "")}`)
+                  )
+              : null
+          ),
+      })
+    ),
+})
+
+export { Example }
+```
+
+Until the popover mounts, a connected trigger renders as a plain button, so the server's HTML and the first render in the browser match. It binds once the popover runs in the page.
+
+### Connected Components
+
+Each `Connected` component is its component's parts that can render elsewhere, bound to the instance its `controller` drives. Pass the same controller to both:
+
+| Component              | Parts It Renders Elsewhere                                                   |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `ConnectedPopover`     | `trigger`, and the `shortcut` that shows its keys                            |
+| `ConnectedDialog`      | `trigger` and `shortcut`                                                     |
+| `ConnectedAlertDialog` | `trigger` and `shortcut`                                                     |
+| `ConnectedDrawer`      | `trigger`, `shortcut`, and an `outlet`, like the app's shell                 |
+| `ConnectedTooltip`     | `trigger` and `shortcut`                                                     |
+| `ConnectedHoverCard`   | `trigger`, a plain link until the card mounts                                |
+| `ConnectedMenu`        | `trigger`                                                                    |
+| `ConnectedSelect`      | `trigger`, and the `value` inside it, which shows the placeholder until then |
+| `ConnectedFileInput`   | `trigger`, which opens the file picker                                       |
+| `ConnectedNumberInput` | `scrubArea`, like an icon in a toolbar, and its `scrubAreaCursor`            |
+| `ConnectedCarousel`    | `previous`, `next`, `indicatorGroup`, `indicator` and `playToggle`           |
+
+Its `view` gets those parts, the `instance` once it runs, and `stateOf(slot, props)`, which is `undefined` until then. To make one for a primitive of your own, use [`createConnected`](./custom-parts#parts-outside-the-root).
+
+## Wait for a Popup to Close
+
+A popup controller's `open()` returns a promise. It settles when the popup closes, with its reason and return value:
+
+```ts
+const result = await editor.open({ payload: "Notes" })
+console.log(result.reason, result.returnValue)
+```
+
+Wrap it in a Command's Effect, like `Effect.promise(() => editor.open())`, to turn the result into a message.
+
+For confirmations, Alert Dialog provides `confirm()`, which opens into the `OverlayHost` you mount once. [Popups](./popups#mounting-and-containers) covers the host.

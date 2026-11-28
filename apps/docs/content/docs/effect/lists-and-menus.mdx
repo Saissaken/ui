@@ -1,0 +1,162 @@
+---
+title: Lists and Menus
+description: Supply options as data, load them from a server, and define menu actions.
+---
+
+Select, Combobox, Autocomplete, Listbox, and Trigger Menu accept items as data, so they know every option, its label and its search keywords before any of it renders. Your view renders the item parts.
+
+## Start with Data
+
+```ts
+const fruits = ["Apple", "Banana", "Pear"]
+```
+
+Each string is both the value and its label. Use objects when those need to differ:
+
+```ts
+const items = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana", disabled: true },
+]
+```
+
+Items can have `keywords` for searching. Group them with `{ type: "group", label, items }`, or separate them with `{ type: "separator" }`. Type the array with `ListData`, so each entry is checked where you write it:
+
+```ts
+import type { ListData } from "@ui-sdk/effect/select"
+
+const fruits: ListData = [
+  { value: "apple", label: "Apple", keywords: ["red"] },
+  { type: "separator" },
+  { type: "group", label: "Citrus", items: ["Lemon", "Lime"] },
+]
+```
+
+Command, Menu and Trigger Menu take the same entries, plus fields of their own like a command's `shortcut`. Type them with `CommandData`, `MenuData` and `TriggerMenuData`. Tree takes `TreeItemData[]`.
+
+For object values, provide `itemToValue` for the submitted string and `itemToLabel` for the displayed text.
+
+## Render the Items
+
+Pass the items in `props`, and render an `item` part for each one, keyed by its value:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Select } from "@ui-sdk/effect/select"
+import { Schema } from "effect"
+
+const fruits = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+]
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Select(h, {
+      props: { items: fruits, placeholder: "Choose a fruit" },
+      view: (select) =>
+        contents(h).children(
+          select
+            .trigger(h.button)
+            .attr("aria-label", "Fruit")
+            .children(select.value(h.span)),
+          select.present("content")
+            ? select
+                .content(h.div)
+                .class("rounded-2xl bg-white p-1")
+                .children(
+                  ...fruits.map((fruit) =>
+                    select
+                      .item(h.div.key(fruit.value), { value: fruit.value })
+                      .class(
+                        "flex rounded-xl px-2 py-1.5 data-highlighted:bg-neutral-100"
+                      )
+                      .children(
+                        fruit.label,
+                        select.stateOf("item", { value: fruit.value }).selected
+                          ? h.span
+                              .attr("aria-hidden", "true")
+                              .class("ms-auto")
+                              .children("✓")
+                          : null
+                      )
+                  )
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+Keeping `items` on the select lets it show the chosen label before the list first renders. Searchable components still filter the items you render: the ones that don't match are hidden.
+
+Items that only exist in state, like results from a server, come from the list's state: render `stateOf("list").items`, or keep them in your Model, as [Async Options](./utilities/async-options) does.
+
+## Search and Load Items
+
+Searchable components accept a `filter` to change how typing narrows their items. [Async Options](./utilities/async-options) handles server results, debouncing, and stale requests.
+
+For a large list, pass every option through `items` and render only the visible rows.
+
+## Define a Menu
+
+A `MenuData` array describes actions, separators, groups, and submenus. A plain string is an action whose value and label are the string. Each item you choose emits `Action`, with its value:
+
+```ts
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Menu, type MenuData } from "@ui-sdk/effect/menu"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const actions: MenuData = [
+  { value: "open", label: "Open", shortcut: "mod+o" },
+  { type: "separator" },
+  {
+    type: "submenu",
+    label: "Share",
+    items: [{ value: "email", label: "Email" }],
+  },
+]
+
+const Message = UiSchema.TaggedEnum({ Acted: { value: Schema.String } })
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.String,
+  message: Message,
+}).make({
+  init: () => "",
+  update: ($, message) =>
+    Message.match(message, { Acted: ({ value }) => $.set(value) }),
+  view: (h) =>
+    Menu(h, {
+      props: { items: actions },
+      onEmit: (event) =>
+        event._tag === "Action"
+          ? Message.Acted({ value: event.args[0] })
+          : undefined,
+      view: (menu) =>
+        contents(h).children(menu.trigger(h.button).children("File")),
+    }),
+})
+
+export { Example }
+```
+
+The menu runs its items' shortcuts while it's closed. To show the items, render its `content` part while `present("content")`, with an `item` part for each entry. A submenu is a `Menu` inside the content, given the menu's `api` as its `parent`, and its `trigger` is the item that opens it.
+
+## Keys and Shortcuts
+
+`loop` controls whether arrow keys wrap around a list. Components that support `orientation` use it to choose the navigation axis.
+
+A trigger's `shortcut: "mod+k"` opens it from elsewhere on the page. A data menu runs item shortcuts while closed; an item part's shortcut only displays the keys. [Shortcuts](./utilities/shortcuts) covers registering your own.

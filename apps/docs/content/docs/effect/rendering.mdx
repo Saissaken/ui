@@ -1,0 +1,77 @@
+---
+title: Rendering Primitives
+description: Turn a Core primitive into an Effect UI component with createParts.
+---
+
+This page renders the rating from [Compose Behaviors](../core/compose-behaviors). Start with that guide's [complete `rating.ts`](../core/compose-behaviors#complete-primitive): it already handles selection, arrow keys, and focus. Here we'll connect its `root` and `star` slots to Effect UI.
+
+## Create the Parts
+
+`createParts` makes a headless Effect UI component from a primitive, with a part for each slot you name. Save this beside `rating.ts`:
+
+```ts title="rating-parts.ts"
+import { createParts } from "@ui-sdk/effect/primitive"
+import { rating } from "./rating"
+
+const Rating = createParts(rating, {
+  root: "div",
+  star: "button",
+})
+
+export { Rating }
+```
+
+The component's props are the primitive's options, and its events their callbacks: `onValueChange` becomes the event `ValueChange`. Its `view` gets a part for each slot you named, in camel case: `star` becomes `star`, and `tab-icon` would become `tabIcon`. The element each slot names is the one its attributes are typed for. You still choose the element when you render the part.
+
+It also gets the instance's `state` and `api`, `stateOf(slot, props)` for a part's state, and `present(slot, props)` for parts that come and go. A slot you leave out still works inside the primitive, but has no part.
+
+## Render the Rating
+
+Call it in your view like any component. Each star gets its slot value and a name a screen reader can announce:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { Rating } from "./rating-parts"
+
+const stars = [1, 2, 3, 4, 5]
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Rating(h, {
+      props: { defaultValue: 4 },
+      view: (rating) =>
+        rating
+          .root(h.div)
+          .attr("aria-label", "Rating")
+          .class("flex gap-1")
+          .children(
+            ...stars.map((star) =>
+              rating
+                .star(h.button.key(String(star)), { value: String(star) })
+                .attr("aria-label", `${star} ${star === 1 ? "star" : "stars"}`)
+                .class("opacity-40 data-filled:opacity-100")
+                .children("★")
+            )
+          ),
+    }),
+})
+
+export { Example }
+```
+
+The primitive supplies `data-filled`; these classes make the filled stars easier to see. [Styling and Animation](./styling-and-animation) covers other ways to style parts.
+
+Key each repeated part by the value it stands for, like `h.button.key(String(star))`, so a star keeps its element when the list changes.
+
+Generated parts work like the components in the catalog: you choose each element, and the part's attributes and handlers merge with yours. [Parts and Composition](./parts-and-composition) covers how.
+
+## Add Logic to a Part
+
+Keep `createParts` when mapping slots to elements is enough. [Custom Parts](./custom-parts) uses the same rating to show how to give a part, or the whole component, logic of its own.

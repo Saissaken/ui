@@ -1,0 +1,114 @@
+---
+title: Shortcuts
+description: Register keyboard shortcuts and show the right keys for the user's platform.
+---
+
+`registerShortcut` registers a shortcut until you unregister it. In a component, register it from a Subscription, so it lasts as long as the component is mounted. For a component that already accepts `shortcut`, such as a dialog trigger, use that prop directly.
+
+<ComponentExample
+  name="shortcuts/basic"
+  caption="Press N to create a note. Press Command+S on Mac or Control+S elsewhere to save. The buttons run the same actions."
+/>
+
+## Register a Shortcut
+
+Keys are joined with `+`. `mod` means Command on Apple platforms and Control elsewhere. The Subscription sends a message each time the shortcut runs, and unregisters it when the component unmounts:
+
+```ts
+import { Subscription, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import {
+  ariaKeyshortcuts,
+  formatShortcut,
+  registerShortcut,
+} from "@ui-sdk/effect/shortcuts"
+import { Effect, Queue, Schema, Stream } from "effect"
+
+const Message = UiSchema.TaggedEnum({ AddedNote: {} })
+
+const addNote = Subscription.make(
+  "add-note",
+  Stream.callback<typeof Message.Type>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() =>
+        registerShortcut(
+          "mod+enter",
+          () => {
+            Queue.offerUnsafe(queue, Message.AddedNote())
+          },
+          { description: "New note" }
+        )
+      ),
+      (unregister) => Effect.sync(unregister)
+    )
+  )
+)
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Number,
+  message: Message,
+}).make({
+  init: () => 0,
+  update: ($, message) =>
+    Message.match(message, { AddedNote: () => $.set($.model + 1) }),
+  subscriptions: () => [addNote],
+  view: (h, count) =>
+    h.button
+      .attr("aria-keyshortcuts", ariaKeyshortcuts("mod+enter"))
+      .on("click", () => Message.AddedNote())
+      .children(
+        `New note (${count}) `,
+        h.kbd.attr("aria-hidden", "true").children(formatShortcut("mod+enter"))
+      ),
+})
+
+export { Example }
+```
+
+A Subscription in the list only while a condition holds, like `model.ready && addNote`, registers the shortcut only then.
+
+## Show the Keys
+
+`formatShortcut` gives the display text, and `ariaKeyshortcuts` the `aria-keyshortcuts` value, for the platform they run on. The hint's text keeps its left-to-right order on a right-to-left page, because two invisible characters wrap it. Compare the original keys, not the formatted hint.
+
+The server can't tell the platform, so a page rendered there reads the keys as they read on Windows. To keep hydration matching, keep the text in your Model: start it with `formatShortcut("mod+s", false)` and `ariaKeyshortcuts("mod+s", false)`, then send the platform's own from a Subscription, as the demo does.
+
+## While Someone Is Typing
+
+Shortcuts with Command, Control, or Option can run in text fields. Plain letters and other keys stay available for typing. Set `allowInInput: true` when a shortcut should work there too, such as Escape to clear a search. A shortcut runs once per press. Set `repeat: true` to keep it running while the keys are held, like `j` moving down a list.
+
+## Limit a Shortcut to an Area
+
+Use a named `scope` for an editor or another area. Turn the scope on while that area has focus. A Subscription that turns it on as it starts and off as it stops does both, including when the component unmounts:
+
+```ts
+const noteScope = Subscription.make(
+  "note-scope",
+  Stream.callback<typeof Message.Type>(() =>
+    Effect.acquireRelease(
+      Effect.sync(() => shortcuts.setScope("note", true)),
+      () => Effect.sync(() => shortcuts.setScope("note", false))
+    )
+  )
+)
+```
+
+Keep whether the area has focus in your Model, from its `focus` and `blur` events, and list `model.focused && noteScope` in `subscriptions`.
+
+Scope names are shared, so choose one for each area you want to enable together. A `when` function can add another condition, checked each time the keys are pressed. A shortcut that depends on your Model can also be listed only while it applies, as the demo does with saving.
+
+<ComponentExample
+  name="shortcuts/scope"
+  caption="Focus the note and type some text. Press Command+Enter on Mac or Control+Enter elsewhere to save, or Escape to clear it. Move focus outside the note to turn off its shortcuts."
+/>
+
+## Inside a Popup
+
+Page shortcuts pause while a modal is open. Pass `layer`, an element inside the popup or a function that returns one, to make a shortcut belong to that popup. It runs only while that popup is open.
+
+When shortcuts share the same keys, the topmost open layer wins, then the most recently registered shortcut.
+
+## List Available Shortcuts
+
+Call `shortcuts.list()` when a help screen opens. It returns the shortcuts that can run now, including their `keys`, formatted `hint`, and `description`. Add descriptions when registering shortcuts so the help screen can explain each action.

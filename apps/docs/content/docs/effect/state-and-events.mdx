@@ -1,0 +1,154 @@
+---
+title: State and Events
+description: Set an initial value, control it from your Model, and respond to changes.
+---
+
+Components manage their own state unless you pass a controlled value. Their events let you respond in either case.
+
+## Set the Starting Value
+
+Pass a default in `props` to choose the starting state. Here, Bold starts pressed and changes when you click it:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Toggle } from "@ui-sdk/effect/toggle"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Toggle(h, {
+      props: { defaultPressed: true },
+      view: (toggle) => toggle.root(h.button).children("Bold"),
+    }),
+})
+
+export { Example }
+```
+
+The prop depends on the component: `defaultPressed`, `defaultChecked`, `defaultOpen`, or `defaultValue`. A component's `props` are the options of its behavior, listed on its page.
+
+## Control the Value
+
+Keep the value in your Model, pass it in `props`, and turn the change event into a message with `onEmit`:
+
+```ts
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Toggle } from "@ui-sdk/effect/toggle"
+import { Schema } from "effect"
+
+const Message = UiSchema.TaggedEnum({
+  ChangedPressed: { pressed: Schema.Boolean },
+})
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Boolean,
+  message: Message,
+}).make({
+  init: () => false,
+  update: ($, message) =>
+    Message.match(message, {
+      ChangedPressed: ({ pressed }) => $.set(pressed),
+    }),
+  view: (h, pressed) =>
+    h.div.children(
+      Toggle(h, {
+        props: { pressed },
+        onEmit: {
+          PressedChange: ({ args: [next] }) =>
+            Message.ChangedPressed({ pressed: next }),
+        },
+        view: (toggle) => toggle.root(h.button).children("Bold"),
+      }),
+      h.output(pressed ? "On" : "Off")
+    ),
+})
+
+export { Example }
+```
+
+Clicking Bold changes both the button and the output. If `update` doesn't change the Model, the toggle keeps its current value.
+
+Other components use `open` and `OpenChange`, or `value` and `ValueChange`.
+
+## Events
+
+Each `on<Name>` option of a component is an event named `<Name>`, like `PressedChange` for `onPressedChange`. It's emitted after the change happens, with the arguments the callback got in `args`, and never for a change something canceled. A part's callbacks are events too, named for the part: an accordion item's `onOpenChangeComplete` is `ItemOpenChangeComplete`.
+
+`onEmit` takes one handler per event, like above, which names every event the component has. For a component with several, pass a function and match the tag:
+
+```ts
+onEmit: (event) =>
+  event._tag === "Action" ? Message.Acted({ value: event.args[0] }) : undefined
+```
+
+Return a message to send it to your `update`, or `undefined` to ignore the event.
+
+## Respond to a Change
+
+A change's arguments are the requested value and `details`.
+
+| Detail     | What It Tells You                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| `reason`   | What requested the change, such as `press` or `outside-press`. Each component lists its reasons. |
+| `event`    | The DOM event, when there is one.                                                                |
+| `source`   | `keyboard`, `mouse`, `touch`, `pen`, `virtual`, `programmatic`, or `agent`.                      |
+| `cancel()` | Stops the requested change.                                                                      |
+
+An event reaches you after the change, so it can't cancel it. To decide first, pass the callback itself in `props`. It runs as the change is requested. For example, keep a popover open when someone clicks outside it:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Popover, type PopoverOptions } from "@ui-sdk/effect/popover"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const keepOpen: PopoverOptions["onOpenChange"] = (open, details) => {
+  if (!open && details.reason === "outside-press") {
+    details.cancel()
+  }
+}
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Popover(h, {
+      props: { onOpenChange: keepOpen },
+      view: (popover) =>
+        contents(h).children(
+          popover.trigger(h.button).children("Details"),
+          popover.present("content")
+            ? popover
+                .content(h.div)
+                .children(
+                  popover.title(h.h2).children("Project Details"),
+                  h.p("Last updated today."),
+                  popover.close(h.button).children("Done")
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+The Done button still closes it. Cancellation also works when you control the value. Keep such callbacks to deciding: send messages through `onEmit`, which still runs for the changes you let through. Add `debug: true` to a component's `props` to log changes while you work.
+
+## Empty and Multiple Values
+
+Select, Tabs, and Radio Group report `null` when nothing is selected. A multiple Select or Combobox uses an array. Accordion and Toggle Group always use arrays. Model them with `Schema.NullOr` and `Schema.Array`.
+
+To change a component from outside its parts, use a [Controller](./controllers).

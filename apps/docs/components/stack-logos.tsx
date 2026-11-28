@@ -52,6 +52,7 @@ const stackLogos = {
   vue: (props: LogoProps) => <Mark d={marks.vue} {...props} />,
   svelte: (props: LogoProps) => <Mark d={marks.svelte} {...props} />,
   solid: (props: LogoProps) => <Mark d={marks.solid} {...props} />,
+  effect: CodeIcon,
   "web-components": CodeIcon,
   artifacts: (props: LogoProps) => <Mark d={marks.claude} {...props} />,
   next: (props: LogoProps) => <Mark d={marks.next} {...props} />,

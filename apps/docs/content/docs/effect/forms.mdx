@@ -1,0 +1,222 @@
+---
+title: Forms
+description: Submit component values, label controls, and show validation errors.
+---
+
+Give a control a `name` to include its value in a form. This works for Select and Combobox as well as inputs and checkboxes.
+
+## Submit a Value
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Checkbox } from "@ui-sdk/effect/checkbox"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    h.form.attrs({ action: "/preferences", method: "post" }).children(
+      h.label.children(
+        Checkbox(h, {
+          props: { name: "updates", value: "yes", defaultChecked: true },
+          view: (checkbox) =>
+            checkbox
+              .root(h.button)
+              .children(checkbox.indicator(h.span), checkbox.input(h.input)),
+        }),
+        " Email me updates"
+      ),
+      h.button.attr("type", "submit").children("Save"),
+      h.button.attr("type", "reset").children("Reset")
+    ),
+})
+
+export { Example }
+```
+
+The checkbox's `input` part is the hidden native input that takes part in the form. The checkbox submits `updates=yes` when checked. Reset restores its default value.
+
+## Reset a Controlled Value
+
+A reset also emits `CheckedChange`. Update your Model there, just as you would after a click:
+
+```ts
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Checkbox } from "@ui-sdk/effect/checkbox"
+import { Schema } from "effect"
+
+const Checked = Schema.Union([Schema.Boolean, Schema.Literal("indeterminate")])
+
+const Message = UiSchema.TaggedEnum({
+  ChangedChecked: { checked: Checked, reason: Schema.String },
+})
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Struct({ checked: Checked, reason: Schema.String }),
+  message: Message,
+}).make({
+  init: () => ({ checked: true, reason: "No change yet" }),
+  update: ($, message) =>
+    Message.match(message, {
+      ChangedChecked: ({ checked, reason }) => $.set({ checked, reason }),
+    }),
+  view: (h, model) =>
+    h.form.children(
+      h.label.children(
+        Checkbox(h, {
+          props: {
+            name: "updates",
+            defaultChecked: true,
+            checked: model.checked,
+          },
+          onEmit: {
+            CheckedChange: ({ args: [checked, details] }) =>
+              Message.ChangedChecked({ checked, reason: details.reason }),
+          },
+          view: (checkbox) =>
+            checkbox
+              .root(h.button)
+              .children(checkbox.indicator(h.span), checkbox.input(h.input)),
+        }),
+        " Email me updates"
+      ),
+      h.button.attr("type", "reset").children("Reset"),
+      h.output(model.reason)
+    ),
+})
+
+export { Example }
+```
+
+Uncheck the box, then press Reset. `defaultChecked` supplies the reset value, and the event carries `true` with reason `"reset"`. It's emitted when reset requests a different value, not when the checkbox is already at its default. Without `defaultChecked`, a reset leaves a controlled checkbox as it is, so your Model stays the only source of its value.
+
+## Label and Validate a Field
+
+`Field` connects a control to its label, description, and error message. Put the field's `control` part on the same element as the control's own part:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Field } from "@ui-sdk/effect/field"
+import { Input } from "@ui-sdk/effect/input"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Field(h, {
+      props: { name: "email" },
+      view: (field) =>
+        field.root(h.div).children(
+          field.label(h.label).children("Email"),
+          Input(h, {
+            view: (input) =>
+              input
+                .root(field.control(h.input))
+                .attrs({ type: "email", required: "" }),
+          }),
+          field.description(h.p).children("We'll only use it for receipts."),
+          field.present("error")
+            ? field.error(h.p).children(field.stateOf("error").message)
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+You can use a Textarea, Checkbox, Switch, Radio Group, or Select in place of the Input. A Field without a `control` part finds the control inside its root.
+
+On controls that support them, `required`, `disabled`, `readOnly`, and `form` follow native conventions. Disabled fields are left out of submission; read-only fields remain focusable and submitted.
+
+## Handle a Submission
+
+On a normal submit, the browser checks constraints such as `required` and `type="email"` before your handler runs. A form with a `submit` handler doesn't submit natively. The handler gets the form's `entries`, and a Command can send them.
+
+Your server may still reject a valid-looking value. Pass `invalid` to the field and show the server's message. When the user edits the field, clear the message and leave `invalid` out again so the field uses native validation. This example expects a `/api/preferences` endpoint:
+
+```ts
+import { Command, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Field } from "@ui-sdk/effect/field"
+import { Input } from "@ui-sdk/effect/input"
+import { Effect, Schema } from "effect"
+
+const Entries = Schema.Array(Schema.Tuple([Schema.String, Schema.String]))
+
+const Message = UiSchema.TaggedEnum({
+  Submitted: { entries: Entries },
+  Saved: { ok: Schema.Boolean },
+  Edited: {},
+})
+
+const Save = Command.make(
+  "Save",
+  { args: { entries: Entries } },
+  ({ entries }) =>
+    Effect.promise(() =>
+      fetch("/api/preferences", {
+        method: "POST",
+        body: new URLSearchParams(entries.map(([key, value]) => [key, value])),
+      }).then(
+        (response) => response.ok,
+        () => false
+      )
+    ).pipe(Effect.map((ok) => Message.Saved({ ok })))
+)
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.String,
+  message: Message,
+}).make({
+  init: () => "",
+  update: ($, message) =>
+    Message.match(message, {
+      Submitted: ({ entries }) => $.run(Save.make({ entries })),
+      Saved: ({ ok }) => $.set(ok ? "" : "That email is already taken."),
+      Edited: () => $.set(""),
+    }),
+  view: (h, error) =>
+    h.form
+      .on("submit", ({ entries }) => Message.Submitted({ entries }))
+      .children(
+        Field(h, {
+          props: error ? { name: "email", invalid: true } : { name: "email" },
+          view: (field) =>
+            field.root(h.div).children(
+              field.label(h.label).children("Email"),
+              Input(h, {
+                onEmit: { ValueChange: () => Message.Edited() },
+                view: (input) =>
+                  input
+                    .root(field.control(h.input))
+                    .attrs({ type: "email", required: "" }),
+              }),
+              field.present("error")
+                ? field
+                    .error(h.p)
+                    .children(error || field.stateOf("error").message)
+                : null
+            ),
+        }),
+        h.button.attr("type", "submit").children("Save")
+      ),
+})
+
+export { Example }
+```
+
+Without a handler, the form submits through its `action` URL.

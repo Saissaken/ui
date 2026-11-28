@@ -344,6 +344,9 @@ importers:
 
   examples:
     dependencies:
+      '@effect/ui':
+        specifier: file:../vendor/effect-ui-c9f4f6e.tgz
+        version: file:vendor/effect-ui-c9f4f6e.tgz(effect@4.1.6)
       '@lucide/svelte':
         specifier: 1.54.0
         version: 1.54.0(svelte@5.57.2(@typescript-eslint/types@8.72.1))
@@ -356,6 +359,9 @@ importers:
       '@ui-sdk/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@ui-sdk/effect':
+        specifier: workspace:*
+        version: link:../packages/effect
       '@ui-sdk/react':
         specifier: workspace:*
         version: link:../packages/react
@@ -371,6 +377,9 @@ importers:
       '@ui-sdk/web':
         specifier: workspace:*
         version: link:../packages/web
+      effect:
+        specifier: ^4.1.6
+        version: 4.1.6
       lucide:
         specifier: 1.54.0
         version: 1.54.0

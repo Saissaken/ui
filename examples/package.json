@@ -7,18 +7,21 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.vue.json && node ../scripts/tsgo.mjs --noEmit -p tsconfig.react.json && svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings && node ../scripts/tsgo.mjs --noEmit -p tsconfig.solid.json"
+    "typecheck": "vue-tsc --noEmit -p tsconfig.vue.json && node ../scripts/tsgo.mjs --noEmit -p tsconfig.react.json && svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings && node ../scripts/tsgo.mjs --noEmit -p tsconfig.solid.json && node ../scripts/tsgo.mjs --noEmit -p tsconfig.effect.json"
   },
   "dependencies": {
+    "@effect/ui": "file:../vendor/effect-ui-c9f4f6e.tgz",
     "@lucide/svelte": "1.54.0",
     "@lucide/vue": "1.54.0",
     "@solidjs/web": "catalog:",
     "@ui-sdk/core": "workspace:*",
+    "@ui-sdk/effect": "workspace:*",
     "@ui-sdk/react": "workspace:*",
     "@ui-sdk/solid": "workspace:*",
     "@ui-sdk/svelte": "workspace:*",
     "@ui-sdk/vue": "workspace:*",
     "@ui-sdk/web": "workspace:*",
+    "effect": "^4.1.6",
     "lucide": "1.54.0",
     "lucide-react": "1.54.0",
     "react": "catalog:",

@@ -13,7 +13,21 @@ const leakFixture = readFileSync(
   at("apps/playground/src/fixtures/leaks/react.tsx"),
   "utf8"
 )
-const docsFrameworks = ["react", "vue", "svelte", "solid", "web-components"]
+const docsFrameworks = [
+  "react",
+  "vue",
+  "svelte",
+  "solid",
+  "web-components",
+  "effect",
+]
+// Effect pages land component by component, so they're their own kind, with
+// exemptions, until every component has one.
+const landingFrameworks = ["effect"]
+const hasDocsPage = (framework, name) =>
+  existsSync(
+    at("apps/docs/content/docs", framework, "components", `${name}.mdx`)
+  )
 const fixtureFrameworks = ["react", "vue", "web", "solid", "svelte"]
 
 const hasSpec = (name, kind) =>
@@ -39,11 +53,10 @@ const kinds = {
       new RegExp(`^${name}(-.+)?\\.test\\.ts$`).test(file)
     ),
   docs: (name) =>
-    docsFrameworks.every((framework) =>
-      existsSync(
-        at("apps/docs/content/docs", framework, "components", `${name}.mdx`)
-      )
-    ),
+    docsFrameworks
+      .filter((framework) => !landingFrameworks.includes(framework))
+      .every((framework) => hasDocsPage(framework, name)),
+  "effect-docs": (name) => hasDocsPage("effect", name),
   "docs-spec": (name) => docsSpecs.has(`${name}.spec.ts`),
 }
 

@@ -111,6 +111,23 @@ const stacks = [
     ],
   },
   {
+    id: "effect",
+    name: "Effect",
+    pkg: "effect",
+    needs:
+      "It needs Effect 4: effect 4.1.4 or newer, and @effect/ui. If @effect/ui isn't installed, stop and ask me which version to use.",
+    projects: [
+      {
+        id: "vite",
+        name: "Vite",
+        create: "npm create vite@latest . -- --template vanilla-ts",
+        steps: [
+          `Install effect 4.1.4 or newer if the project doesn't have it, and add optimizeDeps: { exclude: ["@ui-sdk/core"] } to vite.config.ts, so the app and @ui-sdk/effect share one copy of the core in development.`,
+        ],
+      },
+    ],
+  },
+  {
     id: "web-components",
     name: "Web Components",
     pkg: "web",

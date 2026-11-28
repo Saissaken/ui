@@ -26,6 +26,7 @@ const builds: Record<
     config: (ssr) => ({ plugins: [solid({ include: solidFiles, ssr })] }),
   },
   web: { ext: "ts" },
+  effect: { ext: "ts" },
 }
 
 // The docs hand the React examples their own React, Next's copy, so a page runs

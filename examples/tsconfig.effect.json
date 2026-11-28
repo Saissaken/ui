@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "include": [
+    "*/effect/*.ts",
+    "components/*/effect/*.ts",
+    "shared/effect",
+    "mount/effect.ts",
+    "prerender/effect.ts"
+  ],
+  "compilerOptions": {
+    "noUnusedLocals": false,
+    "types": ["vite/client"]
+  }
+}

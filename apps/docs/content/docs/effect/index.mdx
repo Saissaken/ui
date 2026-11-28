@@ -1,0 +1,41 @@
+---
+title: Introduction
+description: Use unstyled Effect UI components with keyboard, focus, and screen reader support built in.
+---
+
+<Callout>
+
+These docs cover ui-sdk with Effect UI. Using another framework? See [React](/docs/react), [Vue](/docs/vue), [Svelte](/docs/svelte), [Solid](/docs/solid) or [Web Components](/docs/web-components). To build your own components from behaviors, see [Core](/docs/core).
+
+</Callout>
+
+`@ui-sdk/effect` gives you components such as Select, Dialog, and Tabs for Effect UI (`@effect/ui`), built on ui-sdk's behaviors. They handle interactions, focus, and ARIA attributes. You choose their markup and styles.
+
+Each component is a headless Effect UI component. You call it in your view, and its `view` closure puts its parts on elements you choose, styled with your own CSS.
+
+## Quick Start
+
+Copy this prompt into your agent:
+
+<include>../../shared/setup-prompt/effect.mdx</include>
+
+It installs ui-sdk and points your `AGENTS.md` at the docs that ship with the packages.
+
+## Set It Up Yourself
+
+<Cards>
+  <Card
+    title="Installation"
+    href="./installation"
+    description="Install the packages in your Effect UI app."
+  />
+  <Card
+    title="First Component"
+    href="./first-component"
+    description="Add and style your first component."
+  />
+</Cards>
+
+## Explore the Components
+
+The [Using Components guides](./parts-and-composition) cover patterns the components share, such as composing parts, handling state, and styling.

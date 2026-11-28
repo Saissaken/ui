@@ -1,0 +1,159 @@
+---
+title: Async Options
+description: Load search results, cancel stale requests, and fetch the next page.
+---
+
+`createAsyncOptions` loads items as someone types. It waits for typing to pause, cancels requests that are replaced, and keeps the previous results visible while loading.
+
+<ComponentExample
+  name="combobox/async"
+  caption="Change the movie search and wait for the results. Use the arrow keys to choose a movie, then press Enter."
+/>
+
+## Load Results
+
+Create the loader beside your component, like a controller, and follow its loads with a Subscription. This example expects `/api/movies` to return an array of movie titles:
+
+```ts
+import { Subscription, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { createAsyncOptions } from "@ui-sdk/effect/async-options"
+import { Combobox } from "@ui-sdk/effect/combobox"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Effect, Queue, Schema, Stream } from "effect"
+
+const movies = createAsyncOptions<string>(async (query, { signal }) => {
+  const response = await fetch(`/api/movies?q=${encodeURIComponent(query)}`, {
+    signal,
+  })
+  if (!response.ok) throw new Error("Couldn't load movies")
+  return response.json()
+})
+
+const Status = Schema.Literals(["idle", "loading", "error"])
+const Message = UiSchema.TaggedEnum({
+  Loaded: { items: Schema.Array(Schema.String), status: Status },
+})
+
+// Sends each load's items and status while the component is mounted.
+const loads = Subscription.make(
+  "movies",
+  Stream.callback<typeof Message.Type>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() =>
+        movies.subscribe(() => {
+          const { items, status } = movies.getState()
+          Queue.offerUnsafe(queue, Message.Loaded({ items, status }))
+        })
+      ),
+      (unsubscribe) =>
+        Effect.sync(() => {
+          unsubscribe()
+          movies.cancel()
+        })
+    )
+  )
+)
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Struct({ items: Schema.Array(Schema.String), status: Status }),
+  message: Message,
+}).make({
+  init: () => ({ items: [], status: "idle" as const }),
+  update: ($, message) =>
+    Message.match(message, {
+      Loaded: ({ items, status }) => $.set({ items, status }),
+    }),
+  subscriptions: () => [loads],
+  view: (h, model) =>
+    Combobox(h, {
+      props: {
+        items: [...model.items],
+        filter: false,
+        status: model.status,
+        onQueryChange: (query, details) => movies.setQuery(query, details),
+      },
+      view: (combobox) =>
+        contents(h).children(
+          combobox
+            .input(h.input)
+            .attrs({ "aria-label": "Movie", placeholder: "Search movies…" }),
+          combobox.present("content")
+            ? combobox
+                .content(h.div)
+                .children(
+                  combobox
+                    .list(h.div)
+                    .children(
+                      ...model.items.map((movie) =>
+                        combobox
+                          .item(h.div.key(movie), { value: movie })
+                          .children(movie)
+                      )
+                    )
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+`onQueryChange` goes in `props`, so the loader hears each change as it happens, including text an input method is still composing, which it waits for.
+
+Pass `signal` to `fetch` so a newer search can cancel the request. The Subscription cancels the load when the component unmounts. `filter: false` leaves matching and ordering to the server.
+
+Use the `status` and `empty` parts to show loading, error, and empty messages, as in the demo. The same pattern works with Select, Autocomplete, and Command.
+
+## Choose When to Load
+
+The second argument sets the starting behavior:
+
+| Option      | What It Does                                                                    | Default |
+| ----------- | ------------------------------------------------------------------------------- | ------- |
+| `debounce`  | Milliseconds typing must pause before a request starts.                         | `200`   |
+| `query`     | The starting search text.                                                       | `""`    |
+| `immediate` | Loads that text as soon as it's created.                                        | `false` |
+| `minLength` | Characters the text needs before anything loads. Shorter text clears the items. | `0`     |
+
+A loader created beside your component is created on the server too, where nothing should load. So for initial choices, leave `immediate` off and call `movies.reload()` as the Subscription starts, which only happens in the browser. Start the Model's status at `"loading"` so the list never flashes an empty state. If you set `query`, use the same starting text for the component's `defaultQuery`.
+
+## Load More
+
+For paged results, the loader receives `page`, starting at `0`. Return `{ items, hasMore }`:
+
+```ts
+import type { AsyncOptionsContext } from "@ui-sdk/effect/async-options"
+
+async function loadMoviePages(
+  query: string,
+  { signal, page }: AsyncOptionsContext
+) {
+  const response = await fetch(
+    `/api/movies?q=${encodeURIComponent(query)}&page=${page}`,
+    { signal }
+  )
+  if (!response.ok) throw new Error("Couldn't load movies")
+  const data: { titles: string[]; next: number | null } = await response.json()
+  return { items: data.titles, hasMore: data.next !== null }
+}
+
+export { loadMoviePages }
+```
+
+Pass `loadMoviePages` to `createAsyncOptions` in place of the inline loader above, and send `hasMore` with the items.
+
+Add `onLoadMore: () => movies.loadMore()` to the Combobox's `props`. It asks for another page when scrolling or keyboard navigation reaches the last item. The loader appends the new items.
+
+<ComponentExample
+  name="combobox/infinite"
+  caption="Open the movie list and scroll down, or use Arrow Down to reach the last result. The next page is added to the list."
+/>
+
+## Retry a Search
+
+`status` is `"loading"` during a request, `"error"` after a failure, and `"idle"` otherwise. `getState().error` holds the failure, and the previous items stay available.
+
+Call `movies.reload()` from a retry button's handler to load the current query again, starting at page `0`. `getState().hasMore` tells you whether another page is available.

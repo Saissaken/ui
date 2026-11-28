@@ -28,6 +28,13 @@ const frameworks = {
     ext: "tsx",
     lang: "tsx",
   },
+  effect: {
+    label: "Effect",
+    short: "Effect",
+    example: "effect",
+    ext: "ts",
+    lang: "ts",
+  },
 } as const
 
 type Framework = keyof typeof frameworks

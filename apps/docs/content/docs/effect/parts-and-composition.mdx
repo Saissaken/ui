@@ -1,0 +1,129 @@
+---
+title: Parts and Composition
+description: Put a component's parts together and choose what each one renders.
+---
+
+A component can have several parts. A Popover has a trigger to open it, content to show, and a title for that content.
+
+## Put Parts Together
+
+Call the component in your view. Its `view` closure gets the parts, and each part goes on an element you choose:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Popover } from "@ui-sdk/effect/popover"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Popover(h, {
+      view: (popover) =>
+        contents(h).children(
+          popover.trigger(h.button).children("Details"),
+          popover.present("content")
+            ? popover
+                .content(h.div)
+                .children(
+                  popover.title(h.h2).children("Project Details"),
+                  h.p("Last updated today."),
+                  popover.close(h.button).children("Done")
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+Popover has no element of its own, so its view returns its trigger and content in `contents(h)`, a wrapper with no box or role. Other components, such as Tabs, have a `root` part you put on an element.
+
+Parts that come and go, like the content, render while `present()` says so. Pass the same slot props you give the part: `present("panel", { value })` for a tab's panel. A closed popup's content leaves the page after its exit animation.
+
+The parts are plain functions of the view, so you can pass them to your own view functions, or put any of your own elements between them.
+
+## Choose the Element
+
+A part goes on whatever element you give it. Render a menu item as a link:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Menu } from "@ui-sdk/effect/menu"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Menu(h, {
+      view: (menu) =>
+        contents(h).children(
+          menu.trigger(h.button).children("Account"),
+          menu.present("content")
+            ? menu
+                .content(h.div)
+                .children(
+                  menu.item(h.a).attr("href", "/settings").children("Settings")
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+The part writes its attributes onto the element and attaches its event handlers. Yours chain on as usual, with `.attr`, `.class` and `.on`.
+
+Your handler runs first. A handler set with `{ preventDefault: true }` that returns a message cancels the event, which skips the built-in handler. Keep the supplied roles, IDs, and ARIA state. A name or typing hint you set replaces the part's own: `aria-label`, `aria-labelledby`, `aria-description`, `title`, `autocomplete`, `autocapitalize`, `autocorrect`, `inputmode` and `spellcheck`, and so does an `id`. Classes join the part's, and your `style` comes after the part's. Roles, `tabindex`, references like `aria-controls` and `aria-describedby`, state attributes and `data-slot` stay the part's, since its behavior reads them.
+
+## Read the State
+
+The view can read the state the parts show:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Toggle } from "@ui-sdk/effect/toggle"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Toggle(h, {
+      view: (toggle) =>
+        toggle
+          .root(h.button)
+          .attr("aria-label", "Mute")
+          .children(toggle.state.pressed ? "Mute on" : "Mute off"),
+    }),
+})
+
+export { Example }
+```
+
+`state` is the component's state, and `stateOf(slot, props)` a part's, like `tabs.stateOf("tab", { value: "account" }).selected`. The view runs again whenever either changes.
+
+Keep the accessible name stable when the content changes. Here, `aria-label="Mute"` names the toggle and `aria-pressed` reports its state.
+
+## Name the Control
+
+Use the component's label or title part, such as `field.label` or `dialog.title`. Give controls without visible text an `aria-label`.
+
+[Custom Parts](./custom-parts) covers writing a part with logic of its own.
