@@ -72,6 +72,7 @@
     "./pagination": "./src/pagination.ts",
     "./password-input": "./src/password-input.ts",
     "./popover": "./src/popover.ts",
+    "./preferences": "./src/preferences.ts",
     "./primitive": "./src/primitive.ts",
     "./progress": "./src/progress.ts",
     "./radio": "./src/radio.ts",
@@ -279,6 +280,10 @@
         "types": "./dist/popover.d.ts",
         "default": "./dist/popover.js"
       },
+      "./preferences": {
+        "types": "./dist/preferences.d.ts",
+        "default": "./dist/preferences.js"
+      },
       "./primitive": {
         "types": "./dist/primitive.d.ts",
         "default": "./dist/primitive.js"
@@ -384,7 +389,7 @@
   "scripts": {
     "build": "node ../../scripts/build/build-package.mjs",
     "prepack": "cp ../../LICENSE LICENSE",
-    "typecheck": "node ../../scripts/tsgo.mjs --noEmit",
+    "typecheck": "node ../../scripts/tsgo.mjs --noEmit && node ../../scripts/tsgo.mjs --noEmit -p tsconfig.test.json",
     "test": "vitest run"
   },
   "peerDependencies": {

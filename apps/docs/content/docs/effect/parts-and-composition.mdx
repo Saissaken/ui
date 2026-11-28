@@ -122,6 +122,53 @@ export { Example }
 
 Keep the accessible name stable when the content changes. Here, `aria-label="Mute"` names the toggle and `aria-pressed` reports its state.
 
+## Key Repeated Components
+
+Effect UI tells child components apart by type and `key`, wherever they sit in the view. Give each one a `key` when a view renders more than one component of the same type, even in separate elements:
+
+```ts
+h.div.children(
+  Checkbox(h, {
+    key: "backups",
+    view: (checkbox) => checkbox.root(h.button).children("Backups"),
+  }),
+  Checkbox(h, {
+    key: "folders",
+    view: (checkbox) => checkbox.root(h.button).children("Folders"),
+  })
+)
+```
+
+Without one, the second checkbox reuses the first one's state, and in development the view fails with a message naming them. In a list, key each one by its item, like `key: person.id`.
+
+Repeated parts that stand for different things, like a slider's thumbs or a pagination's page links, take the prop that tells them apart, such as `{ index: 1 }` or `{ page: 3 }`, and each gets its own ID from it.
+
+## Skip Unchanged Items
+
+In a long list, build each item with `lazy`, which builds it again only when one of its arguments changes, or what it rendered or read of a part does:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Listbox } from "@ui-sdk/effect/listbox"
+import type { PartsOf } from "@ui-sdk/effect/primitive"
+
+const option = (
+  h: Html.H<never>,
+  listbox: PartsOf<typeof Listbox>,
+  value: string,
+  label: string
+) => listbox.item(h.div.key(value), { value, label }).children(label)
+
+// In the view
+listbox
+  .root(h.div)
+  .children(
+    ...fruits.map((fruit) => listbox.lazy(h, option, fruit.value, fruit.label))
+  )
+```
+
+The first argument tells the calls apart, so make it the item's value. Declare the function outside the view, since a new function each render would build every item again. `PartsOf<typeof Listbox>` is the type of the parts a component's view gets.
+
 ## Name the Control
 
 Use the component's label or title part, such as `field.label` or `dialog.title`. Give controls without visible text an `aria-label`.

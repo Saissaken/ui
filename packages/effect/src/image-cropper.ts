@@ -7,17 +7,21 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `viewport`, `image`, `selection`, `grid`, `handle`, `zoom`, `rotate` and `flip`.
  * @experimental
  */
-const ImageCropper = createParts(imageCropper, {
-  root: "div",
-  viewport: "div",
-  image: "img",
-  selection: "div",
-  grid: "div",
-  handle: "div",
-  zoom: "input",
-  rotate: "button",
-  flip: "button",
-})
+const ImageCropper = createParts(
+  imageCropper,
+  {
+    root: "div",
+    viewport: "div",
+    image: "img",
+    selection: "div",
+    grid: "div",
+    handle: "div",
+    zoom: "input",
+    rotate: "button",
+    flip: "button",
+  },
+  { keyBy: { handle: "position", flip: "direction" } }
+)
 
 export { createImageCropperController } from "@ui-sdk/core/image-cropper"
 export type {

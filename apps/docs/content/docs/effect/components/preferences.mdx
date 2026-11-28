@@ -1,0 +1,192 @@
+---
+title: Preferences
+description: Apply user preferences to data attributes so your styles can follow them.
+---
+
+`Preferences` puts your preferences on `data-*` attributes and keeps them up to date. Use it around a part of your app, or apply a preference to the whole page.
+
+<ComponentExample
+  name="preferences/basic"
+  caption="Choose Grid, then reload the page. The files come back in the view you chose, and the console logs each change."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Usage
+
+Define the preference you want to apply. Here, `view` chooses how a file list is laid out:
+
+```ts title="preferences.ts"
+import { createPreference } from "@ui-sdk/core"
+
+const view = createPreference({
+  values: ["list", "grid"],
+  defaultValue: "list",
+  attribute: "data-view",
+})
+
+export { view }
+```
+
+Pass it to `Preferences`, then style the content by its attribute:
+
+```ts title="file-list.ts"
+import { Html } from "@effect/ui/html"
+import { Preferences } from "@ui-sdk/effect/preferences"
+import { Schema } from "effect"
+import { view } from "./preferences"
+
+const FileList = Html.component({
+  name: "FileList",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Preferences(h, { preferences: [view] }).children(
+      h.ul
+        .attr("data-slot", "files")
+        .children(
+          h.li.children("Q3 roadmap.pdf"),
+          h.li.children("Launch checklist.md")
+        )
+    ),
+})
+
+export { FileList }
+```
+
+```css
+[data-view="grid"] [data-slot="files"] {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+```
+
+`Preferences` returns a `div` that starts with `data-view="list"`. Calling `view.set("grid")` updates it, and the list becomes a grid. The `div` has `display: contents`, so it adds no box of its own. Chain children and attributes on it like on any element.
+
+## Save the Value
+
+Add `storage` to save the choice between visits:
+
+```ts title="preferences.ts"
+import { createLocalStorage, createPreference } from "@ui-sdk/core"
+
+const view = createPreference({
+  values: ["list", "grid"],
+  defaultValue: "list",
+  attribute: "data-view",
+  storage: createLocalStorage("ui-sdk-preferences-view"),
+})
+
+export { view }
+```
+
+The preference now saves changes in local storage and restores the saved value when the page reloads. You can also [use session storage or cookies with `createPreference`](../../core/behaviors/preferences#remember-the-choice).
+
+## Read the Value
+
+When the value affects what your component renders, keep it in the Model and follow it with `preferenceSubscription`, which sends a message with the preference's state when the page runs and on every change:
+
+```ts title="view-switch.ts"
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { preferenceSubscription } from "@ui-sdk/effect/preferences"
+import { Effect, Schema } from "effect"
+import { view } from "./preferences"
+
+const View = Schema.Literals(["list", "grid"])
+
+const Message = UiSchema.TaggedEnum({
+  Pressed: {},
+  ChangedView: { value: View },
+})
+
+const Toggle = Command.make("Toggle", { args: { value: View } }, ({ value }) =>
+  Effect.sync(() => {
+    view.set(value === "grid" ? "list" : "grid")
+    return Component.noop
+  })
+)
+
+const ViewSwitch = Html.component({
+  name: "ViewSwitch",
+  model: View,
+  message: Message,
+}).make({
+  init: () => view.initialState.value,
+  update: ($, message) =>
+    Message.match(message, {
+      Pressed: () => $.run(Toggle.make({ value: $.model })),
+      ChangedView: ({ value }) => $.set(value),
+    }),
+  subscriptions: () => [
+    preferenceSubscription(view, ({ value }) => Message.ChangedView({ value })),
+  ],
+  view: (h, model) =>
+    h.button
+      .attr("aria-pressed", model === "grid" ? "true" : "false")
+      .on("click", () => Message.Pressed())
+      .children("Grid"),
+})
+
+export { ViewSwitch }
+```
+
+Start the Model from `view.initialState`, which the server renders too, so the page hydrates without a mismatch. Pass the same preference instance wherever you need its value. `preferenceSubscription` also works outside `Preferences`.
+
+## Apply to the Whole Page
+
+Set `global: true` when defining the preference:
+
+```ts
+const view = createPreference({
+  values: ["list", "grid"],
+  defaultValue: "list",
+  attribute: "data-view",
+  global: true,
+  storage: createLocalStorage("ui-sdk-preferences-view"),
+})
+```
+
+Keep passing it to `Preferences`. Its attribute now goes on `<html>`, so styles throughout the page can use it. A global preference needs only one mounted `Preferences` to apply it.
+
+## Multiple Preferences
+
+Pass more than one preference in the list. For example, you can apply `view` alongside a [color scheme](../../core/behaviors/preferences#choose-a-color-scheme):
+
+```ts
+Preferences(h, { preferences: [view, colorScheme] }).children(App())
+```
+
+Each preference uses its own attribute and `global` option. Elements that share a preference instance follow the same value. For independent choices, use separate preference instances and different storage keys.
+
+## Server Rendering
+
+On the server, `Preferences` renders each preference's default, and the saved values replace them once the page runs. `preferenceSubscription` never runs on the server, so the Model keeps the initial state until then.
+
+Effect UI's views have no `<script>` element, so for saved values before the first paint, put `preferencesScript([...])` from `@ui-sdk/core` in a `<script>` in the `<head>` of the page your server writes, as [Saved Preferences](../server-rendering#saved-preferences) describes. It applies global preferences before the page paints. If your Content Security Policy requires a nonce, put it on that `<script>`.
+
+## API Reference
+
+### Preferences
+
+`Preferences(h, options)` returns the `div` that shows the preferences.
+
+<TypeTable
+  path="../../packages/effect/src/preferences.ts"
+  name="PreferencesOptions"
+  events={false}
+  examples={{
+    preferences: "Usage",
+  }}
+/>
+
+### preferenceSubscription
+
+`preferenceSubscription(preference, toMessage)` returns a Subscription that sends `toMessage(state)` with the preference's current state. For a preference created with `createPreference`, the state is `{ value }`. For a color scheme, it also includes `system` and `resolved`.

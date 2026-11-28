@@ -156,16 +156,15 @@ const Example = Html.component({
             .root(h.div)
             .attr("aria-label", "Photo")
             .children(
-              cropper.viewport(h.div).children(
-                cropper.image(h.img).attr("alt", "Mountains at sunset"),
-                cropper.selection(h.div).children(cropper.grid(h.div)),
-                ...handles.map((position) =>
-                  cropper.handle(h.div.key(position), {
-                    id: h.id("handle", position),
-                    position,
-                  })
+              cropper
+                .viewport(h.div)
+                .children(
+                  cropper.image(h.img).attr("alt", "Mountains at sunset"),
+                  cropper.selection(h.div).children(cropper.grid(h.div)),
+                  ...handles.map((position) =>
+                    cropper.handle(h.div.key(position), { position })
+                  )
                 )
-              )
             ),
       }),
       h.div
