@@ -1,5 +1,5 @@
 import { dialog } from "@ui-sdk/core/dialog"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * A window over the page that asks for the user's attention.
@@ -15,6 +15,16 @@ const Dialog = createParts(dialog, {
   close: "button",
   shortcut: "kbd",
   viewport: "div",
+})
+
+/**
+ * A trigger outside the dialog, and the shortcut inside it, connected
+ * through the dialog's `controller`. Until the dialog mounts, the trigger is a plain button.
+ * @stable
+ */
+const ConnectedDialog = createConnected(dialog, {
+  trigger: { type: "button" },
+  shortcut: {},
 })
 
 export { createDialogController } from "@ui-sdk/core/dialog"
@@ -60,4 +70,4 @@ export type {
   DialogTriggerState,
 } from "@ui-sdk/core/dialog"
 
-export { Dialog }
+export { ConnectedDialog, Dialog }

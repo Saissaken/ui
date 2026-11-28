@@ -1,5 +1,5 @@
 import { alertDialog } from "@ui-sdk/core/alert-dialog"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * A modal dialog that interrupts the user with something important and waits for an answer.
@@ -15,6 +15,16 @@ const AlertDialog = createParts(alertDialog, {
   description: "p",
   close: "button",
   shortcut: "kbd",
+})
+
+/**
+ * A trigger outside the alert dialog, and the shortcut inside it,
+ * connected through the alert dialog's `controller`. Until the alert dialog mounts, the trigger is a plain button.
+ * @stable
+ */
+const ConnectedAlertDialog = createConnected(alertDialog, {
+  trigger: { type: "button" },
+  shortcut: {},
 })
 
 export {
@@ -42,4 +52,4 @@ export type {
   ConfirmOptions,
 } from "@ui-sdk/core/alert-dialog"
 
-export { AlertDialog }
+export { ConnectedAlertDialog, AlertDialog }

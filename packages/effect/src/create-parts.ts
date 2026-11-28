@@ -15,6 +15,7 @@ import type {
 } from "@ui-sdk/core"
 import {
   attrs as partAttrs,
+  handlers as partHandlers,
   keep,
   noteEarlyText,
   partState,
@@ -120,9 +121,28 @@ const BindArgs = Schema.Struct({
   }),
 })
 
-// Effect UI writes the attributes, and core attaches the events and the
-// attributes it keeps current by itself, like the highlighted item's.
-const host = { by: "framework", attaches: [] } as const
+// Effect UI writes the attributes and attaches the events to each element, so
+// every element of a part with no key, like a dialog's close buttons, gets
+// them. Core keeps current the attributes it owns, like the highlighted item's.
+const host = { by: "framework", attaches: "all" } as const
+
+// Attaches a part's handlers to one element and returns the cleanup. Effect UI
+// attaches the author's listeners as it builds the element, before it mounts,
+// so they run first and can cancel, as core's skip events already canceled.
+function listen(part: Part, el: HTMLElement) {
+  const handlers = Object.entries(partHandlers(part)) as [
+    string,
+    (event: Event) => void,
+  ][]
+  for (const [type, handler] of handlers) {
+    el.addEventListener(type, handler)
+  }
+  return () => {
+    for (const [type, handler] of handlers) {
+      el.removeEventListener(type, handler)
+    }
+  }
+}
 
 /**
  * Binds a part to its element while it's in the page. A part keyed anew, like
@@ -131,19 +151,28 @@ const host = { by: "framework", attaches: [] } as const
 const BindPart = Mount.makeStream(
   "BindPart",
   { args: BindArgs },
-  (node: unknown, args, changes) =>
-    Stream.callback<never>(() =>
+  (node: unknown, args, changes) => {
+    // Lets go of the part the element holds now, after any rebinds.
+    const state = { release: () => {} }
+    return Stream.callback<never>(() =>
       // A part goes on any element, so the host node isn't typed.
       Effect.acquireRelease(
         Effect.sync(() => {
           const el = node as HTMLElement
           let current = ref(args.part, host)
+          let unlisten = listen(args.part, el)
           current(el)
+          state.release = () => {
+            unlisten()
+            current(null)
+          }
           return (next: Part) => {
             const bind = ref(next, host)
             if (bind !== current) {
+              unlisten()
               current(null)
               current = bind
+              unlisten = listen(next, el)
               current(el)
             }
           }
@@ -156,9 +185,10 @@ const BindPart = Mount.makeStream(
             )
           )
         ),
-        () => Effect.sync(() => ref(args.part, host)(null))
+        () => Effect.sync(() => state.release())
       ).pipe(Effect.andThen(Effect.never))
     )
+  }
 )
 
 // A parser function reads an attribute, which only custom elements have.
@@ -437,16 +467,18 @@ function createParts<
     instance: PrimitiveInstance,
     slot: string,
     given: Record<string, unknown> | undefined,
-    unique: (prop: string, key: string | undefined) => string
+    unique: (prop: string, key: string | undefined) => string,
+    nth?: string
   ) {
     const props: Record<string, unknown> = { ...given }
     if (keyed.has(slot) && "value" in props) {
       props.id = (instance.api as ListApi).internal.keyOf(props.value)
     }
-    // A part keyed by its value, like an item, takes an id of its own from it.
+    // A part keyed by its value, like an item, takes an id of its own from it,
+    // and one with neither, like a toolbar's second button, from its place.
     const key =
       (props.id as string | undefined) ??
-      (props.value == null ? undefined : String(props.value))
+      (props.value == null ? nth : String(props.value))
     for (const prop of ids[slot] ?? []) {
       if (props[prop] === undefined) {
         props[prop] = unique(slot, key)
@@ -508,15 +540,32 @@ function createParts<
         `ui-sdk-${p.id("root")}`
       ) as unknown as PrimitiveInstance
       const unique = (slot: string, key: string | undefined) => p.id(slot, key)
-      const partOf = (slot: string, props?: Record<string, unknown>) => {
+      const partOf = (
+        slot: string,
+        props?: Record<string, unknown>,
+        nth?: string
+      ) => {
         const feature = featureOf.get(slot)
         if (feature) {
           instance.use(feature)
         }
         return instance.part(
           slot,
-          slotProps(instance, slot, props, unique) as never
+          slotProps(instance, slot, props, unique, nth) as never
         )
+      }
+      // How many elements in this render took a slot that makes its own ids
+      // with no id or value to make them from. The first keeps the slot's id,
+      // and each after it gets one from its place, as React's useId gives each
+      // element its own, so a toolbar's buttons are each a part of their own.
+      const placed = new Map<string, number>()
+      const placeOf = (slot: string, props?: Record<string, unknown>) => {
+        if (!ids[slot]?.length || props?.id != null || props?.value != null) {
+          return undefined
+        }
+        const before = placed.get(slot) ?? 0
+        placed.set(slot, before + 1)
+        return before === 0 ? undefined : `~${before}`
       }
 
       // The props each part got in this render. Asking whether a part is
@@ -545,7 +594,7 @@ function createParts<
         parts[camel(slot)] = p.part(
           (builder, props?: Record<string, unknown>) => {
             rendered.set(renderedKey(slot, props), props)
-            const part = partOf(slot, props)
+            const part = partOf(slot, props, placeOf(slot, props))
             return builder
               .forward((node) => {
                 const author = node.elementAttrs

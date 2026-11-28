@@ -1,5 +1,5 @@
 import { tooltip } from "@ui-sdk/core/tooltip"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * A short label or hint that appears when the pointer rests on its trigger or keyboard focus reaches it.
@@ -11,6 +11,16 @@ const Tooltip = createParts(tooltip, {
   content: "div",
   arrow: "div",
   shortcut: "kbd",
+})
+
+/**
+ * A trigger outside the tooltip, and the shortcut inside it, connected
+ * through the tooltip's `controller`. Until the tooltip mounts, the trigger is a plain button.
+ * @stable
+ */
+const ConnectedTooltip = createConnected(tooltip, {
+  trigger: { type: "button" },
+  shortcut: {},
 })
 
 export { createTooltipController } from "@ui-sdk/core/tooltip"
@@ -30,4 +40,4 @@ export type {
   TooltipTriggerState,
 } from "@ui-sdk/core/tooltip"
 
-export { Tooltip }
+export { ConnectedTooltip, Tooltip }

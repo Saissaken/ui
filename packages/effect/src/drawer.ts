@@ -1,5 +1,5 @@
 import { drawer } from "@ui-sdk/core/drawer"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * A dialog presented as a sheet that slides in from an edge.
@@ -17,6 +17,16 @@ const Drawer = createParts(drawer, {
   content: "div",
   handle: "button",
   outlet: "div",
+})
+
+/**
+ * A trigger outside the drawer, and the shortcut inside it, connected
+ * through the drawer's `controller`. Until the drawer mounts, the trigger is a plain button.
+ * @stable
+ */
+const ConnectedDrawer = createConnected(drawer, {
+  trigger: { type: "button" },
+  shortcut: {},
 })
 
 export { createDrawerController, sheetPhysics } from "@ui-sdk/core/drawer"
@@ -44,4 +54,4 @@ export type {
   SnapPoint,
 } from "@ui-sdk/core/drawer"
 
-export { Drawer }
+export { ConnectedDrawer, Drawer }

@@ -1,6 +1,6 @@
 import { select } from "@ui-sdk/core/select"
 import { selectItemIcons, selectSelectAll } from "@ui-sdk/core/renderer"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * Picks one value, or several with `multiple`, from a list in a popup.
@@ -36,6 +36,16 @@ const Select = createParts(
   },
   { features: [selectItemIcons, selectSelectAll] }
 )
+
+/**
+ * A trigger outside the select, and the value inside it, connected
+ * through the select's `controller`. Until the select mounts, the trigger is a plain button that shows the placeholder.
+ * @stable
+ */
+const ConnectedSelect = createConnected(select, {
+  trigger: { type: "button" },
+  value: {},
+})
 
 export { createSelectController } from "@ui-sdk/core/select"
 export type {
@@ -79,4 +89,4 @@ export type {
   SelectValueState,
 } from "@ui-sdk/core/select"
 
-export { Select }
+export { ConnectedSelect, Select }

@@ -1,5 +1,5 @@
 import { fileInput } from "@ui-sdk/core/file-input"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * Picks files by button, drop or paste. Its `input` part is the hidden file
@@ -15,6 +15,15 @@ const FileInput = createParts(fileInput, {
   list: "div",
   item: "div",
   "item-remove": "button",
+})
+
+/**
+ * A trigger outside the file input, connected through the file input's
+ * `controller`. Until the file input mounts, the trigger is a plain button.
+ * @stable
+ */
+const ConnectedFileInput = createConnected(fileInput, {
+  trigger: { type: "button" },
 })
 
 export {
@@ -46,4 +55,4 @@ export type {
   FileRules,
 } from "@ui-sdk/core/file-input"
 
-export { FileInput }
+export { ConnectedFileInput, FileInput }

@@ -1,5 +1,5 @@
 import { hoverCard } from "@ui-sdk/core/hover-card"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * A preview of what a link points to, shown when the pointer rests on the link or keyboard focus stays on it.
@@ -10,6 +10,14 @@ const HoverCard = createParts(hoverCard, {
   trigger: "button",
   content: "div",
   arrow: "div",
+})
+
+/**
+ * A trigger outside the card, connected through the card's `controller`. Until the card mounts, the trigger is a plain link.
+ * @stable
+ */
+const ConnectedHoverCard = createConnected(hoverCard, {
+  trigger: {},
 })
 
 export { createHoverCardController } from "@ui-sdk/core/hover-card"
@@ -27,4 +35,4 @@ export type {
   HoverCardTriggerState,
 } from "@ui-sdk/core/hover-card"
 
-export { HoverCard }
+export { ConnectedHoverCard, HoverCard }
