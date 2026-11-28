@@ -13,9 +13,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
   ToggledFirst: {},
 })
 
-// A Field with no control part finds its control inside its root. No context
-// hands its `disabled` to the radio here, so the radio takes it as a prop, as
-// the other adapters' radios read it from their field.
+// The group is its field's control and each radio its row's, so the server
+// markup names them. The radio takes its field's `disabled` as a prop, which
+// the other adapters' radios read from their field's context.
 function fixture() {
   const { disabledField } = fieldRadiosOptions()
   return Html.component({
@@ -38,8 +38,8 @@ function fixture() {
               RadioGroup(h, {
                 props: { name: f.name },
                 view: (group) =>
-                  group
-                    .group(h.div)
+                  field
+                    .control(group.group(h.div))
                     .class("form")
                     .children(
                       ...f.sizes.map((size, index) => {
@@ -55,8 +55,10 @@ function fixture() {
                               .root(h.div)
                               .class("row")
                               .children(
-                                group
-                                  .root(h.button, { value, disabled })
+                                row
+                                  .control(
+                                    group.root(h.button, { value, disabled })
+                                  )
                                   .class("radio")
                                   .children(
                                     group.present("indicator", { value })
