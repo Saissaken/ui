@@ -1,5 +1,5 @@
 import { Html } from "@effect/ui/html"
-import { Field } from "@ui-sdk/effect/field"
+import { Field, fieldControlId } from "@ui-sdk/effect/field"
 import { NumberInput } from "@ui-sdk/effect/number-input"
 import { Schema } from "effect"
 
@@ -33,7 +33,11 @@ const Example = Html.component({
         field.root(h.div).children(
           field.label(h.label).children("Tickets"),
           NumberInput(h, {
-            props: { defaultValue: 2, min: 1 },
+            props: {
+              controlId: fieldControlId(field),
+              defaultValue: 2,
+              min: 1,
+            },
             view: (input) =>
               input
                 .root(h.div)

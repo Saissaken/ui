@@ -129,7 +129,7 @@ Set `orientation: "vertical"` and give the slider a height. The bottom is the mi
 
 ## Field
 
-Put the slider in a `Field`. A field without a `control` part finds the slider inside its root: the label names the thumb, the description describes it, and the `value` part shows the value beside the label. Screen readers don't announce the `value` part as it changes, since the thumb already says its value.
+Put the slider in a `Field`, and pass `thumbInputId: fieldControlId(field)` in `props`. A field without a `control` part finds the slider inside its root: the label names the thumb, the description describes it, and the `value` part shows the value beside the label. Screen readers don't announce the `value` part as it changes, since the thumb already says its value.
 
 <ComponentExample
   name="slider/field"

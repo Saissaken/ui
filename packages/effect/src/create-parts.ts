@@ -24,6 +24,7 @@ import {
   ref,
   renderVersion,
   schemaOf,
+  sameSlotState,
   selectedKeys,
   subscribe,
   takeOwnId,
@@ -155,7 +156,7 @@ function unchanged(ask: Ask, now: unknown) {
   const before = last as Record<PropertyKey, unknown>
   const after = now as Record<PropertyKey, unknown>
   for (const key of keys) {
-    if (!Object.is(before[key], after[key])) {
+    if (!sameSlotState(before[key], after[key])) {
       return false
     }
   }
@@ -171,6 +172,8 @@ function changed(core: Core) {
   core.emit(CoreMessage.Rendered({ version: ++core.changes }))
 }
 
+// A state rebuilt with the same values, like a list of the same items, is the
+// same, as core compares a slot's state.
 function sameState(a: unknown, b: unknown) {
   if (Object.is(a, b)) {
     return true
@@ -183,7 +186,7 @@ function sameState(a: unknown, b: unknown) {
   const keys = Object.keys(left)
   return (
     keys.length === Object.keys(right).length &&
-    keys.every((key) => Object.is(left[key], right[key]))
+    keys.every((key) => sameSlotState(left[key], right[key]))
   )
 }
 
@@ -551,6 +554,20 @@ function caretAtEnd(el: HTMLElement) {
   }
 }
 
+// A server renders a textarea's `value` as its text, which a form sends before
+// the page runs. Once bound, core writes the live value.
+function withText<B extends View.ElementBuilder<any, any, any, any>>(
+  node: B,
+  attrs: Record<string, string | undefined>
+) {
+  if (node.tag !== "textarea" || attrs.value === undefined) {
+    return node.attrs(attrs as Record<string, string>)
+  }
+  const { value, ...rest } = attrs
+  const filled = node.attrs(rest as Record<string, string>)
+  return typeof document === "undefined" ? filled.prop("value", value) : filled
+}
+
 // Keeps an element's part attributes current as its part changes, as other
 // frameworks do without a render. A render that changes them writes them too,
 // and this goes on from what the render left on the element.
@@ -559,7 +576,11 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
   let onElement: Record<string, unknown> = { ...shown.attrs }
   const sync = () => {
     const now = attrsNow(current.part, current.shown)
-    const skip = directNames(current.part) ?? []
+    // A textarea's value is its text, which core writes once bound.
+    const skip = [
+      ...(directNames(current.part) ?? []),
+      ...(el.localName === "textarea" ? ["value"] : []),
+    ]
     for (const name of new Set([
       ...Object.keys(onElement),
       ...Object.keys(now),
@@ -670,6 +691,23 @@ function keepServed(id: string | undefined) {
  * Binds a part to its element while it's in the page. A part keyed anew, like
  * an item given another value, binds in its place.
  */
+// The element each part is bound to. Elements that swap parts, like tabs
+// reversed in place, rebind one at a time, so one lets go of its old part
+// only while that part is still its own.
+const boundTo = new WeakMap<Part, HTMLElement>()
+
+function bindTo(part: Part, el: HTMLElement) {
+  boundTo.set(part, el)
+  ref(part, host)(el)
+}
+
+function unbindFrom(part: Part, el: HTMLElement) {
+  if (boundTo.get(part) === el) {
+    boundTo.delete(part)
+    ref(part, host)(null)
+  }
+}
+
 const BindPart = Mount.makeStream(
   "BindPart",
   { args: BindArgs },
@@ -681,7 +719,7 @@ const BindPart = Mount.makeStream(
       Effect.acquireRelease(
         Effect.sync(() => {
           const el = node as HTMLElement
-          let current = ref(args.part, host)
+          let current = args.part
           let unlisten = listen(args.part, el)
           const attrs = keepAttrs(el, args.part, args.shown)
           guardDisabled(el)
@@ -704,7 +742,7 @@ const BindPart = Mount.makeStream(
             }
             if (el.isConnected) {
               placed = true
-              current(el)
+              bindTo(current, el)
             } else {
               waiting = requestAnimationFrame(place)
             }
@@ -721,21 +759,20 @@ const BindPart = Mount.makeStream(
             unlisten()
             attrs.release()
             if (placed) {
-              current(null)
+              unbindFrom(current, el)
             }
           }
           return (next: Part, shown: Shown) => {
             attrs.rendered(next, shown)
-            const bind = ref(next, host)
-            if (bind !== current) {
+            if (next !== current) {
               unlisten()
               if (placed) {
-                current(null)
+                unbindFrom(current, el)
               }
-              current = bind
+              current = next
               unlisten = listen(next, el)
               if (placed) {
-                current(el)
+                bindTo(current, el)
               }
             }
           }
@@ -980,6 +1017,19 @@ type PartsComponent<
 >
 
 /**
+ * A primitive that also takes `Extra` options, like the control id a Field
+ * gives the number input it labels, which the other adapters pass themselves.
+ * @internal
+ */
+type WithOptions<P extends Primitive, Extra extends object> = ((
+  options: any
+) => Omit<ReturnType<P>, "types"> & {
+  types: Omit<TypesOf<P>, "options"> & {
+    options: TypesOf<P>["options"] & Extra
+  }
+}) & { [K in keyof P]: P[K] }
+
+/**
  * How `createParts` builds a component: its name, and the features whose
  * slots it adds, like a menu's checkbox items.
  * @stable
@@ -996,6 +1046,18 @@ type PartsOptions = {
    */
   readonly given?: ReadonlyArray<string>
   /**
+   * Slots whose element is a text field showing the component's `value`, or
+   * its `defaultValue` where it starts. A controlled value goes back when the
+   * parent keeps it, as Effect UI does for its own controlled fields.
+   */
+  readonly textValue?: ReadonlyArray<string>
+  /**
+   * Repeated slots that core keys by a made `value` and names itself, like a
+   * field's errors: each element without a `value` gets one from its place,
+   * and its `id` stays the author's.
+   */
+  readonly madeValue?: ReadonlyArray<string>
+  /**
    * Native attributes a slot's element takes from its props or the
    * component's, like a field control's `name`, which the other adapters
    * put on the element themselves. The author's own attributes win.
@@ -1003,7 +1065,8 @@ type PartsOptions = {
   readonly native?: {
     readonly [slot: string]: (
       props: Record<string, unknown>,
-      options: Record<string, unknown>
+      options: Record<string, unknown>,
+      tag: string
     ) => Record<string, string | undefined>
   }
   /**
@@ -1085,6 +1148,7 @@ function createParts<
     )
   )
   const callbacks = callbacksOf(schema.options)
+  const madeValue = new Set(options.madeValue ?? [])
   const onlyGiven = new Set(options.given ?? [])
   // Each slot's callback props, which emit `<Slot><Name>` after they run.
   const slotCallbacks = Object.fromEntries(
@@ -1223,6 +1287,12 @@ function createParts<
     if (keyed.has(slot) && "value" in props) {
       props.id = (instance.api as ListApi).internal.keyOf(props.value)
     }
+    if (madeValue.has(slot)) {
+      if (props.value == null && nth !== undefined) {
+        props.value = nth
+      }
+      return props
+    }
     // A part keyed by its value, like an item, takes an id of its own from it,
     // and one with neither, like a toolbar's second button, from its place.
     const key =
@@ -1321,7 +1391,11 @@ function createParts<
       // React's useId would, so a toolbar's buttons are separate parts.
       const placed = new Map<string, number>()
       const placeOf = (slot: string, props?: Record<string, unknown>) => {
-        if (!ids[slot]?.length || props?.id != null || props?.value != null) {
+        if (
+          (!ids[slot]?.length && !madeValue.has(slot)) ||
+          props?.id != null ||
+          props?.value != null
+        ) {
           return undefined
         }
         const before = placed.get(slot) ?? 0
@@ -1513,16 +1587,21 @@ function createParts<
             const native = options.native?.[slot]
             const yielded = options.yieldTo?.[slot]
             const content = options.serverContent?.[slot]
+            const text = options.textValue?.includes(slot)
             const shown = {} as Shown
             return builder
               .forward((node) => {
                 const author = node.elementAttrs
                 takeOwnId(part, author.id)
                 const given =
-                  native && nativeAttrs(author, native(own, p.props))
-                const attrs = {
+                  native && nativeAttrs(author, native(own, p.props, node.tag))
+                const attrs: Record<string, string | undefined> = {
                   ...given,
                   ...mergeAttrs(author, partAttrs(part, own), yielded),
+                }
+                const value = text ? p.props.value : undefined
+                if (text && value === undefined && author.value == null) {
+                  attrs.value = p.props.defaultValue as string | undefined
                 }
                 shown.author = author
                 shown.native = given
@@ -1530,7 +1609,10 @@ function createParts<
                 shown.yielded = yielded
                 shown.attrs = { ...author, ...attrs }
                 if (!content) {
-                  return node.attrs(attrs)
+                  const filled = withText(node, attrs)
+                  return value === undefined
+                    ? filled
+                    : filled.prop("value", value)
                 }
                 if (typeof document === "undefined") {
                   const filled = node.attrs(attrs) as unknown as {
@@ -1824,5 +1906,6 @@ export {
   type PartsComponent,
   type PartsEvents,
   type PartsOptions,
+  type WithOptions,
   pascal,
 }

@@ -1,5 +1,5 @@
 import { Html } from "@effect/ui/html"
-import { Field } from "@ui-sdk/effect/field"
+import { Field, fieldControlId } from "@ui-sdk/effect/field"
 import { Slider } from "@ui-sdk/effect/slider"
 import { Schema } from "effect"
 
@@ -18,6 +18,7 @@ const Example = Html.component({
         field.root(h.div).children(
           Slider(h, {
             props: {
+              thumbInputId: fieldControlId(field),
               defaultValue: 0.3,
               format: { style: "percent" },
               min: 0,

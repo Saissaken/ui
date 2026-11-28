@@ -12,7 +12,7 @@ const Textarea = createParts(
     root: "textarea",
   },
   // Enter submits only when the consumer handles it.
-  { given: ["onSubmit"], native: { root: controlAttrs } }
+  { given: ["onSubmit"], native: { root: controlAttrs }, textValue: ["root"] }
 )
 
 export { createInputController } from "@ui-sdk/core/input"

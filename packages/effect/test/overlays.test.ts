@@ -95,3 +95,55 @@ it("asks confirm()'s question and answers with the button pressed", () =>
       expect(app.querySelector('[role="alertdialog"]')).toBeNull()
     })
   ))
+
+it("an overlay host unmounted before its confirm opens answers it with no, and asks the next", async () => {
+  const overlays = createOverlays()
+  const App = Html.component({
+    name: "App",
+    model: Schema.Null,
+    message: Schema.Never,
+  }).make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => h.div.children(OverlayHost(h, { props: { overlays } })),
+  })
+  const confirm = createConfirm({ overlays })
+  let answer: boolean | undefined
+  // Mounts the host, runs `during`, then unmounts it.
+  const host = <A>(during: Effect.Effect<A>) =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const app = yield* Effect.acquireRelease(
+            Effect.sync(() =>
+              document.body.appendChild(document.createElement("div"))
+            ),
+            (element) => Effect.sync(() => element.remove())
+          )
+          yield* BrowserHost.mountEffect(App as never, {}, app)
+          yield* tick
+          return yield* during
+        })
+      ) as Effect.Effect<A>
+    )
+  await host(
+    Effect.promise(() => {
+      void confirm({ title: "Delete the file?" }).then(
+        (value) => (answer = value)
+      )
+      return Promise.resolve()
+    })
+  )
+  await Effect.runPromise(tick)
+  expect(answer).toBe(false)
+  await host(
+    Effect.gen(function* () {
+      void confirm({ title: "Discard the draft?" })
+      yield* tick
+      yield* tick
+      expect(
+        document.querySelector('[role="alertdialog"]')?.textContent
+      ).toContain("Discard the draft?")
+    })
+  )
+})

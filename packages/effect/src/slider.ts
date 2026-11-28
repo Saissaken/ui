@@ -1,14 +1,22 @@
 import { slider } from "@ui-sdk/core/slider"
-import { createParts } from "./create-parts"
+import { createParts, type WithOptions } from "./create-parts"
+
+// The slider with the control id a Field gives it, as the other adapters pass it.
+const sliderInField = slider as WithOptions<
+  typeof slider,
+  { thumbInputId?: string }
+>
 
 /**
  * Picks a value, or a range, along a track. Its `input` part is the hidden
  * input the form submits.
  * Its `view` gets the parts: `root`, `control`, `track`, `indicator`, `thumb`, `thumbInput`, `value` and `input`.
+ * In a Field, pass `thumbInputId: fieldControlId(field)` so the label names
+ * its first thumb's input.
  * @stable
  */
 const Slider = createParts(
-  slider,
+  sliderInField,
   {
     root: "div",
     control: "div",

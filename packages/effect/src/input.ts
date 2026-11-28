@@ -11,7 +11,7 @@ const Input = createParts(
   {
     root: "input",
   },
-  { native: { root: controlAttrs } }
+  { native: { root: controlAttrs }, textValue: ["root"] }
 )
 
 /**

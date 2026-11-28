@@ -15,13 +15,17 @@ const Example = Html.component({
     Tabs(h, {
       props: { defaultValue: "one" },
       view: (tabs) =>
-        tabs.root(h.div).children(
-          tabs.list(h.div).children(
-            tabs.tab(h.button, { value: "one" }).children("One"),
-            tabs.tab(h.button, { value: "two" }).children("Two")
+        tabs
+          .root(h.div)
+          .children(
+            tabs
+              .list(h.div)
+              .children(
+                tabs.tab(h.button, { value: "one" }).children("One"),
+                tabs.tab(h.button, { value: "two" }).children("Two")
+              ),
+            tabs.panel(h.div, { value: "one" }).children("First")
           ),
-          tabs.panel(h.div, { value: "one" }).children("First")
-        ),
     }),
 })
 

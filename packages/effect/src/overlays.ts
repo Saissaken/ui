@@ -90,30 +90,47 @@ const HostMessage = UiSchema.TaggedEnum({
 })
 type HostMessage = typeof HostMessage.Type
 
+// The questions a host has opened. One a host leaves unopened is answered
+// with no when that host goes, so its caller isn't left waiting.
+const opened = new WeakSet<ConfirmEntry>()
+
+const answerNo = (question: ConfirmEntry) => {
+  if (!opened.has(question)) {
+    opened.add(question)
+    question.done()
+  }
+}
+
 // Opens a hosted question once its alert dialog attached the controller,
 // which happens as the dialog starts in the page, after this element mounts.
 const OpenWhenAttached = Mount.makeStream(
   "UiSdk.OpenWhenAttached",
   { args: { entry: Schema.Any } },
-  (_node, { entry }) =>
-    Stream.fromEffect(
+  (_node, { entry }) => {
+    const question = entry as ConfirmEntry
+    return Stream.fromEffect(
       Effect.sync(() => {
-        const { open } = entry as ConfirmEntry
         let frame = 0
         const attempt = () => {
+          if (opened.has(question)) {
+            return
+          }
           // `open()` does nothing until the controller attached.
-          if (
-            (entry as ConfirmEntry).controller &&
-            isAttached((entry as ConfirmEntry).controller)
-          ) {
-            open()
+          if (question.controller && isAttached(question.controller)) {
+            opened.add(question)
+            question.open()
           } else if (frame++ < 60) {
             requestAnimationFrame(attempt)
           }
         }
         queueMicrotask(attempt)
       })
-    ).pipe(Stream.drain)
+    ).pipe(
+      Stream.concat(Stream.never),
+      Stream.ensuring(Effect.sync(() => answerNo(question))),
+      Stream.drain
+    )
+  }
 )
 
 const attached = Symbol.for("ui-sdk.controller.attached")
@@ -232,6 +249,13 @@ const OverlayHost = Html.component({
           return () => {
             release()
             unsubscribe()
+            if (!registry.hasHost()) {
+              for (const entry of registry.entries()) {
+                if (entry.type === "confirm") {
+                  answerNo(entry.data as ConfirmEntry)
+                }
+              }
+            }
             toasters.forEach((stop) => stop())
             toasters.clear()
           }
@@ -239,7 +263,12 @@ const OverlayHost = Html.component({
       ),
     ]
   },
-  view: (h) => {
+  // The model counts changes since the host ran in a page. Until then, like
+  // on a server, it shows nothing, so the page hydrates what it renders.
+  view: (h, changes) => {
+    if (changes === 0) {
+      return contents(h)
+    }
     const registry = h.props.overlays ?? sharedOverlays
     const { options, attributes } = splitToastProps(h.props.toast)
     const render = h.props.renderToast ?? dataToast

@@ -177,6 +177,28 @@ h.div.children(
 )
 ```
 
+A [Number Input](./number-input), [Password Input](./password-input) or [Slider](./slider) names its control itself. Give it `fieldControlId(field)`, the id the field's label points at, as its `controlId`, or a slider's `thumbInputId`, so the label names the control from the first render:
+
+```ts
+Field(h, {
+  view: (field) =>
+    field.root(h.div).children(
+      field.label(h.label).children("Quantity"),
+      NumberInput(h, {
+        props: { controlId: fieldControlId(field), name: "quantity" },
+        view: (number) =>
+          number
+            .root(h.div)
+            .children(
+              number.decrement(h.button).children("−"),
+              number.control(field.control(h.input)),
+              number.increment(h.button).children("+")
+            ),
+      })
+    ),
+})
+```
+
 ## Validation
 
 Use native constraints such as `required`, `type="email"`, and `pattern`. Errors appear after a submit attempt and update as the value changes. The first invalid control takes focus.

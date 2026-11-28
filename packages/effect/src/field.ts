@@ -2,11 +2,14 @@ import { Component, Mount } from "@effect/ui"
 import { field, fieldGroup, fieldSet } from "@ui-sdk/core/field"
 import {
   checkFieldOutside,
+  fieldControlId as controlIdOf,
   fieldOutsideAttrs,
   type FieldOutsideSlot,
 } from "@ui-sdk/core/renderer"
 import { Effect, Schema } from "effect"
 import { createParts } from "./create-parts"
+
+const formTags = new Set(["input", "select", "textarea"])
 
 /**
  * Ties a form control to its label, description and error messages.
@@ -22,13 +25,17 @@ const Field = createParts(
     error: "div",
     control: "input",
   },
-  // A control submits under the field's name unless it has its own, and on
-  // another part's element, like a select's trigger, stays that part for styling.
+  // A native control submits under the field's name unless it has its own; a
+  // button never does. On another part's element, like a select's trigger,
+  // the control stays that part for styling.
   {
     yieldTo: { control: ["data-slot"] },
+    madeValue: ["description", "error"],
     native: {
-      control: (_props, options) => ({
-        name: options.name as string | undefined,
+      control: (_props, options, tag) => ({
+        name: formTags.has(tag)
+          ? (options.name as string | undefined)
+          : undefined,
       }),
     },
   }
@@ -111,6 +118,20 @@ function fieldOutside<E>(element: E, slot: FieldOutsideSlot) {
     .onMount(CheckFieldOutside({ slot })) as E
 }
 
+/**
+ * The id a Field's label points at. A component whose control has an id of
+ * its own takes it, so the label names it from the server render on: a
+ * NumberInput's or PasswordInput's `controlId`, or a Slider's `thumbInputId`.
+ * @example
+ * ```ts
+ * NumberInput(h, { props: { controlId: fieldControlId(field) }, view })
+ * ```
+ * @stable
+ */
+function fieldControlId(field: { readonly api: { readonly id: string } }) {
+  return controlIdOf(field.api.id)
+}
+
 export type {
   FieldApi,
   FieldDescriptionState,
@@ -126,4 +147,4 @@ export type {
   ValidityKey,
 } from "@ui-sdk/core/field"
 
-export { Field, FieldGroup, FieldSet, fieldOutside }
+export { Field, fieldControlId, FieldGroup, FieldSet, fieldOutside }

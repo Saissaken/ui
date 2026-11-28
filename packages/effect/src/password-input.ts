@@ -1,16 +1,27 @@
 import { passwordInput } from "@ui-sdk/core/password-input"
-import { createParts } from "./create-parts"
+import { createParts, type WithOptions } from "./create-parts"
+
+// The passwordInput with the control id a Field gives it, as the other adapters pass it.
+const passwordInField = passwordInput as WithOptions<
+  typeof passwordInput,
+  { controlId?: string }
+>
 
 /**
  * Holds the field and its toggle. Presses on its own text and icons focus the field.
  * Its `view` gets the parts: `root`, `control` and `toggle`.
+ * In a Field, pass `controlId: fieldControlId(field)` so the label names it.
  * @stable
  */
-const PasswordInput = createParts(passwordInput, {
-  root: "div",
-  control: "input",
-  toggle: "button",
-})
+const PasswordInput = createParts(
+  passwordInField,
+  {
+    root: "div",
+    control: "input",
+    toggle: "button",
+  },
+  { textValue: ["control"] }
+)
 
 export { createPasswordInputController } from "@ui-sdk/core/password-input"
 export type {

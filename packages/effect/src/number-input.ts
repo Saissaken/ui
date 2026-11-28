@@ -1,13 +1,20 @@
 import { numberInput } from "@ui-sdk/core/number-input"
-import { createConnected, createParts } from "./create-parts"
+import { createConnected, createParts, type WithOptions } from "./create-parts"
+
+// The numberInput with the control id a Field gives it, as the other adapters pass it.
+const numberInField = numberInput as WithOptions<
+  typeof numberInput,
+  { controlId?: string }
+>
 
 /**
  * A number typed or stepped with buttons, keys, wheel or scrub. Its
  * `hiddenInput` part submits the number as is.
  * Its `view` gets the parts: `root`, `group`, `control`, `increment`, `decrement`, `scrubArea`, `scrubAreaCursor` and `hiddenInput`.
+ * In a Field, pass `controlId: fieldControlId(field)` so the label names it.
  * @stable
  */
-const NumberInput = createParts(numberInput, {
+const NumberInput = createParts(numberInField, {
   root: "div",
   group: "div",
   control: "input",
