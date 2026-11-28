@@ -26,11 +26,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
   Removed: {},
 })
 
-// The field finds the date picker's input inside its root, since no part ties
-// it to the field. A field doesn't hand its name and `disabled` to the date
-// picker through context here, so the date picker takes them as options, and
-// its hidden input submits under the name, as it does under a field's in the
-// other adapters.
+// No context hands the field's name and `disabled` to the date picker here,
+// so it takes them as options, and the field finds its input inside its root.
+// Its hidden input submits under that name, as in the other adapters.
 function fixture() {
   const { required, disabled } = datePickerFieldOptions()
   return Html.component({

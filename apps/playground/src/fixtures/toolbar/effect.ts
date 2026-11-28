@@ -28,10 +28,9 @@ type H = Html.H<Msg>
 type Parts = Parameters<NonNullable<Parameters<typeof Toolbar>[1]["view"]>>[0]
 type Group = typeof f.style
 
-// A toggle group that joins the toolbar. The other adapters hand a toggle
-// group, and each toggle in it, the toolbar and the group around them through
-// context. Here they take them as options: the toolbar's arrow keys, through
-// its scope, disabled while a toolbar group around them is.
+// A toggle group that joins the toolbar. The other adapters pass the toolbar
+// and group through context; here they're options, so the toolbar's arrow keys
+// reach it, disabled while a toolbar group around it is.
 function group(
   h: H,
   toolbar: Parts,
@@ -72,11 +71,9 @@ function group(
   })
 }
 
-// The fixture's toolbar has three items that are another component rendered
-// through a toolbar part: the Font menu trigger, the Font size number field
-// and, with ?rendered-toggle, the Spellcheck toggle. Font and Font size take
-// both parts on one element. Spellcheck is a toggle that joins the toolbar,
-// as it is without ?rendered-toggle.
+// Font and Font size take a toolbar part and their own component's part on
+// one element. With ?rendered-toggle, Spellcheck is a toggle that joins the
+// toolbar, as it does without it.
 function fixture() {
   const controller = createToolbarController()
   const options = toolbarOptions()

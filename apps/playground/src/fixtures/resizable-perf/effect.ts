@@ -4,12 +4,9 @@ import { Schema } from "effect"
 import { countRender, perfItems, perfSize } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
-// A group of N panels for the counts specs. The first two take a quarter each
-// and the rest share the other half, so the first handle has room to move.
-// Every other panel shows its size, so specs can tell plain panels' renders
-// from watched ones. The second panel, which the first handle resizes, is a
-// watched one. The group's view builds every panel and handle together, so
-// each counts every time that view runs.
+// N panels for the counts specs: the first two take a quarter each, and every
+// other panel, the second included, shows its size. The group's view builds
+// every panel and handle, so each counts every time that view runs.
 function fixture() {
   const panels = perfItems(perfSize())
   return Html.component({

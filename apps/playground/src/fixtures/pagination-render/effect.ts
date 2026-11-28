@@ -4,11 +4,9 @@ import { Pagination } from "@ui-sdk/effect/pagination"
 import { Effect, Schema, Stream } from "effect"
 import { mountEffect } from "../../effect/mount"
 
-// A client-side router: it takes over the clicks on links under its element
-// and navigates without a page load, unless a handler before it prevented
-// that. Effect UI hands its own handlers plain data and runs them before the
-// part's, so the router listens on an ancestor, where a click bubbles once
-// the part has canceled it or not, as routers that intercept links do.
+// A client-side router that takes over link clicks unless a handler before it
+// prevented them. Effect UI runs its own handlers before the part's, so the
+// router listens on an ancestor, as routers that intercept links do.
 const Router = Mount.makeStream("Router", {}, (node: HTMLElement) =>
   Stream.callback<never>(() =>
     Effect.acquireRelease(

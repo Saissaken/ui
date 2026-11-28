@@ -9,10 +9,9 @@ import {
 } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
-// A scroll area of N items for the counts specs, with its scrollbar always
-// shown. The content, the thumb and every item count their renders. The
-// scroll area's view builds them all together, so each counts every time
-// that view runs.
+// N items in a scroll area with its scrollbar always shown, for the counts
+// specs. The content, the thumb and every item count their renders, each time
+// the scroll area's view runs.
 function fixture() {
   const items = perfItems(perfSize())
   return Html.component({

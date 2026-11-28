@@ -13,10 +13,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
   ToggledFirst: {},
 })
 
-// A Field without a control part finds its control inside its root: the outer
-// one the group, and each inner one its radio. A field doesn't hand its
-// `disabled` to the radio through context here, so the radio takes it as a
-// prop, as the other adapters' radios read it from their field.
+// A Field with no control part finds its control inside its root. No context
+// hands its `disabled` to the radio here, so the radio takes it as a prop, as
+// the other adapters' radios read it from their field.
 function fixture() {
   const { disabledField } = fieldRadiosOptions()
   return Html.component({

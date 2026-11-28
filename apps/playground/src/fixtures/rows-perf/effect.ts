@@ -17,10 +17,9 @@ type Msg = never
 
 const actions = ["Rename", "Duplicate", "Delete"]
 
-// Rows like a table's, each with a closed menu, select and tooltip, for the
-// counts specs. Every part counts its renders by kind, so specs can tell what
-// mounting a row renders. Each component's view builds all its parts, so each
-// part counts every time its component's view runs.
+// Table-like rows, each with a closed menu, select and tooltip, for the counts
+// specs. Every part counts its renders by kind, and each component's view
+// builds all its parts, so each counts every time that view runs.
 function fixture() {
   const rows = perfItems(perfSize(200))
   const options = perfItems(perfOptions())

@@ -9,9 +9,8 @@ const FixtureMessage = UiSchema.TaggedEnum({
 })
 
 // Parts rendered as other elements, and from their state. The group's view
-// counts how often it builds the first panel's children, for specs that check
-// a drag renders nothing that doesn't read the size. It builds every part
-// together, so the count follows every run of that view.
+// counts how often it builds the first panel's children, so specs can check a
+// drag renders nothing that doesn't read the size.
 function fixture() {
   const counts = { renders: 0 }
   Object.assign(window, { panelRenders: counts })

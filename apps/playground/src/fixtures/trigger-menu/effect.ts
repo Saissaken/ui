@@ -27,10 +27,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
 })
 type FixtureMessage = typeof FixtureMessage.Type
 
-// ?textarea renders the field as the SDK's Textarea in React and Vue. An
-// element takes one part's mount here, so the trigger menu's input can't also
-// be a Textarea's root, and ?textarea renders the plain <textarea>. ?controlled
-// is React's alone, as in Vue.
+// ?textarea renders the SDK's Textarea in React and Vue, but an element takes
+// one part's mount here, so it renders a plain <textarea>. ?controlled is
+// React's alone, as in Vue.
 function fixture() {
   const { input, empty, autoHighlight, twice } = triggerMenuOptions()
   // Each field's triggers, the same for the page's life.

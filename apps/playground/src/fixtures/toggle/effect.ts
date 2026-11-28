@@ -44,10 +44,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
   FailedPublishing: {},
 })
 
-// A Button's `action` runs on a press and makes it pending while its Promise
-// is unsettled, but the adapter sends no event for it, so the fixture hears a
-// press through the element's click, which doesn't say what pressed it:
-// "Pressed with" stays empty.
+// A Button's `action` makes it pending while its Promise is unsettled, but
+// sends no event, so the fixture hears the element's click, which doesn't say
+// what pressed it: "Pressed with" stays empty.
 function fixture() {
   const formatting = createToggleGroupController()
   const { cancel, defaultPressed, disabled, alignment, ...groupOptions } =

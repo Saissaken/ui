@@ -5,11 +5,9 @@ import { Schema } from "effect"
 import { countRender, mountWhenAsked, perfSize } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
-// N tooltip triggers in a row, like a toolbar of icon buttons, for the counts
-// specs. Keyboard focus opens a tooltip at once, so Tab shows each in turn.
-// Triggers and contents count their renders, so specs can tell what a focus
-// move rendered. A tooltip's view builds its trigger and its content together,
-// so each counts every time its tooltip's view runs.
+// N tooltip triggers in a row for the counts specs; focus opens each at once,
+// so Tab shows each in turn. Triggers and contents count their renders, each
+// time their tooltip's view runs.
 function fixture() {
   const tips = Array.from({ length: perfSize() }, (_, index) => index + 1)
   return Html.component({

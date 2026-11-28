@@ -24,11 +24,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
 type PageMessage = typeof PageMessage.Type
 type H = Html.H<PageMessage>
 
-// Two pages kept alive by the fixture, as Vue's <KeepAlive> keeps them. The
-// profile page's popup leaves for the other page while open, the way a link
-// in it would. One modal popup, picked with
-// ?popup=dialog|alert-dialog|drawer|popover, rendered in place or into
-// ?container=id, and as a sheet with ?presentation=sheet where it can be one.
+// Two pages kept alive, as Vue's <KeepAlive> keeps them; the profile's popup
+// leaves for the other page while open. ?popup=dialog|alert-dialog|drawer|popover
+// picks it, ?container=id renders it there, ?presentation=sheet as a sheet.
 function fixture() {
   const params = new URLSearchParams(location.search)
   const container = params.has("container")

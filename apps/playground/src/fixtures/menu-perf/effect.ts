@@ -5,11 +5,9 @@ import { Schema } from "effect"
 import { countRender, perfItems, perfSize } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
-// A long menu for the counts specs. Every other item reads `highlighted` as
-// it renders, so specs can tell plain items' renders from watched ones. A
-// checkbox item at the end changes state that only it and its indicator show.
-// The menu's view builds every item, so each counts every time the menu's
-// view runs, whatever changed.
+// A long menu for the counts specs. Every other item reads `highlighted`, and
+// a last checkbox item changes state only it shows. The menu's view builds
+// every item, so each counts every time that view runs.
 function fixture() {
   const items = perfItems(perfSize())
   const indicator = {

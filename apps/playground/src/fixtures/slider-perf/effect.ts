@@ -4,10 +4,9 @@ import { Schema } from "effect"
 import { countRender, perfSize, perfThumbs } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
-// A slider with N thumbs for the counts specs. Every other thumb reads its
-// value as it renders, so specs can tell plain thumbs' renders from watched
-// ones. The last thumb is a watched one. The slider's view builds every part
-// together, so each part counts every time the view runs.
+// N thumbs for the counts specs. Every other thumb, the last included, reads
+// its value. The slider's view builds every part, so each counts every time
+// that view runs.
 function fixture() {
   const values = perfThumbs(perfSize())
   return Html.component({

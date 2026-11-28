@@ -2,12 +2,9 @@ import type { Component } from "@effect/ui"
 import { BrowserHost } from "@effect/ui/html"
 import { Effect, Scope } from "effect"
 
-// Effect UI renders, then starts each element's mount in a fiber of its own,
-// which is where a part binds its element. Those fibers run on Effect UI's
-// scheduler, which posts tasks with `scheduler.postTask`, or a message where
-// there is none. A background task runs once they have, so a spec can press
-// keys at once. Neither waits on a timer or a frame, which a spec that
-// pauses the clock before the page mounts would hold back.
+// Each element's mount runs in a fiber on Effect UI's scheduler (postTask or a
+// message), so a background task waits for every binding without a timer or a
+// frame, which a spec that pauses the clock would hold back.
 const task = () =>
   new Promise<void>((resolve) => {
     const tasks = (

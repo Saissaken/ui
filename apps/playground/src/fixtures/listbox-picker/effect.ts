@@ -7,10 +7,9 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { pickerFixtures } from "tests/fixtures/listbox-picker.ts"
 import { mountEffect } from "../../effect/mount"
 
-// Binds the scroll picker to the listbox in its element, and reports the
-// index of each item it picks. Listbox renders its hidden form input beside
-// its root, whose own element already takes the part's mount, so a holder
-// around both finds it, as Vue's fixture does.
+// Binds the scroll picker to the listbox and reports each picked index. The
+// listbox's hidden input sits beside its root, whose element already takes the
+// part's mount, so a holder around both finds it, as Vue's fixture does.
 const ScrollPicker = Mount.makeStream("ScrollPicker", {}, (node: HTMLElement) =>
   Stream.callback<number>((queue) =>
     Effect.acquireRelease(

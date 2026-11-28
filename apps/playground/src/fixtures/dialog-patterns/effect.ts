@@ -25,10 +25,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
 })
 type FixtureMessage = typeof FixtureMessage.Type
 
-// The page's shortcuts, registered while the fixture runs in a page, as
-// `useShortcut` registers them while a React component is mounted. The save
-// shortcut belongs to the rename dialog's field, so it runs only while that
-// dialog is open, and inside its field too.
+// The page's shortcuts, registered while the fixture runs, as `useShortcut`
+// does while mounted. Save belongs to the rename dialog's field, so it runs
+// only while that dialog is open, and inside its field too.
 const pageShortcuts = Subscription.direct<null, FixtureMessage>(
   "shortcuts",
   undefined,

@@ -1,8 +1,6 @@
-// What an `effect-ssr` fixture does: fetches its server HTML from `/__ssr`,
-// which renders it in Node, shows it, records what the specs read, then
-// hydrates it. Effect UI rebuilds what stops matching the server's nodes
-// without a word, so every server element hydration replaced, and every
-// element it added, is recorded as a mismatch, along with what it logs.
+// Shows an `effect-ssr` fixture's server HTML, then hydrates it. Effect UI
+// silently rebuilds nodes that don't match, so every server element it
+// replaced or added is recorded as a mismatch, with what it logs.
 import type { Component, Renderer } from "@effect/ui"
 import { HtmlHydrate } from "@effect/ui/html"
 import { Effect, Scope } from "effect"

@@ -150,10 +150,9 @@ function listen(part: Part, el: HTMLElement) {
   }
 }
 
-// Elements bound to a part. Effect UI hands a click to the author's handler
-// from its container's capture listener, before a part's own refusal on the
-// element can stop it. A click on a part that says it's disabled stops before
-// then, as it never reaches an author's onClick in the other frameworks.
+// Effect UI runs an author's click handler from its container's capture
+// listener, before a part can refuse it, so a click on a disabled part stops
+// at the window first, as it never reaches onClick in the other frameworks.
 const bound = new WeakSet<Element>()
 const guarded = new WeakSet<Window>()
 function guardDisabled(el: HTMLElement) {
@@ -666,10 +665,9 @@ function createParts<
           slotProps(instance, slot, props, unique, model.core, nth) as never
         )
       }
-      // How many elements in this render took a slot that makes its own ids
-      // with no id or value to make them from. The first keeps the slot's id,
-      // and each after it gets one from its place, as React's useId gives each
-      // element its own, so a toolbar's buttons are each a part of their own.
+      // Elements that take an id-making slot with no id or value: the first
+      // keeps the slot's id and each later one gets one from its place, as
+      // React's useId would, so a toolbar's buttons are separate parts.
       const placed = new Map<string, number>()
       const placeOf = (slot: string, props?: Record<string, unknown>) => {
         if (!ids[slot]?.length || props?.id != null || props?.value != null) {

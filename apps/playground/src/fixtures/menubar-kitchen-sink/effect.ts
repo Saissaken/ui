@@ -32,12 +32,9 @@ const stateless = (name: string, view: (h: H) => View.Node<Msg, any>) =>
     view,
   })
 
-// The composed variant's items are another component rendered through a
-// toolbar part: a menu trigger, a select trigger, a number field and an
-// input. An element takes one part here, so each is the toolbar's own button
-// or input, which keeps its place in the arrow keys' order. Toggles and
-// toggle groups join the toolbar through its scope, which the other adapters
-// pass through context.
+// The composed variant renders a menu trigger, a select trigger, a number
+// field and an input through toolbar parts, keeping their place in the arrow
+// keys' order. Toggles join through the toolbar's scope instead of context.
 function toolbarVariant(variant: Variant, env: Env) {
   const controller = variant.controller ? createToolbarController() : undefined
   if (controller) {

@@ -2,11 +2,9 @@ import type { Component } from "@effect/ui"
 import { HtmlServer } from "@effect/ui/html"
 import { Effect } from "effect"
 
-// Renders an Effect fixture on the server, for `/__ssr`, so its markup comes
-// from Node's runtime and ICU rather than the browser's. Fixtures read their
-// options from `location`, so the page's URL stands in for it while the
-// fixture's component is made and rendered. The state the client adopts
-// follows the markup, in a script the hydrating page takes out again.
+// Renders an Effect fixture in Node for `/__ssr`, with the page's URL
+// standing in for `location`. The state the client adopts follows the
+// markup, in a script the hydrating page takes out again.
 type Fixture = { fixture: () => Component.Any }
 
 const fixtures = import.meta.glob("../fixtures/*/effect-ssr.ts") as Record<
