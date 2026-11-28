@@ -277,7 +277,7 @@ tabs.focus()
 | Styling by state        | `className={(state) => …}`                                                            | `:class` from slot state                                  | `data-*`                                                                                                      |
 | Styling data items      | Map the data into parts, or `state.items` in the list part's children function        | `v-for` in the list part, or its slot's `state.items`     | Parts written in a `<template>` inside the element, which it copies                                           |
 
-Solid follows React's column and Svelte follows Vue's, with `bind:` for two-way values and a `render` snippet.
+Solid follows React's column and Svelte follows Vue's, with `bind:` for two-way values and a `render` snippet. Effect UI takes the options in `props` and turns each callback into an event of the same name without `on`, like `ValueChange`, that `onEmit` maps to a message; a part renders on the element it's given, like `select.trigger(h.button)`, and state comes from `stateOf`.
 
 - **React:** parts type their props as `PartProps<Tag, State> & <Core>Props`, never inline re-declarations, so JSDoc reaches editors. Omit the element props that clash: `value`, `defaultValue`, `onChange`, `onSelect`.
 - **Vue:** declare `emits` as an object with typed validators. Action handlers are also function props (§2), the one exception. Emit `<key>Change` first, then `update:<key>` only if the change wasn't canceled, so `cancel()` keeps `v-model` as it was. Optional booleans default to `undefined`. Keep named `v-model`s.

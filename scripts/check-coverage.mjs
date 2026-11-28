@@ -28,7 +28,7 @@ const hasDocsPage = (framework, name) =>
   existsSync(
     at("apps/docs/content/docs", framework, "components", `${name}.mdx`)
   )
-const fixtureFrameworks = ["react", "vue", "web", "solid", "svelte"]
+const fixtureFrameworks = ["react", "vue", "web", "solid", "svelte", "effect"]
 
 const hasSpec = (name, kind) =>
   specs.has(kind ? `${name}.${kind}.spec.ts` : `${name}.spec.ts`)

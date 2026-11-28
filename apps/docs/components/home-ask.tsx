@@ -222,6 +222,18 @@ const code = [
       code: '<user-picker>\n  <user-picker-trigger>\n    <button>Assign to</button>\n  </user-picker-trigger>\n  <user-picker-content>\n    <user-picker-option value="ada">Ada Lovelace</user-picker-option>\n    <user-picker-option value="grace">Grace Hopper</user-picker-option>\n  </user-picker-content>\n</user-picker>',
     },
   },
+  {
+    value: "effect",
+    label: "Effect",
+    parts: {
+      name: "user-picker.ts",
+      code: 'import { createParts } from "@ui-sdk/effect/primitive"\n\nconst UserPicker = createParts(userPicker, {\n  trigger: "button",\n  content: "div",\n  option: "div",\n})',
+    },
+    usage: {
+      name: "assign-task.ts",
+      code: 'UserPicker(h, {\n  view: (picker) =>\n    contents(h).children(\n      picker.trigger(h.button).children("Assign to"),\n      picker.content(h.div).children(\n        ...people.map((person) =>\n          picker\n            .option(h.div.key(person.value), { value: person.value })\n            .children(person.label)\n        )\n      )\n    ),\n})',
+    },
+  },
 ]
 
 const people = [

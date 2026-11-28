@@ -31,8 +31,8 @@ The result is that an example shows only what it teaches. Someone copying it, or
 examples/
   styles/tokens.css                 the tokens
   styles/base.css                   bare elements, layout slots, shared fields and controls
-  components/<name>/<name>.css      one component, shared by all five frameworks
-  components/<name>/{react,vue,svelte,solid,web}/
+  components/<name>/<name>.css      one component, shared by all six frameworks
+  components/<name>/{react,vue,svelte,solid,web,effect}/
   behaviors/ core/ experiments/     demo groups for the Core pages
 ```
 

@@ -8,7 +8,7 @@ Wiring includes what a person does with the keyboard: press Space on every switc
 
 ## Set up tests
 
-For React with Vite and Vitest. Other frameworks swap the testing library, like `@testing-library/vue`:
+For React with Vite and Vitest. Other frameworks swap the testing library, like `@testing-library/vue`. Effect UI has none: mount the component into a container with `BrowserHost.mountEffect` from `@effect/ui/html`, inside a scoped `Effect`, and query the container with `@testing-library/dom`:
 
 ```bash
 npm i -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/user-event

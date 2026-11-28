@@ -151,8 +151,10 @@ test("the Frameworks menu checks the current framework, else the saved one, else
     const links = page
       .getByRole("navigation", { name: "Sections" })
       .filter({ visible: true })
-      .getByRole("link", { name: /^(React|Vue|Svelte|Web Components|Solid)$/ })
-    await expect(links).toHaveCount(5)
+      .getByRole("link", {
+        name: /^(React|Vue|Svelte|Web Components|Solid|Effect)$/,
+      })
+    await expect(links).toHaveCount(6)
     const names = []
     for (const link of await links.all()) {
       if (await link.locator("svg").isVisible()) {

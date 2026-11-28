@@ -62,7 +62,7 @@ If nothing fits, build that one piece with [create-component.md](create-componen
 
 - Nest the parts as the page's Composition shows. Roots like `Popover` share state without rendering an element; others like `Tabs` render one.
 - Use `render` to change a part's element, like a menu item that's a link. A custom component passed to `render` must forward its props and ref.
-- For content that depends on state, pass a function as `children` (React, Solid), or use the slot props the page shows.
+- For content that depends on state, pass a function as `children` (React, Solid), read `stateOf` in the `view` function (Effect UI), or use the slot props the page shows.
 - Options from data: most list components take `items`, as strings or `{ value, label }` objects.
 - To change a component from outside its tree, use its controller (see the Controllers page).
 
@@ -77,6 +77,7 @@ Use the default prop to start (`defaultValue`, `defaultOpen`, `defaultChecked`, 
 | Svelte         | `bind:value` on `$state`                             | `onValueChange(value, details)`         |
 | Solid          | `value={value()} onValueChange={setValue}`           | `onValueChange(value, details)`         |
 | Web components | `element.value = …`                                  | `valuechange` event, `event.detail`     |
+| Effect UI      | `props: { value: model.value }`                      | `ValueChange` event, mapped by `onEmit` |
 
 `details.reason` says what asked for the change (`outside-press`, `escape-key`, `item-press`…), `details.source` says how (`keyboard`, `mouse`, `agent`…), and `details.cancel()` refuses it. In web components, call `event.preventDefault()` instead. Select, Tabs and Radio report `null` when nothing is selected; multiple Select and Combobox use arrays.
 

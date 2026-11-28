@@ -13,7 +13,7 @@ body:
     id: framework
     attributes:
       label: Framework
-      description: React, Vue, Svelte, Solid or web components, with its version.
+      description: React, Vue, Svelte, Solid, web components or Effect UI, with its version.
       placeholder: React 19.2
     validations:
       required: true

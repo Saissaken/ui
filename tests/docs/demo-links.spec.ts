@@ -21,7 +21,7 @@ const hashLink = /href(?:=|: ?|", )["'`{]*#[^"'`]/
 test("no example links to a hash on the docs page", () => {
   const found: string[] = []
   for (const component of components) {
-    for (const folder of ["react", "vue", "svelte", "web", "solid"]) {
+    for (const folder of ["react", "vue", "svelte", "web", "solid", "effect"]) {
       const dir = path.join(root, component, folder)
       for (const file of readdirSync(dir)) {
         if (

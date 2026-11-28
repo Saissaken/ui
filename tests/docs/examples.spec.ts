@@ -5,8 +5,15 @@ import path from "node:path"
 
 // Every framework folder must have the same examples.
 const root = path.join(import.meta.dirname, "../../examples/components/menu")
-const frameworks = ["react", "vue", "web-components", "svelte", "solid"]
-const folders = ["react", "vue", "web", "svelte", "solid"]
+const frameworks = [
+  "react",
+  "vue",
+  "web-components",
+  "svelte",
+  "solid",
+  "effect",
+]
+const folders = ["react", "vue", "web", "svelte", "solid", "effect"]
 const examplesIn = (folder: string) =>
   readdirSync(path.join(root, folder)).map((file) => file.replace(/\.\w+$/, ""))
 const examples = examplesIn("react")

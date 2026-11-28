@@ -49,6 +49,7 @@ Create the bridge once, in the browser, from the same package as the components:
 | Svelte         | `import { createAgent } from "@ui-sdk/svelte/agent"` |
 | Solid          | `import { createAgent } from "@ui-sdk/solid/agent"`  |
 | Web components | `import { createAgent } from "@ui-sdk/web/agent"`    |
+| Effect UI      | `import { createAgent } from "@ui-sdk/effect/agent"` |
 
 ```ts
 import { agentTools, createAgent, registerTools } from "@ui-sdk/react/agent"
