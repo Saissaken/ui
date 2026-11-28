@@ -31,7 +31,9 @@ function fixture() {
                   .content(h.div)
                   .class("popup list-popup")
                   .children(
-                    header ? ac.header(h.div).children(input) : null,
+                    header
+                      ? ac.header(h.div.key("header")).children(input)
+                      : null,
                     ac.list(h.div).children(
                       ac
                         .item(h.a.key("docs"), { value: "docs", label: "Docs" })

@@ -2,7 +2,7 @@ import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { contents } from "@ui-sdk/effect/primitive"
-import { type ListData, Select } from "@ui-sdk/effect/select"
+import { formInputs, type ListData, Select } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 import * as classes from "./classes"
@@ -270,12 +270,7 @@ function variantSelect(variant: Variant, env: Env) {
               content && select.present("viewport")
                 ? select.viewport(h.div).children(content)
                 : content,
-              select.formInput(h.textarea),
-              ...(select.state.multiple
-                ? (select.api.internal.serialized() as string[]).map((key) =>
-                    select.valueInput(h.input.key(key), { id: key, value: key })
-                  )
-                : [])
+              ...formInputs(h, select)
             )
           },
         }),

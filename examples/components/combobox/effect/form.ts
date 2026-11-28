@@ -1,6 +1,6 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Combobox } from "@ui-sdk/effect/combobox"
+import { Combobox, formInputs } from "@ui-sdk/effect/combobox"
 import { Field } from "@ui-sdk/effect/field"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
@@ -197,13 +197,7 @@ const Example = Html.component({
                           )
                         )
                       : null,
-                    combobox.formInput(h.textarea),
-                    ...combobox.api.internal.serialized().map((key) =>
-                      combobox.valueInput(h.input.key(key), {
-                        id: key,
-                        value: key,
-                      })
-                    )
+                    ...formInputs(h, combobox)
                   ),
               })
             ),

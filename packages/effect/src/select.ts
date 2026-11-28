@@ -90,3 +90,4 @@ export type {
 } from "@ui-sdk/core/select"
 
 export { ConnectedSelect, Select }
+export { formInputs } from "./form-inputs"

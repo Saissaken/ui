@@ -68,6 +68,7 @@ const Example = Html.component({
               file.name,
               h.span.attr("data-slot", "hint").children(file.size),
               ConnectedMenu(h, {
+                key: file.name,
                 props: { controller: actions },
                 view: (remote) =>
                   remote

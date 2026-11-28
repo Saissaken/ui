@@ -222,11 +222,9 @@ function fixture() {
                   .trigger(h.button, keys)
                   .children(
                     `${dialogFixture.shortcut.trigger} `,
-                    remote.instance
-                      ? remote
-                          .shortcut(h.span, keys)
-                          .children(remote.stateOf("shortcut", keys)?.text)
-                      : null
+                    remote
+                      .shortcut(h.span, keys)
+                      .children(remote.stateOf("shortcut", keys)?.text)
                   )
               },
             })

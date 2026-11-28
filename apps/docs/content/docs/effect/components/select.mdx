@@ -301,17 +301,10 @@ Inside a [Field](./field), the field's label names the trigger, its description 
 
 Set `name` to include a select in form submission. `required` blocks submission until something is selected; resetting the form restores `defaultValue`. Multiple values submit as separate entries under the same name.
 
-The select renders no form inputs by itself. Render the `formInput` part on a `textarea`, and with `multiple`, one `valueInput` per submitted value:
+Spread `formInputs(h, select)`, from `@ui-sdk/effect/select`, among the view's children. It renders the `formInput` part, and with `multiple`, one `valueInput` per submitted value:
 
 ```ts
-contents(h).children(
-  trigger,
-  content,
-  select.formInput(h.textarea),
-  ...select.api.internal
-    .serialized()
-    .map((key) => select.valueInput(h.input.key(key), { id: key, value: key }))
-)
+contents(h).children(trigger, content, ...formInputs(h, select))
 ```
 
 The example also uses `autoComplete: "country"` for autofill and `form: "select-newsletter"` to associate the Frequency select with a form it sits outside.

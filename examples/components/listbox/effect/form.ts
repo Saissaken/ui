@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { contents } from "@ui-sdk/effect/primitive"
-import { Listbox } from "@ui-sdk/effect/listbox"
+import { formInputs, Listbox } from "@ui-sdk/effect/listbox"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
 
@@ -72,12 +72,7 @@ const Example = Html.component({
                     )
                 })
               ),
-            listbox.formInput(h.textarea),
-            ...listbox.api.internal
-              .serialized()
-              .map((key) =>
-                listbox.valueInput(h.input.key(key), { id: key, value: key })
-              )
+            ...formInputs(h, listbox)
           ),
       }),
       h.form

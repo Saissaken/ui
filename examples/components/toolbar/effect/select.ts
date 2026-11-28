@@ -75,7 +75,9 @@ const Example = Html.component({
                     .trigger(toolbar.button(h.button))
                     .attr("aria-label", "Zoom")
                     .children(
-                      select.value(h.span),
+                      select
+                        .value(h.span)
+                        .children(select.stateOf("value").label),
                       icon(h).children(
                         h.path.attr("d", "m7 15 5 5 5-5"),
                         h.path.attr("d", "m7 9 5-5 5 5")

@@ -2,7 +2,7 @@ import { Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
-import { Combobox, type ListData } from "@ui-sdk/effect/combobox"
+import { Combobox, formInputs, type ListData } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import {
@@ -380,7 +380,9 @@ function fixture({ data = false }: { data?: boolean } = {}) {
                     : "popup list-popup"
                 )
                 .children(
-                  sheet ? combobox.header(h.div).children(input) : null,
+                  sheet
+                    ? combobox.header(h.div.key("header")).children(input)
+                    : null,
                   ...(late
                     ? [
                         combobox.stateOf("content").items &&
@@ -473,12 +475,7 @@ function fixture({ data = false }: { data?: boolean } = {}) {
             content && combobox.present("viewport")
               ? combobox.viewport(h.div).key("content").children(content)
               : content?.key("content"),
-            combobox.formInput(h.textarea),
-            ...(combobox.state.multiple
-              ? (combobox.api.internal.serialized() as string[]).map((key) =>
-                  combobox.valueInput(h.input.key(key), { id: key, value: key })
-                )
-              : [])
+            ...formInputs(h, combobox)
           )
         },
       })

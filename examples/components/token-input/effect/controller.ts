@@ -43,7 +43,7 @@ const Example = Html.component({
     return h.div.attr("data-slot", "stack").children(
       h.div
         .attr("data-slot", "controls")
-        .on("mousedown", () => undefined, { preventDefault: true })
+        .on("mousedown", () => undefined, { preventDefault: "always" })
         .children(
           button("Attach File", () =>
             prompt.insert(

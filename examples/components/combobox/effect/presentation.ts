@@ -47,7 +47,9 @@ const Example = Html.component({
           .attr("placeholder", "Select a framework")
         const content = combobox.present("content")
           ? combobox.content(h.div).children(
-              sheet ? combobox.header(h.div).children(input) : null,
+              sheet
+                ? combobox.header(h.div.key("header")).children(input)
+                : null,
               combobox.present("empty")
                 ? combobox
                     .empty(h.div)

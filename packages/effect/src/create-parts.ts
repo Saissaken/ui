@@ -302,7 +302,7 @@ function startRender(core: Core) {
 
 // `node` with `now` in place of `was`, copying the elements between them, or
 // undefined when `was` isn't among its children.
-function swapNode(node: unknown, was: unknown, now: unknown): unknown {
+function swapNode(node: unknown, was: unknown, now: unknown) {
   if (node === was) {
     return now
   }
@@ -432,6 +432,8 @@ type Shown = {
   native: Readonly<Record<string, string>> | undefined
   props: Record<string, unknown>
   attrs: Readonly<Record<string, unknown>>
+  // Attributes the slot leaves to the part it shares its element with.
+  yielded?: ReadonlyArray<string> | undefined
 }
 
 const sameRecord = (
@@ -475,7 +477,7 @@ const BindArgs = Schema.Struct({
 const attrsNow = (part: Part, shown: Shown) => ({
   ...shown.author,
   ...shown.native,
-  ...mergeAttrs(shown.author, partAttrs(part, shown.props)),
+  ...mergeAttrs(shown.author, partAttrs(part, shown.props), shown.yielded),
 })
 
 const unsafeUrl = /^[\s\u0000-\u001f]*(javascript|vbscript):/i
@@ -791,12 +793,19 @@ function renderedKey(slot: string, props?: Record<string, unknown>) {
  * the part's win, but for an `id` and what `yieldToAuthor` leaves to the
  * author. Classes join, and the author's style comes after the part's.
  */
-function mergeAttrs(author: Readonly<Record<string, string>>, attrs: Attrs) {
+function mergeAttrs(
+  author: Readonly<Record<string, string>>,
+  attrs: Attrs,
+  yielded?: ReadonlyArray<string>
+) {
   const own = yieldToAuthor(attrs, (name) => author[name] != null)
   const result: Record<string, string | undefined> = {}
   for (const name in own) {
     const value = own[name]
-    if (value === undefined || (name === "id" && author.id != null)) {
+    if (
+      value === undefined ||
+      (author[name] != null && (name === "id" || yielded?.includes(name)))
+    ) {
       continue
     }
     const given = author[name]
@@ -996,6 +1005,26 @@ type PartsOptions = {
       props: Record<string, unknown>,
       options: Record<string, unknown>
     ) => Record<string, string | undefined>
+  }
+  /**
+   * What tells a slot's repeated parts apart when the author gives no `id`:
+   * a prop, like a pagination link's `page`, or a key from the props, like a
+   * chip's for its value, which may be an object.
+   */
+  readonly keyBy?: {
+    readonly [slot: string]:
+      | string
+      | ((
+          props: Record<string, unknown>,
+          instance: PrimitiveInstance
+        ) => string | undefined)
+  }
+  /**
+   * Attributes a slot leaves to the element it shares with another part, like
+   * a field control's `data-slot`: the control stays its own part for styling.
+   */
+  readonly yieldTo?: {
+    readonly [slot: string]: ReadonlyArray<string>
   }
   /**
    * What a slot's element holds in a server render, for one the core fills
@@ -1310,9 +1339,26 @@ function createParts<
         return before ? { ...before, ...props } : props
       }
 
+      // A repeated part's props with an id from its `keyBy` prop, so each
+      // one is its own part, as the other adapters key them.
+      const keyed = (slot: string, props?: Record<string, unknown>) => {
+        const by = options.keyBy?.[slot]
+        if (!by || !props || props.id != null) {
+          return props
+        }
+        const id =
+          typeof by === "function"
+            ? by(props, instance)
+            : props[by] == null
+              ? undefined
+              : String(props[by])
+        return id === undefined ? props : { ...props, id }
+      }
+
       const read =
         (present: boolean) =>
-        (slot: string, props?: Record<string, unknown>) => {
+        (slot: string, given?: Record<string, unknown>) => {
+          const props = keyed(slot, given)
           const part = partOf(slot, asked(slot, props))
           const answer = present ? isPresent(part) : partState(part)
           const ask: Ask = { props: part.props, present, last: answer }
@@ -1329,7 +1375,7 @@ function createParts<
         h: unknown,
         fn: (h: unknown, parts: unknown, ...args: unknown[]) => unknown,
         args: ReadonlyArray<unknown>
-      ): unknown => {
+      ) => {
         const before = core.lazies.get(key)
         // A piece whose pieces' nodes it couldn't find builds again.
         let refreshing = false
@@ -1450,7 +1496,8 @@ function createParts<
       }
       for (const slot in tags) {
         parts[camel(slot)] = p.part(
-          (builder, props?: Record<string, unknown>) => {
+          (builder, given?: Record<string, unknown>) => {
+            const props = keyed(slot, given)
             rendered.set(renderedKey(slot, props), props)
             model.core.recording?.rendered.push([
               renderedKey(slot, props),
@@ -1464,6 +1511,7 @@ function createParts<
             // the props they rendered with.
             const own = part.props
             const native = options.native?.[slot]
+            const yielded = options.yieldTo?.[slot]
             const content = options.serverContent?.[slot]
             const shown = {} as Shown
             return builder
@@ -1474,11 +1522,12 @@ function createParts<
                   native && nativeAttrs(author, native(own, p.props))
                 const attrs = {
                   ...given,
-                  ...mergeAttrs(author, partAttrs(part, own)),
+                  ...mergeAttrs(author, partAttrs(part, own), yielded),
                 }
                 shown.author = author
                 shown.native = given
                 shown.props = own
+                shown.yielded = yielded
                 shown.attrs = { ...author, ...attrs }
                 if (!content) {
                   return node.attrs(attrs)

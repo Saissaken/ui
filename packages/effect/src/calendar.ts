@@ -7,19 +7,24 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `heading`, `previous`, `next`, `monthSelect`, `yearSelect`, `grid`, `weekdays`, `weekday`, `week` and `day`.
  * @stable
  */
-const Calendar = createParts(calendar, {
-  root: "div",
-  heading: "h2",
-  previous: "button",
-  next: "button",
-  "month-select": "select",
-  "year-select": "select",
-  grid: "table",
-  weekdays: "thead",
-  weekday: "th",
-  week: "tbody",
-  day: "td",
-})
+const Calendar = createParts(
+  calendar,
+  {
+    root: "div",
+    heading: "h2",
+    previous: "button",
+    next: "button",
+    "month-select": "select",
+    "year-select": "select",
+    grid: "table",
+    weekdays: "thead",
+    weekday: "th",
+    week: "tbody",
+    day: "td",
+  },
+  // Each month's grid is its own part, keyed by its offset.
+  { keyBy: { grid: "offset" } }
+)
 
 export { createCalendarController } from "@ui-sdk/core/calendar"
 export type {

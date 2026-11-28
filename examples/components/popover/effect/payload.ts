@@ -92,6 +92,7 @@ const Example = Html.component({
               member.name,
               h.span.attr("data-slot", "hint").children(member.role),
               ConnectedPopover(h, {
+                key: member.name,
                 props: { controller: popover },
                 view: (remote) =>
                   remote

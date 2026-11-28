@@ -42,3 +42,4 @@ export type {
 } from "@ui-sdk/core/listbox"
 
 export { Listbox }
+export { formInputs } from "./form-inputs"

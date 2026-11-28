@@ -297,7 +297,9 @@ function fixture(data = false) {
                 .content(h.div)
                 .class("popup list-popup")
                 .children(
-                  header ? ac.header(h.div).children(input) : null,
+                  header
+                    ? ac.header(h.div.key("header")).children(input)
+                    : null,
                   ...body
                 )
             : null

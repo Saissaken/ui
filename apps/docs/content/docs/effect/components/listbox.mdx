@@ -197,7 +197,7 @@ Use `readOnly: true` when people should be able to browse the list without chang
 
 Add `name` to submit the selection. Multiple selections submit one entry per value. Reset restores `defaultValue`, and `required` prevents submission when nothing is selected.
 
-The listbox renders no form inputs by itself. Render the `formInput` part on a `textarea`, and with `multiple`, one `valueInput` per submitted value:
+Spread `formInputs(h, listbox)`, from `@ui-sdk/effect/listbox`, among the view's children. It renders the `formInput` part, and with `multiple`, one `valueInput` per submitted value:
 
 ```ts
 contents(h).children(
@@ -205,10 +205,7 @@ contents(h).children(
     .root(h.div)
     .attr("aria-label", "Toppings")
     .children(...items),
-  listbox.formInput(h.textarea),
-  ...listbox.api.internal
-    .serialized()
-    .map((key) => listbox.valueInput(h.input.key(key), { id: key, value: key }))
+  ...formInputs(h, listbox)
 )
 ```
 

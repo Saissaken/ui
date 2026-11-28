@@ -27,7 +27,8 @@ type Entry = {
 }
 
 // Effect UI's SVG vocabulary has no `<title>`, which the other adapters put
-// first in each icon, so this mount writes it.
+// first in each icon, so this mount writes it. The server can't, so it comes
+// once the page runs, after hydration has adopted the server's markup.
 const SvgTitle = Mount.make(
   "SvgTitle",
   {
@@ -35,9 +36,14 @@ const SvgTitle = Mount.make(
     paint: (svg: SVGSVGElement, { title }) => titled(svg, title),
   },
   (svg: SVGSVGElement, _args, changes) =>
-    Stream.runForEach(changes, ({ title }) =>
-      Effect.sync(() => titled(svg, title))
-    ).pipe(Effect.as(Component.noop))
+    Effect.yieldNow.pipe(
+      Effect.andThen(
+        Stream.runForEach(changes, ({ title }) =>
+          Effect.sync(() => titled(svg, title))
+        )
+      ),
+      Effect.as(Component.noop)
+    )
 )
 
 function titled(svg: SVGSVGElement, title: string) {
@@ -239,7 +245,9 @@ function fixture() {
                 .content(h.div)
                 .class("popup list-popup")
                 .children(
-                  sheet ? box.header(h.div).children(input) : null,
+                  sheet
+                    ? box.header(h.div.key("header")).children(input)
+                    : null,
                   box.list(h.div).children(
                     ...f.combobox.items.map((item) => {
                       const key = keyOf(item.value)
@@ -286,7 +294,7 @@ function fixture() {
                 .content(h.div)
                 .class("popup list-popup")
                 .children(
-                  sheet ? ac.header(h.div).children(input) : null,
+                  sheet ? ac.header(h.div.key("header")).children(input) : null,
                   ac
                     .empty(h.div)
                     .class("empty")

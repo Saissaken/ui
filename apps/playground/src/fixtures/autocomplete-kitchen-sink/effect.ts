@@ -180,7 +180,7 @@ function variantAutocomplete(variant: Variant, env: Env) {
                 .content(h.div, contentProps)
                 .class(classes.content(variant.animation, variant.arrow))
                 .children(
-                  sheet ? ac.header(h.div).children(input) : null,
+                  sheet ? ac.header(h.div.key("header")).children(input) : null,
                   variant.arrow ? ac.arrow(h.div).class(classes.arrow) : null,
                   remote
                     ? ac

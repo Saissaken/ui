@@ -1,8 +1,8 @@
 import { Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { fieldOutsideAttrs } from "@ui-sdk/core/renderer"
 import { Checkbox } from "@ui-sdk/effect/checkbox"
-import { Field } from "@ui-sdk/effect/field"
+import { Field, fieldOutside } from "@ui-sdk/effect/field"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Schema, Stream } from "effect"
 import {
   fieldChoiceCardFixture as f,
@@ -17,11 +17,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
 type H = Html.H<typeof FixtureMessage.Type>
 type Card = { name: string; title: string; description: string }
 
-// The adapter has no label part outside a Field, so a card's label is the
-// plain <label> the other adapters render there, with only the slot, and
-// labels the checkbox it wraps the native way.
+// A label outside any Field, which labels the checkbox it wraps the native way.
 const outsideLabel = (h: H, key: string) =>
-  h.label.key(key).attrs(fieldOutsideAttrs("label"))
+  fieldOutside(h.label.key(key), "label")
 
 // A card: a label around a Field, whose root finds the checkbox inside it
 // as its control and points it at the description.
@@ -37,17 +35,19 @@ function card(h: H, { name, title, description }: Card, ready: boolean) {
               ? Checkbox(h, {
                   props: { name },
                   view: (checkbox) =>
-                    checkbox
-                      .root(h.button)
-                      .class("checkbox")
-                      .children(
-                        checkbox.present("indicator")
-                          ? checkbox
-                              .indicator(h.span)
-                              .class("checkbox-indicator")
-                          : null,
-                        checkbox.input(h.input)
-                      ),
+                    contents(h).children(
+                      checkbox
+                        .root(h.button)
+                        .class("checkbox")
+                        .children(
+                          checkbox.present("indicator")
+                            ? checkbox
+                                .indicator(h.span)
+                                .class("checkbox-indicator")
+                            : null
+                        ),
+                      checkbox.input(h.input)
+                    ),
                 })
               : null,
             h.span(title),

@@ -34,6 +34,7 @@ const Example = Html.component({
         .on("submit", ({ entries }) => Message.Submitted({ entries }))
         .children(
           Field(h, {
+            key: "code",
             view: (field) =>
               field.root(h.div).children(
                 field.label(h.label).children("Verification code"),
@@ -64,6 +65,7 @@ const Example = Html.component({
           })
         ),
       Field(h, {
+        key: "recovery",
         view: (field) =>
           field.root(h.div).children(
             field.label(h.label).children("Recovery code (optional)"),

@@ -50,6 +50,7 @@ const Example = Html.component({
             .attr("data-slot", "hint")
             .children("Managed by your organization."),
           CheckboxGroup(h, {
+            key: "backups",
             props: { defaultValue: ["photos", "documents"], disabled: true },
             view: (group) =>
               contents(h).children(
@@ -90,6 +91,7 @@ const Example = Html.component({
         .children(
           h.h3.attr("id", "disabled-folders").children("Sync folders"),
           CheckboxGroup(h, {
+            key: "folders",
             props: {
               defaultValue: ["desktop"],
               allValues: folders.map((item) => item.value),

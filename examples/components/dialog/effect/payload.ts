@@ -73,6 +73,7 @@ const Example = Html.component({
                 .attr("data-slot", "hint")
                 .children(`${invoice.amount} · ${invoice.status}`),
               ConnectedDialog(h, {
+                key: invoice.id,
                 props: { controller: reminder },
                 view: (remote) =>
                   remote

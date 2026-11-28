@@ -40,7 +40,9 @@ const Example = Html.component({
           ? autocomplete
               .content(h.div)
               .children(
-                header ? autocomplete.header(h.div).children(input) : null,
+                header
+                  ? autocomplete.header(h.div.key("header")).children(input)
+                  : null,
                 autocomplete
                   .empty(h.div)
                   .children(

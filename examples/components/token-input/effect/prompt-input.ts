@@ -165,7 +165,9 @@ const Example = Html.component({
               h.div.attr("data-slot", "row").children(
                 h.button
                   .attrs({ type: "button", "data-size": "sm" })
-                  .on("mousedown", () => undefined, { preventDefault: true })
+                  .on("mousedown", () => undefined, {
+                    preventDefault: "always",
+                  })
                   .on("click", () => {
                     prompt.insert(
                       { type: "file", value: "README.md", label: "README.md" },

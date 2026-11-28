@@ -7,27 +7,38 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `input`, `hiddenInput`, `trigger`, `content`, `viewport`, `hint`, `clear`, `preset`, `heading`, `previous`, `next`, `monthSelect`, `yearSelect`, `grid`, `weekdays`, `weekday`, `week` and `day`.
  * @stable
  */
-const DatePicker = createParts(datePicker, {
-  root: "div",
-  input: "input",
-  "hidden-input": "input",
-  trigger: "button",
-  content: "div",
-  viewport: "div",
-  hint: "span",
-  clear: "button",
-  preset: "button",
-  heading: "h2",
-  previous: "button",
-  next: "button",
-  "month-select": "select",
-  "year-select": "select",
-  grid: "table",
-  weekdays: "thead",
-  weekday: "th",
-  week: "tbody",
-  day: "td",
-})
+const DatePicker = createParts(
+  datePicker,
+  {
+    root: "div",
+    input: "input",
+    "hidden-input": "input",
+    trigger: "button",
+    content: "div",
+    viewport: "div",
+    hint: "span",
+    clear: "button",
+    preset: "button",
+    heading: "h2",
+    previous: "button",
+    next: "button",
+    "month-select": "select",
+    "year-select": "select",
+    grid: "table",
+    weekdays: "thead",
+    weekday: "th",
+    week: "tbody",
+    day: "td",
+  },
+  // Each month's grid is its own part, keyed by its offset, and each preset by
+  // its value, which may be a range.
+  {
+    keyBy: {
+      grid: "offset",
+      preset: (props) => JSON.stringify(props.value),
+    },
+  }
+)
 
 export { createDatePickerController } from "@ui-sdk/core/date-picker"
 export type {

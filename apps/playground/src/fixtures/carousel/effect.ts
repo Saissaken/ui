@@ -53,8 +53,9 @@ function fixture() {
         Paged: ({ page }) => $.evolve({ page }),
         Disabled: ({ disabled }) => $.evolve({ disabled }),
       }),
-    // ?disabled-media turns the carousel off while its query matches, from
-    // the time the page runs, since the server has no media to match.
+    // ?disabled-media turns the carousel off while its query matches, once
+    // the page runs, since the server has no media to match. It checks in a
+    // microtask, so hydration first matches the server's markup.
     subscriptions: () => [
       Subscription.direct<null, FixtureMessage>(
         "disabled-media",
@@ -66,7 +67,7 @@ function fixture() {
           }
           const change = () =>
             emit(FixtureMessage.Disabled({ disabled: disabledMedia.matches }))
-          change()
+          queueMicrotask(change)
           disabledMedia.addEventListener("change", change)
           return () => disabledMedia.removeEventListener("change", change)
         }

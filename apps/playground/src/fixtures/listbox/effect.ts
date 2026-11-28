@@ -1,6 +1,10 @@
 import { Mount, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { createListboxController, Listbox } from "@ui-sdk/effect/listbox"
+import {
+  createListboxController,
+  formInputs,
+  Listbox,
+} from "@ui-sdk/effect/listbox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { onItemsChange } from "tests/fixtures/items.ts"
@@ -205,24 +209,13 @@ function fixture(data = false) {
               })
             : undefined,
         view: (listbox) => {
-          // With `multiple`, one hidden input per value beside the one for the field.
-          const serialized = listbox.state.multiple
-            ? (
-                listbox.api as unknown as {
-                  internal: { serialized: () => string[] }
-                }
-              ).internal.serialized()
-            : []
           return contents(h).children(
             listbox
               .root(h.div)
               .class("listbox")
               .attr("aria-label", f.label)
               .children(...items(h, listbox, grouped, long, model.list)),
-            listbox.formInput(h.textarea),
-            ...serialized.map((key) =>
-              listbox.valueInput(h.input.key(key), { id: key, value: key })
-            )
+            ...formInputs(h, listbox)
           )
         },
       })

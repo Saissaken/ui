@@ -26,7 +26,13 @@ const task = () =>
     }
   })
 
-/** Mounts a fixture's root component for the life of the page. */
+let mounts = 0
+
+/**
+ * Mounts a fixture's root component for the life of the page. A page that
+ * mounts several roots, like a kitchen sink's cards, keys each one after the
+ * first, so their ids stay apart.
+ */
 async function mountEffect(component: Component.Any, root: HTMLElement) {
   const scope = Effect.runSync(Scope.make())
   // Mounting runs synchronously, as a custom element's does, so it never
@@ -34,11 +40,9 @@ async function mountEffect(component: Component.Any, root: HTMLElement) {
   Effect.runSync(
     // A fixture's root needs no services but the browser host's.
     (
-      BrowserHost.mountEffect(component as never, {}, root) as Effect.Effect<
-        unknown,
-        never,
-        Scope.Scope
-      >
+      BrowserHost.mountEffect(component as never, {}, root, {
+        key: mounts++ ? `root-${mounts}` : undefined,
+      }) as Effect.Effect<unknown, never, Scope.Scope>
     ).pipe(Scope.provide(scope))
   )
   // A mount fiber can start others, each a task later.

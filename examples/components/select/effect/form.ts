@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import { contents } from "@ui-sdk/effect/primitive"
-import { Select, type SelectOptions } from "@ui-sdk/effect/select"
+import { formInputs, Select, type SelectOptions } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
 
@@ -87,12 +87,7 @@ const selectField = <M>(
                     })
                   )
                 : null,
-              select.formInput(h.textarea),
-              ...select.api.internal
-                .serialized()
-                .map((key) =>
-                  select.valueInput(h.input.key(key), { id: key, value: key })
-                )
+              ...formInputs(h, select)
             )
           },
         })

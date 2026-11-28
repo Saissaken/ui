@@ -1,3 +1,4 @@
+import type { PrimitiveInstance } from "@ui-sdk/core"
 import { combobox } from "@ui-sdk/core/combobox"
 import {
   comboboxChips,
@@ -6,6 +7,12 @@ import {
   comboboxSelectAll,
 } from "@ui-sdk/core/renderer"
 import { createParts } from "./create-parts"
+
+// A chip's key: its value's, since a value may be an object.
+const chipKey = (props: Record<string, unknown>, instance: PrimitiveInstance) =>
+  (
+    instance.api as { internal: { keyOf: (value: unknown) => string } }
+  ).internal.keyOf(props.value)
 
 /**
  * A text input that filters a list as you type, to select one item, or several with `multiple`.
@@ -46,6 +53,9 @@ const Combobox = createParts(
     "select-all": "div",
   },
   {
+    // A chip, and its remove button, keyed by its value's key, since a value
+    // may be an object.
+    keyBy: { chip: chipKey, "chip-remove": chipKey },
     features: [
       comboboxChips,
       comboboxCreate,
@@ -102,3 +112,4 @@ export type {
 } from "@ui-sdk/core/combobox"
 
 export { Combobox }
+export { formInputs } from "./form-inputs"

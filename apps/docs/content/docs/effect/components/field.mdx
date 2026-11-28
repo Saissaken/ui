@@ -30,6 +30,8 @@ field.root
 
 Put the field's `control` part on the same element as the control's own part, like `input.root(field.control(h.input))`. Render an error while `present("error")` says so.
 
+Outside any `Field`, `fieldOutside(h.label, "label")` renders a plain label with only its slot, which labels the control it wraps the native way, like a choice card's label around a whole `Field`. In development it warns when the label labels nothing.
+
 ## Usage
 
 ```ts

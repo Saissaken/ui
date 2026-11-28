@@ -1,7 +1,7 @@
 import { Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
-import { Combobox, type ListData } from "@ui-sdk/effect/combobox"
+import { Combobox, formInputs, type ListData } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
@@ -246,7 +246,9 @@ function fixture(variant: Variant, env: Env) {
                 .content(h.div, variant.content)
                 .class(classes.content(variant.animation, variant.arrow))
                 .children(
-                  sheet ? combobox.header(h.div).children(input) : null,
+                  sheet
+                    ? combobox.header(h.div.key("header")).children(input)
+                    : null,
                   variant.arrow
                     ? combobox.arrow(h.div).class(classes.arrow)
                     : null,
@@ -364,12 +366,7 @@ function fixture(variant: Variant, env: Env) {
             content && combobox.present("viewport")
               ? combobox.viewport(h.div).children(content)
               : content,
-            combobox.formInput(h.textarea),
-            ...(combobox.state.multiple
-              ? (combobox.api.internal.serialized() as string[]).map((key) =>
-                  combobox.valueInput(h.input.key(key), { id: key, value: key })
-                )
-              : [])
+            ...formInputs(h, combobox)
           )
         },
       })

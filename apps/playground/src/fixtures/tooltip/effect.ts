@@ -30,6 +30,7 @@ type H = Html.H<typeof FixtureMessage.Type>
 // triggers in React: the popover's part goes on last, so its attributes win.
 function popoverWithTooltip(
   h: H,
+  key: string,
   options: Options,
   trigger: View.Input<typeof FixtureMessage.Type, any>,
   tip: string,
@@ -37,6 +38,7 @@ function popoverWithTooltip(
   sideOffset?: number
 ) {
   return Popover(h, {
+    key,
     props: { container: options.container },
     view: (popover) =>
       contents(h).children(
@@ -151,6 +153,7 @@ function fixture() {
           ),
         popoverWithTooltip(
           h,
+          "profile",
           options,
           profile.trigger,
           profile.content,
@@ -196,6 +199,7 @@ function fixture() {
         parts.iconPopover
           ? popoverWithTooltip(
               h,
+              "icon",
               options,
               h.span.attr("aria-hidden", "true").children(iconPopover.icon),
               iconPopover.content,
@@ -204,6 +208,7 @@ function fixture() {
           : null,
         parts.iconPopover
           ? Popover(h, {
+              key: "unnamed",
               props: { container: options.container },
               view: (popover) =>
                 contents(h).children(
@@ -241,11 +246,9 @@ function fixture() {
                   .trigger(h.button)
                   .children(
                     `${tooltipFixture.shortcut.trigger} `,
-                    remote.instance
-                      ? remote
-                          .shortcut(h.span)
-                          .children(remote.stateOf("shortcut")?.text)
-                      : null
+                    remote
+                      .shortcut(h.span)
+                      .children(remote.stateOf("shortcut")?.text)
                   ),
             })
           : null

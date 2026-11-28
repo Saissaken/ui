@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import {
   createListboxController,
+  formInputs,
   Listbox,
   type ListboxController,
   type ListData,
@@ -195,14 +196,6 @@ function variantListbox(
             ? VariantMessage.Changed({ value: event.args[0] })
             : undefined,
         view: (listbox) => {
-          // With `multiple`, one hidden input per value beside the one for the field.
-          const serialized = listbox.state.multiple
-            ? (
-                listbox.api as unknown as {
-                  internal: { serialized: () => string[] }
-                }
-              ).internal.serialized()
-            : []
           const root = listbox.root(h.div).class(classes.root)
           return contents(h).children(
             (variant.field
@@ -213,10 +206,7 @@ function variantListbox(
                 ? dataItems(h, listbox, listbox.state.items ?? [])
                 : items(h, listbox, variant))
             ),
-            listbox.formInput(h.textarea),
-            ...serialized.map((key) =>
-              listbox.valueInput(h.input.key(key), { id: key, value: key })
-            )
+            ...formInputs(h, listbox)
           )
         },
       })

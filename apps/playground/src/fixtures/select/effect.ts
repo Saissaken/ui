@@ -6,6 +6,7 @@ import { contents } from "@ui-sdk/effect/primitive"
 import {
   ConnectedSelect,
   createSelectController,
+  formInputs,
   type ListData,
   Select,
 } from "@ui-sdk/effect/select"
@@ -387,12 +388,7 @@ function fixture({ data = false }: { data?: boolean } = {}) {
             content && select.present("viewport")
               ? select.viewport(h.div).key("content").children(content)
               : content?.key("content"),
-            select.formInput(h.textarea),
-            ...(select.state.multiple
-              ? (select.api.internal.serialized() as string[]).map((key) =>
-                  select.valueInput(h.input.key(key), { id: key, value: key })
-                )
-              : [])
+            ...formInputs(h, select)
           )
         },
       })

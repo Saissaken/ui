@@ -65,6 +65,7 @@ const Example = Html.component({
         .attr("data-slot", "label")
         .children(
           Checkbox(h, {
+            key,
             props: { checked },
             onEmit: (event) =>
               event._tag === "CheckedChange"

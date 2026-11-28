@@ -48,12 +48,12 @@ const Example = Html.component({
       h.div.attr("data-slot", "controls").children(
         h.button
           .attr("type", "button")
-          .on("mousedown", () => undefined, { preventDefault: true })
+          .on("mousedown", () => undefined, { preventDefault: "always" })
           .on("click", () => Message.Mentioned())
           .children("Mention"),
         h.button
           .attr("type", "button")
-          .on("mousedown", () => undefined, { preventDefault: true })
+          .on("mousedown", () => undefined, { preventDefault: "always" })
           .on("click", () => {
             mentions.insert(
               new Date().toLocaleDateString("en-US", {

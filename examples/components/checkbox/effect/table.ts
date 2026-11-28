@@ -91,6 +91,7 @@ const Example = Html.component({
                   h.tr.children(
                     h.th.children(
                       Checkbox(h, {
+                        key: "all",
                         props: { parent: true, group: () => group.api },
                         view: (checkbox) =>
                           contents(h).children(
@@ -118,6 +119,7 @@ const Example = Html.component({
                     h.tr.key(person.id).children(
                       h.td.children(
                         Checkbox(h, {
+                          key: person.id,
                           props: { value: person.id, group: () => group.api },
                           view: (checkbox) =>
                             contents(h).children(

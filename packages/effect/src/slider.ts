@@ -7,16 +7,21 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `control`, `track`, `indicator`, `thumb`, `thumbInput`, `value` and `input`.
  * @stable
  */
-const Slider = createParts(slider, {
-  root: "div",
-  control: "div",
-  track: "div",
-  indicator: "div",
-  thumb: "span",
-  "thumb-input": "input",
-  value: "span",
-  input: "input",
-})
+const Slider = createParts(
+  slider,
+  {
+    root: "div",
+    control: "div",
+    track: "div",
+    indicator: "div",
+    thumb: "span",
+    "thumb-input": "input",
+    value: "span",
+    input: "input",
+  },
+  // Each thumb, and its input, is its own part, keyed by its index.
+  { keyBy: { thumb: "index", "thumb-input": "index" } }
+)
 
 export { createSliderController } from "@ui-sdk/core/slider"
 export type {

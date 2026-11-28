@@ -55,6 +55,7 @@ const Example = Html.component({
       ...files.map((name) =>
         h.li.key(name).children(
           Tooltip(h, {
+            key: name,
             props: { type: "label", onOpenChange: onlyWhenTruncated(name) },
             view: (tooltip) =>
               contents(h).children(

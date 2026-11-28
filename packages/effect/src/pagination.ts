@@ -6,17 +6,22 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `list`, `item`, `link`, `previous`, `next`, `first`, `last` and `ellipsis`.
  * @stable
  */
-const Pagination = createParts(pagination, {
-  root: "div",
-  list: "ul",
-  item: "li",
-  link: "a",
-  previous: "button",
-  next: "button",
-  first: "button",
-  last: "button",
-  ellipsis: "span",
-})
+const Pagination = createParts(
+  pagination,
+  {
+    root: "div",
+    list: "ul",
+    item: "li",
+    link: "a",
+    previous: "button",
+    next: "button",
+    first: "button",
+    last: "button",
+    ellipsis: "span",
+  },
+  // Each link is its own part, keyed by its page.
+  { keyBy: { link: "page" } }
+)
 
 export {
   createPaginationController,
