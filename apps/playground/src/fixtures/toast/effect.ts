@@ -1,10 +1,12 @@
 import { Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import { confirm } from "@ui-sdk/effect/alert-dialog"
 import { Dialog } from "@ui-sdk/effect/dialog"
+import { OverlayHost } from "@ui-sdk/effect/overlays"
 import { contents } from "@ui-sdk/effect/primitive"
 import { ToastRegion } from "@ui-sdk/effect/toast"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { toastFixture, toastOptions } from "tests/fixtures/toast.ts"
+import { toastFixture, toastOptions, usesHost } from "tests/fixtures/toast.ts"
 import { mountEffect } from "../../effect/mount"
 import { createFixtureToasts } from "./shared"
 
@@ -32,15 +34,15 @@ const Listen = Mount.makeStream(
     )
 )
 
-// The page's toaster and its region. ?host, which renders toasts and
-// confirm() through an overlay host, has no Effect counterpart yet, so it
-// renders the placed region like the page without it.
+// The page's toaster and its region, or with ?host, the overlay host, which
+// renders the toaster's region and what confirm() asks.
 function fixture() {
   // A toast's action reports to "Last action" from inside the toaster, once
   // the page is mounted.
   let record: (action: string) => void = () => {}
   const toasts = createFixtureToasts<string>((action) => record(action))
   const options = toastOptions()
+  const host = usesHost()
   const listen = (send: (message: FixtureMessage) => void) => {
     record = (action) => send(FixtureMessage.Acted({ action }))
     return () => {
@@ -51,6 +53,11 @@ function fixture() {
     show()
     return undefined
   }
+  const ask = run(async () => {
+    const { title, confirm: confirmLabel, cancel } = toastFixture.confirm
+    const yes = await confirm({ title, confirmLabel, cancelLabel: cancel })
+    record(yes ? "confirmed" : "declined")
+  })
 
   return Html.component({
     name: "Fixture",
@@ -103,64 +110,110 @@ function fixture() {
               )
             },
           }),
+          host
+            ? h.button.on("click", ask).children(toastFixture.confirm.trigger)
+            : null,
           h.button("After"),
           h.output
             .attrs({ role: "status", "aria-label": "Last action" })
             .children(action),
-          ToastRegion(h, {
-            props: { ...options, toaster: toasts.toast },
-            view: (region) =>
-              region
-                .region(h.section)
-                .class("toast-region")
-                .children(
-                  region.list(h.ol).children(
-                    ...region.stateOf("region").toasts.map(({ toast }) => {
-                      const part = { id: toast.id }
-                      const action = {
-                        id: `${toast.id}-action`,
-                        toast: toast.id,
-                      }
-                      const href = toast.action?.href
-                      return region
-                        .root(h.li.key(toast.id), part)
-                        .class("toast")
-                        .children(
-                          toast.title != null
-                            ? region
-                                .title(h.div, part)
-                                .class("toast-title")
-                                .children(String(toast.title))
-                            : null,
-                          toast.description != null
-                            ? region
-                                .description(h.div, part)
-                                .class("toast-description")
-                                .children(String(toast.description))
-                            : null,
-                          toast.action
-                            ? (href
-                                ? region.action(h.a, action).attr("href", href)
-                                : region
-                                    .action(h.button, action)
-                                    .attr("type", "button")
-                              )
-                                .class("toast-action")
-                                .children(String(toast.action.label))
-                            : null,
-                          region
-                            .close(h.button, {
-                              id: `${toast.id}-close`,
-                              toast: toast.id,
-                            })
-                            .attr("type", "button")
-                            .class("toast-close")
-                            .children(toastFixture.dismiss)
-                        )
-                    })
-                  )
-                ),
-          })
+          host
+            ? OverlayHost(h, {
+                props: {
+                  toast: { ...options, class: "toast-region" },
+                  renderToast: (h, region, { toast }) => {
+                    const part = { id: toast.id }
+                    return region
+                      .root(h.li.key(toast.id), part)
+                      .class("toast")
+                      .children(
+                        toast.title != null
+                          ? region.title(h.div, part).children(toast.title)
+                          : null,
+                        toast.description != null
+                          ? region
+                              .description(h.div, part)
+                              .children(toast.description)
+                          : null,
+                        toast.action
+                          ? region
+                              .action(h.button, {
+                                id: `${toast.id}-action`,
+                                toast: toast.id,
+                              })
+                              .attr("type", "button")
+                              .children(toast.action.label)
+                          : null,
+                        toast.cancel
+                          ? region
+                              .close(h.button, {
+                                id: `${toast.id}-close`,
+                                toast: toast.id,
+                                action: toast.cancel.onCancel,
+                              })
+                              .attr("type", "button")
+                              .children(toast.cancel.label)
+                          : null
+                      )
+                  },
+                },
+              })
+            : ToastRegion(h, {
+                props: { ...options, toaster: toasts.toast },
+                view: (region) =>
+                  region
+                    .region(h.section)
+                    .class("toast-region")
+                    .children(
+                      region.list(h.ol).children(
+                        ...region.stateOf("region").toasts.map(({ toast }) => {
+                          const part = { id: toast.id }
+                          const action = {
+                            id: `${toast.id}-action`,
+                            toast: toast.id,
+                          }
+                          const href = toast.action?.href
+                          return region
+                            .root(h.li.key(toast.id), part)
+                            .class("toast")
+                            .children(
+                              toast.title != null
+                                ? region
+                                    .title(h.div, part)
+                                    .class("toast-title")
+                                    .children(String(toast.title))
+                                : null,
+                              toast.description != null
+                                ? region
+                                    .description(h.div, part)
+                                    .class("toast-description")
+                                    .children(String(toast.description))
+                                : null,
+                              toast.action
+                                ? (href
+                                    ? region
+                                        .action(h.a, action)
+                                        .attr("href", href)
+                                    : region
+                                        .action(h.button, action)
+                                        .attr("type", "button")
+                                  )
+                                    .class("toast-action")
+                                    .children(String(toast.action.label))
+                                : null,
+                              region
+                                .close(h.button, {
+                                  id: `${toast.id}-close`,
+                                  toast: toast.id,
+                                })
+                                .attr("type", "button")
+                                .class("toast-close")
+                                .children(toastFixture.dismiss)
+                            )
+                        })
+                      )
+                    ),
+              })
         ),
   })
 }

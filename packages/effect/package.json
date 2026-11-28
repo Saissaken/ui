@@ -68,6 +68,7 @@
     "./number-input": "./src/number-input.ts",
     "./observe": "./src/observe.ts",
     "./otp-input": "./src/otp-input.ts",
+    "./overlays": "./src/overlays.ts",
     "./pagination": "./src/pagination.ts",
     "./password-input": "./src/password-input.ts",
     "./popover": "./src/popover.ts",
@@ -261,6 +262,10 @@
       "./otp-input": {
         "types": "./dist/otp-input.d.ts",
         "default": "./dist/otp-input.js"
+      },
+      "./overlays": {
+        "types": "./dist/overlays.d.ts",
+        "default": "./dist/overlays.js"
       },
       "./pagination": {
         "types": "./dist/pagination.d.ts",
