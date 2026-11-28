@@ -6,13 +6,24 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `label`, `description`, `error` and `control`.
  * @stable
  */
-const Field = createParts(field, {
-  root: "div",
-  label: "label",
-  description: "p",
-  error: "div",
-  control: "input",
-})
+const Field = createParts(
+  field,
+  {
+    root: "div",
+    label: "label",
+    description: "p",
+    error: "div",
+    control: "input",
+  },
+  // A control submits under the field's name unless it has its own.
+  {
+    native: {
+      control: (_props, options) => ({
+        name: options.name as string | undefined,
+      }),
+    },
+  }
+)
 
 /**
  * Lays fields out. It has no role: a FieldSet is what names and disables a group.
@@ -40,7 +51,15 @@ const FieldSet = createParts(
     legend: "legend",
     description: "p",
   },
-  { name: "FieldSet" }
+  {
+    name: "FieldSet",
+    // On a <fieldset>, which disables every control inside it.
+    native: {
+      set: (_props, options) => ({
+        disabled: options.disabled ? "" : undefined,
+      }),
+    },
+  }
 )
 
 export type {

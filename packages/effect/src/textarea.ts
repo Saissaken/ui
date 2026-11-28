@@ -1,5 +1,5 @@
 import { textarea } from "@ui-sdk/core/input"
-import { createParts } from "./create-parts"
+import { controlAttrs, createParts } from "./create-parts"
 
 /**
  * A multiline text input that can grow with its text.
@@ -12,7 +12,7 @@ const Textarea = createParts(
     root: "textarea",
   },
   // Enter submits only when the consumer handles it.
-  { given: ["onSubmit"] }
+  { given: ["onSubmit"], native: { root: controlAttrs } }
 )
 
 export { createInputController } from "@ui-sdk/core/input"

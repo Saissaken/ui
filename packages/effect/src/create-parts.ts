@@ -280,6 +280,32 @@ function mergeAttrs(author: Readonly<Record<string, string>>, attrs: Attrs) {
   return result
 }
 
+/**
+ * A text control's native `disabled`, `readonly` and `required`, from the
+ * slot props of the same names.
+ * @internal
+ */
+const controlAttrs = (props: Record<string, unknown>) => ({
+  disabled: props.disabled ? "" : undefined,
+  readonly: props.readOnly ? "" : undefined,
+  required: props.required ? "" : undefined,
+})
+
+// A slot's native attributes the author didn't set, without the absent ones.
+function nativeAttrs(
+  author: Readonly<Record<string, string>>,
+  attrs: Record<string, string | undefined>
+) {
+  const result: Record<string, string> = {}
+  for (const name in attrs) {
+    const value = attrs[name]
+    if (value !== undefined && author[name] == null) {
+      result[name] = value
+    }
+  }
+  return result
+}
+
 // The callbacks among a schema's props, as `on<Name>` keys. An action, like a
 // menu's `onAction`, is one too.
 const callbacksOf = (schema: Record<string, PropSpec>) =>
@@ -409,6 +435,17 @@ type PartsOptions = {
    * without which its shortcut submits the form.
    */
   readonly given?: ReadonlyArray<string>
+  /**
+   * Native attributes a slot's element takes from its props or the
+   * component's, like a field control's `name`, which the other adapters
+   * put on the element themselves. The author's own attributes win.
+   */
+  readonly native?: {
+    readonly [slot: string]: (
+      props: Record<string, unknown>,
+      options: Record<string, unknown>
+    ) => Record<string, string | undefined>
+  }
 }
 
 /**
@@ -708,11 +745,15 @@ function createParts<
             // Elements that share a part, like a rating's stars, each keep
             // the props they rendered with.
             const own = part.props
+            const native = options.native?.[slot]
             return builder
               .forward((node) => {
                 const author = node.elementAttrs
                 takeOwnId(part, author.id)
-                return node.attrs(mergeAttrs(author, partAttrs(part, own)))
+                return node.attrs({
+                  ...(native && nativeAttrs(author, native(own, p.props))),
+                  ...mergeAttrs(author, partAttrs(part, own)),
+                })
               })
               .onMount(BindPart({ part }))
           }
@@ -983,6 +1024,7 @@ export {
   type ConnectedComponent,
   type ConnectedParts,
   contents,
+  controlAttrs,
   createConnected,
   createParts,
   type Parts,

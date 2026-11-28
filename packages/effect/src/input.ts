@@ -1,14 +1,18 @@
 import { input, inputGroup } from "@ui-sdk/core/input"
-import { createParts } from "./create-parts"
+import { controlAttrs, createParts } from "./create-parts"
 
 /**
  * A text input.
  * Its `view` gets the parts: `root`.
  * @stable
  */
-const Input = createParts(input, {
-  root: "input",
-})
+const Input = createParts(
+  input,
+  {
+    root: "input",
+  },
+  { native: { root: controlAttrs } }
+)
 
 /**
  * Holds an Input or Textarea with icons, text and buttons around it. Presses
