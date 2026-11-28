@@ -43,6 +43,12 @@ class Core {
   emit: ((message: CoreMessage) => void) | undefined = undefined
   // A callback per `on<Name>` option, the same for the instance's life.
   callbacks: Record<string, (...args: unknown[]) => unknown> = {}
+  // A part's callback per slot prop and the function it wraps, the same while
+  // the consumer passes the same function, so the part's props hold still.
+  slotCallbacks = new Map<
+    string,
+    WeakMap<object, (...args: unknown[]) => unknown>
+  >()
 }
 
 // Instances driven by a controller, so parts outside the component, like a
@@ -254,8 +260,18 @@ const callbacksOf = (schema: Record<string, PropSpec>) =>
     ["callback", "action"].includes(kindOf(schema[key]))
   )
 
-// The event an `on<Name>` option emits: `<Name>`, with the callback's arguments.
-const eventOf = (key: string) => key.slice(2)
+// The event an `on<Name>` option emits: `<Name>`, with the callback's
+// arguments. An action not named `on<Name>`, like a button's `action`, emits
+// its name in Pascal case.
+const eventOf = (key: string) =>
+  /^on[A-Z]/.test(key) ? key.slice(2) : pascal(key)
+
+// A callback, whose presence changes nothing, against an action, whose
+// return value matters and which runs only when the consumer passes one.
+const isAction = (spec: PropSpec) => kindOf(spec) === "action"
+
+// What stands in for a callback the consumer didn't pass.
+const none = {}
 
 // "tab-icon" is `TabIcon`.
 type Pascal<Name extends string> = Name extends `${infer Head}-${infer Tail}`
@@ -289,6 +305,19 @@ type PartsEvents<Options> = {
       }
     : never
 }[CallbackKeys<Options>]
+
+/**
+ * A part's events: `<Slot><Name>` for each `on<Name>` prop of a slot, like
+ * `ItemOpenChangeComplete` for an accordion item's, sent the same way.
+ * @stable
+ */
+type SlotEvents<P extends Primitive> = {
+  [S in SlotName<P>]: PartsEvents<PropsOf<P, S>> extends infer Event
+    ? Event extends { readonly _tag: infer Name extends string }
+      ? Omit<Event, "_tag"> & { readonly _tag: `${Pascal<S & string>}${Name}` }
+      : never
+    : never
+}[SlotName<P>]
 
 // Every slot's props may be left out when none of them is required.
 type PartArgs<Props> = {} extends Props ? [props?: Props] : [props: Props]
@@ -325,7 +354,7 @@ type Parts<
 
 /**
  * The headless component `createParts` makes: its props are the primitive's
- * options, and its events are their callbacks.
+ * options, and its events are their callbacks and its parts'.
  * @stable
  */
 type PartsComponent<
@@ -333,7 +362,7 @@ type PartsComponent<
   Tags extends { [S in SlotName<P>]?: string },
 > = Component.Headless<
   OptionsOf<P>,
-  PartsEvents<OptionsOf<P>>,
+  PartsEvents<OptionsOf<P>> | SlotEvents<P>,
   Parts<P, Tags>,
   never,
   never,
@@ -350,6 +379,12 @@ type PartsOptions = {
   readonly name?: string
   /** Features that add slots, each used the first time one of its parts renders. */
   readonly features?: ReadonlyArray<Feature>
+  /**
+   * Callback options the instance gets only when the consumer passes them,
+   * since having one changes what it does, like a textarea's `onSubmit`,
+   * without which its shortcut submits the form.
+   */
+  readonly given?: ReadonlyArray<string>
 }
 
 /**
@@ -399,6 +434,22 @@ function createParts<
     )
   )
   const callbacks = callbacksOf(schema.options)
+  const onlyGiven = new Set(options.given ?? [])
+  // Each slot's callback props, which emit `<Slot><Name>` after they run.
+  const slotCallbacks = Object.fromEntries(
+    Object.entries(schema.slots).map(([slot, props]) => [
+      slot,
+      callbacksOf(props),
+    ])
+  )
+  const slotEventOf = (slot: string, key: string) =>
+    `${pascal(slot)}${eventOf(key)}`
+  const eventNames = [
+    ...callbacks.map(eventOf),
+    ...Object.entries(slotCallbacks).flatMap(([slot, keys]) =>
+      keys.map((key) => slotEventOf(slot, key))
+    ),
+  ]
   const keyed = new Set(
     Object.entries(schema.slots).flatMap(([slot, props]) =>
       Object.values(props).some((spec) => kindOf(spec) === "key") ? [slot] : []
@@ -414,12 +465,12 @@ function createParts<
 
   // Typed by `PartsEvents`, so the Schema only checks the tags.
   const Events: Schema.Codec<any, any> =
-    callbacks.length === 0
+    eventNames.length === 0
       ? Schema.Never
       : UiSchema.TaggedEnum(
           Object.fromEntries(
-            callbacks.map((key) => [
-              eventOf(key),
+            eventNames.map((event) => [
+              event,
               { args: Schema.Array(Schema.Unknown) },
             ])
           )
@@ -430,6 +481,13 @@ function createParts<
   function optionsOf(core: Core) {
     const options: Record<string, unknown> = { ...core.props, id: core.id }
     for (const key of callbacks) {
+      if (
+        (onlyGiven.has(key) || isAction(schema.options[key]!)) &&
+        typeof core.props?.[key] !== "function"
+      ) {
+        delete options[key]
+        continue
+      }
       options[key] = core.callbacks[key] ??= (...args: unknown[]) => {
         const result = (core.props?.[key] as Function | undefined)?.(...args)
         if (!(args[1] as { canceled?: boolean } | undefined)?.canceled) {
@@ -468,9 +526,41 @@ function createParts<
     slot: string,
     given: Record<string, unknown> | undefined,
     unique: (prop: string, key: string | undefined) => string,
+    core: Core,
     nth?: string
   ) {
     const props: Record<string, unknown> = { ...given }
+    // A part's callbacks emit their event after they run, and its actions do
+    // when the consumer passes one, as the component's own callbacks do.
+    for (const prop of slotCallbacks[slot] ?? []) {
+      const own = props[prop]
+      const spec = schema.slots[slot]![prop]!
+      if (typeof own !== "function" && (isAction(spec) || own != null)) {
+        continue
+      }
+      const name = `${slot}\u0000${prop}`
+      let wrapped = core.slotCallbacks.get(name)
+      if (!wrapped) {
+        core.slotCallbacks.set(name, (wrapped = new WeakMap()))
+      }
+      const fn = (own as ((...args: unknown[]) => unknown) | undefined) ?? none
+      let callback = wrapped.get(fn)
+      if (!callback) {
+        const event = slotEventOf(slot, prop)
+        callback = (...args: unknown[]) => {
+          const result =
+            fn === none
+              ? undefined
+              : (fn as (...a: unknown[]) => unknown)(...args)
+          if (!(args[1] as { canceled?: boolean } | undefined)?.canceled) {
+            core.emit?.(CoreMessage.Called({ name: event, args }))
+          }
+          return result
+        }
+        wrapped.set(fn, callback)
+      }
+      props[prop] = callback
+    }
     if (keyed.has(slot) && "value" in props) {
       props.id = (instance.api as ListApi).internal.keyOf(props.value)
     }
@@ -551,7 +641,7 @@ function createParts<
         }
         return instance.part(
           slot,
-          slotProps(instance, slot, props, unique, nth) as never
+          slotProps(instance, slot, props, unique, model.core, nth) as never
         )
       }
       // How many elements in this render took a slot that makes its own ids

@@ -6,9 +6,14 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`.
  * @stable
  */
-const Textarea = createParts(textarea, {
-  root: "textarea",
-})
+const Textarea = createParts(
+  textarea,
+  {
+    root: "textarea",
+  },
+  // Enter submits only when the consumer handles it.
+  { given: ["onSubmit"] }
+)
 
 export { createInputController } from "@ui-sdk/core/input"
 export type {

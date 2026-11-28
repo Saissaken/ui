@@ -6,13 +6,18 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `editor`, `token`, `tokenRemove` and `formInput`.
  * @stable
  */
-const TokenInput = createParts(tokenInput, {
-  root: "div",
-  editor: "div",
-  token: "span",
-  "token-remove": "button",
-  "form-input": "input",
-})
+const TokenInput = createParts(
+  tokenInput,
+  {
+    root: "div",
+    editor: "div",
+    token: "span",
+    "token-remove": "button",
+    "form-input": "input",
+  },
+  // Enter submits only when the consumer handles it.
+  { given: ["onSubmit"] }
+)
 
 export {
   createTokenInputController,

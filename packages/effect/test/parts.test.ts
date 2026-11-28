@@ -2,6 +2,7 @@
 import { BrowserHost, Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { expect, it } from "vitest"
+import { Accordion } from "../src/accordion"
 import { Dialog } from "../src/dialog"
 import { Popover } from "../src/popover"
 import { Toolbar } from "../src/toolbar"
@@ -183,5 +184,53 @@ it("makes a part of each element of a slot that has no id or value", () =>
       )
       yield* tick
       expect(document.activeElement).toBe(buttons[1])
+    })
+  ))
+
+// An item's `onOpenChangeComplete` is a part's callback, so it's an event.
+const Completes = Html.component({
+  name: "Completes",
+  model: Schema.Array(Schema.Boolean),
+  message: Schema.TaggedUnion({ Completed: { open: Schema.Boolean } }),
+}).make({
+  init: () => [],
+  update: ($, message) => [...$.model, message.open],
+  view: (h, model) =>
+    h.div.children(
+      h.output.class("log").children(model.join(",")),
+      Accordion(h, {
+        onEmit: (event) =>
+          event._tag === "ItemOpenChangeComplete"
+            ? { _tag: "Completed" as const, open: event.args[0] }
+            : undefined,
+        view: (accordion) =>
+          accordion
+            .root(h.div)
+            .children(
+              accordion
+                .item(h.div, { value: "one" })
+                .children(
+                  accordion
+                    .header(h.h3, { value: "one" })
+                    .children(
+                      accordion
+                        .trigger(h.button, { value: "one" })
+                        .class("trigger")
+                        .children("One")
+                    ),
+                  accordion.panel(h.div, { value: "one" }).children("Body")
+                )
+            ),
+      })
+    ),
+})
+
+it("sends a part's callbacks as its events", () =>
+  mounted(Completes, (app) =>
+    Effect.gen(function* () {
+      app.querySelector<HTMLElement>(".trigger")!.click()
+      yield* tick
+      yield* tick
+      expect(app.querySelector(".log")!.textContent).toBe("true")
     })
   ))
