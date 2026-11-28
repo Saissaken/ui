@@ -1,21 +1,13 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { numberInput } from "@ui-sdk/core/number-input"
 import {
+  ConnectedNumberInput,
   createNumberInputController,
   NumberInput,
 } from "@ui-sdk/effect/number-input"
-import { createConnected } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { numberInputScrubFixture as f } from "tests/fixtures/number-input-scrub.ts"
 import { mountEffect } from "../../effect/mount"
-
-// Scrub areas outside the number input, which find it through its controller.
-// Each scrub area takes an id of its own, since parts with none share one
-// part, which binds only the element that rendered it last.
-const ConnectedNumberInput = createConnected(numberInput, {
-  "scrub-area": {},
-})
 
 const FixtureModel = Schema.Struct({
   action: Schema.String,

@@ -1,23 +1,17 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { numberInput } from "@ui-sdk/core/number-input"
 import { Field } from "@ui-sdk/effect/field"
 import {
+  ConnectedNumberInput,
   createNumberInputController,
   NumberInput,
 } from "@ui-sdk/effect/number-input"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 import { classes as c } from "./classes"
 import { renderShell, type Log } from "./shell"
 import { describe, formats, type Variant } from "./variants"
-
-// A scrub area before the number input, which finds it through its controller.
-const ConnectedNumberInput = createConnected(numberInput, {
-  "scrub-area": {},
-  "scrub-area-cursor": {},
-})
 
 const FixtureMessage = UiSchema.TaggedEnum({
   Set: { value: Schema.NullOr(Schema.Number) },

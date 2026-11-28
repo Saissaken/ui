@@ -1,8 +1,7 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { drawer as drawerPrimitive } from "@ui-sdk/core/drawer"
-import { Drawer, type SnapPoint } from "@ui-sdk/effect/drawer"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
+import { ConnectedDrawer, Drawer, type SnapPoint } from "@ui-sdk/effect/drawer"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 import * as classes from "./classes"
@@ -15,10 +14,6 @@ import {
   type Env,
 } from "./shell"
 import { flakyAction, type Variant } from "./variants"
-
-// The adapter has no connected drawer yet, so an outlet outside the drawer
-// is made here from the helper `ConnectedPopover` is.
-const ConnectedDrawer = createConnected(drawerPrimitive, { outlet: {} })
 
 type DrawerParts = Parameters<
   NonNullable<Parameters<typeof Drawer>[1]["view"]>

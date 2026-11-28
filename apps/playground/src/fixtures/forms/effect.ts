@@ -287,20 +287,16 @@ function fixture() {
             Field(h, {
               props: { invalid: options.invalid },
               view: (field) =>
-                field
-                  .root(h.div)
-                  .children(
-                    field.label(h.label).children(f.email.label),
-                    field
-                      .control(h.input)
-                      .attrs({
-                        type: "email",
-                        name: f.email.name,
-                        required: "",
-                      }),
-                    field.description(h.p).children(f.email.description),
-                    error(h, field, "email-error")
-                  ),
+                field.root(h.div).children(
+                  field.label(h.label).children(f.email.label),
+                  field.control(h.input).attrs({
+                    type: "email",
+                    name: f.email.name,
+                    required: "",
+                  }),
+                  field.description(h.p).children(f.email.description),
+                  error(h, field, "email-error")
+                ),
             }),
 
             options.nickname

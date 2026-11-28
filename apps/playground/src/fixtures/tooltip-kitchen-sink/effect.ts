@@ -1,21 +1,13 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { tooltip } from "@ui-sdk/core/tooltip"
 import { Popover } from "@ui-sdk/effect/popover"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
-import { Tooltip } from "@ui-sdk/effect/tooltip"
+import { contents } from "@ui-sdk/effect/primitive"
+import { ConnectedTooltip, Tooltip } from "@ui-sdk/effect/tooltip"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 import * as classes from "./classes"
 import { kitchenSink, type Env } from "./shell"
 import { rows, toolbar, type Variant } from "./variants"
-
-// The adapter has no connected tooltip yet, so the triggers that share one
-// tooltip through its controller are made here from the same helper
-// `ConnectedPopover` is.
-const ConnectedTooltip = createConnected(tooltip, {
-  trigger: { type: "button" },
-})
 
 const VariantModel = Schema.Struct({
   open: Schema.Boolean,

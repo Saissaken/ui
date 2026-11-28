@@ -1,17 +1,13 @@
 import { Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { carousel as carouselPrimitive } from "@ui-sdk/core/carousel"
-import { Carousel, createCarouselController } from "@ui-sdk/effect/carousel"
-import { createConnected } from "@ui-sdk/effect/primitive"
+import {
+  Carousel,
+  ConnectedCarousel,
+  createCarouselController,
+} from "@ui-sdk/effect/carousel"
 import { Schema } from "effect"
 import { carouselFixture, carouselOptions } from "tests/fixtures/carousel.ts"
 import { mountEffect } from "../../effect/mount"
-
-// The adapter has no connected carousel yet, so the Next part outside the
-// carousel is made here from the helper `ConnectedPopover` is.
-const ConnectedCarousel = createConnected(carouselPrimitive, {
-  next: { type: "button" },
-})
 
 const FixtureModel = Schema.Struct({
   action: Schema.String,

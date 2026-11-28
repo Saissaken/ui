@@ -1,9 +1,12 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { tooltip } from "@ui-sdk/core/tooltip"
 import { Popover } from "@ui-sdk/effect/popover"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
-import { createTooltipController, Tooltip } from "@ui-sdk/effect/tooltip"
+import { contents } from "@ui-sdk/effect/primitive"
+import {
+  ConnectedTooltip,
+  createTooltipController,
+  Tooltip,
+} from "@ui-sdk/effect/tooltip"
 import { Schema } from "effect"
 import {
   tooltipContentOptions,
@@ -12,13 +15,6 @@ import {
   tooltipParts,
 } from "tests/fixtures/tooltip.ts"
 import { mountEffect } from "../../effect/mount"
-
-// The adapter has no connected tooltip yet, so the trigger outside the Save
-// tooltip is made here from the same helper `ConnectedPopover` is.
-const ConnectedTooltip = createConnected(tooltip, {
-  trigger: { type: "button" },
-  shortcut: {},
-})
 
 const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
 

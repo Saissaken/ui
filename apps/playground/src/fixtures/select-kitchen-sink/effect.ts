@@ -210,13 +210,10 @@ function variantSelect(variant: Variant, env: Env) {
                     .content(h.div, contentProps)
                     .class(classes.content(variant.animation))
                     .children(
-                      select
-                        .input(h.input)
-                        .class(classes.search)
-                        .attrs({
-                          "aria-label": "Search",
-                          placeholder: "Search…",
-                        }),
+                      select.input(h.input).class(classes.search).attrs({
+                        "aria-label": "Search",
+                        placeholder: "Search…",
+                      }),
                       select.present("empty")
                         ? select
                             .empty(h.div)

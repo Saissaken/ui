@@ -1,27 +1,17 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { carousel as carouselPrimitive } from "@ui-sdk/core/carousel"
 import {
   Carousel,
   type CarouselController,
+  ConnectedCarousel,
   createCarouselController,
 } from "@ui-sdk/effect/carousel"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 import * as classes from "./classes"
 import { kitchenSink, type Env } from "./shell"
 import { slideBasis, slideCount, type Variant } from "./variants"
-
-// The adapter has no connected carousel yet, so the parts outside the
-// carousel are made here from the helper `ConnectedPopover` is.
-const ConnectedCarousel = createConnected(carouselPrimitive, {
-  previous: { type: "button" },
-  next: { type: "button" },
-  "play-toggle": { type: "button" },
-  "indicator-group": {},
-  indicator: { type: "button" },
-})
 
 const slides = Array.from({ length: slideCount }, (_, index) => index + 1)
 

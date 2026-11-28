@@ -20,13 +20,15 @@ const Drawer = createParts(drawer, {
 })
 
 /**
- * A trigger outside the drawer, and the shortcut inside it, connected
- * through the drawer's `controller`. Until the drawer mounts, the trigger is a plain button.
+ * A trigger and an outlet outside the drawer, and the shortcut inside it,
+ * connected through the drawer's `controller`. Until the drawer mounts, the
+ * trigger is a plain button.
  * @stable
  */
 const ConnectedDrawer = createConnected(drawer, {
   trigger: { type: "button" },
   shortcut: {},
+  outlet: {},
 })
 
 export { createDrawerController, sheetPhysics } from "@ui-sdk/core/drawer"

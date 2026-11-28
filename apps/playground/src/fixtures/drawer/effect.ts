@@ -1,8 +1,11 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { drawer as drawerPrimitive } from "@ui-sdk/core/drawer"
-import { createDrawerController, Drawer } from "@ui-sdk/effect/drawer"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
+import {
+  ConnectedDrawer,
+  createDrawerController,
+  Drawer,
+} from "@ui-sdk/effect/drawer"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import {
   drawerFixture,
@@ -12,14 +15,6 @@ import {
   recordDrawer,
 } from "tests/fixtures/drawer.ts"
 import { mountEffect } from "../../effect/mount"
-
-// The adapter has no connected drawer yet, so the trigger and the outlet
-// outside the drawer are made here from the helper `ConnectedPopover` is.
-const ConnectedDrawer = createConnected(drawerPrimitive, {
-  trigger: { type: "button" },
-  shortcut: {},
-  outlet: {},
-})
 
 const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },

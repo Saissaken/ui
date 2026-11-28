@@ -306,11 +306,8 @@ type PartsEvents<Options> = {
     : never
 }[CallbackKeys<Options>]
 
-/**
- * A part's events: `<Slot><Name>` for each `on<Name>` prop of a slot, like
- * `ItemOpenChangeComplete` for an accordion item's, sent the same way.
- * @stable
- */
+// A part's events: `<Slot><Name>` for each `on<Name>` prop of a slot, like
+// `ItemOpenChangeComplete` for an accordion item's, sent the same way.
 type SlotEvents<P extends Primitive> = {
   [S in SlotName<P>]: PartsEvents<PropsOf<P, S>> extends infer Event
     ? Event extends { readonly _tag: infer Name extends string }

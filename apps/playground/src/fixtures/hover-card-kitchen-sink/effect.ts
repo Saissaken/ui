@@ -1,8 +1,7 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { hoverCard } from "@ui-sdk/core/hover-card"
-import { HoverCard } from "@ui-sdk/effect/hover-card"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
+import { ConnectedHoverCard, HoverCard } from "@ui-sdk/effect/hover-card"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Tooltip } from "@ui-sdk/effect/tooltip"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
@@ -16,10 +15,6 @@ type H = Html.H<Message>
 const FixtureMessage = UiSchema.TaggedEnum({
   ChangedOpen: { open: Schema.Boolean },
 })
-
-// A trigger outside the card, which finds it through its controller. The
-// adapter has none for hover cards, so it's made here as the popover's is.
-const ConnectedHoverCard = createConnected(hoverCard, { trigger: {} })
 
 // What the card holds.
 function body(h: H, variant: Variant, name: string): View.Children<Message> {

@@ -1,5 +1,5 @@
 import { numberInput } from "@ui-sdk/core/number-input"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * A number typed or stepped with buttons, keys, wheel or scrub. Its
@@ -18,6 +18,17 @@ const NumberInput = createParts(numberInput, {
   "hidden-input": "input",
 })
 
+/**
+ * A scrub area outside the number input, like an icon in a toolbar, and the
+ * cursor inside it, connected through its `controller`. Until the number input mounts, it's a
+ * plain element.
+ * @stable
+ */
+const ConnectedNumberInput = createConnected(numberInput, {
+  "scrub-area": {},
+  "scrub-area-cursor": {},
+})
+
 export { createNumberInputController } from "@ui-sdk/core/number-input"
 export type {
   NumberInputApi,
@@ -32,4 +43,4 @@ export type {
   NumberInputValueChangeReason,
 } from "@ui-sdk/core/number-input"
 
-export { NumberInput }
+export { ConnectedNumberInput, NumberInput }

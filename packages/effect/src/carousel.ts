@@ -1,5 +1,5 @@
 import { carousel } from "@ui-sdk/core/carousel"
-import { createParts } from "./create-parts"
+import { createConnected, createParts } from "./create-parts"
 
 /**
  * A region of slides that scroll a page at a time. Name it with `aria-label`.
@@ -16,6 +16,20 @@ const Carousel = createParts(carousel, {
   "indicator-group": "div",
   indicator: "div",
   "play-toggle": "button",
+})
+
+/**
+ * Controls outside the carousel, connected through its `controller`: the
+ * `previous` and `next` buttons, the indicators and the play toggle. Until
+ * the carousel mounts, they're plain elements.
+ * @stable
+ */
+const ConnectedCarousel = createConnected(carousel, {
+  previous: { type: "button" },
+  next: { type: "button" },
+  "indicator-group": {},
+  indicator: { type: "button" },
+  "play-toggle": { type: "button" },
 })
 
 export { createCarouselController } from "@ui-sdk/core/carousel"
@@ -45,4 +59,4 @@ export type {
   CarouselViewportState,
 } from "@ui-sdk/core/carousel"
 
-export { Carousel }
+export { Carousel, ConnectedCarousel }

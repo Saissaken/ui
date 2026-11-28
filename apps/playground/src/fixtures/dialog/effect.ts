@@ -1,9 +1,12 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { dialog } from "@ui-sdk/core/dialog"
 import { AlertDialog, createConfirm } from "@ui-sdk/effect/alert-dialog"
-import { createDialogController, Dialog } from "@ui-sdk/effect/dialog"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
+import {
+  ConnectedDialog,
+  createDialogController,
+  Dialog,
+} from "@ui-sdk/effect/dialog"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import {
   alertDialogFixture,
@@ -15,13 +18,6 @@ import {
 } from "tests/fixtures/dialog.ts"
 import { mountEffect } from "../../effect/mount"
 import { exposeDialogFixture, recordOpenChange } from "./shared"
-
-// The adapter has no connected dialog yet, so the trigger outside the dialog
-// is made here from the same helper `ConnectedPopover` is.
-const ConnectedDialog = createConnected(dialog, {
-  trigger: { type: "button" },
-  shortcut: {},
-})
 
 const FixtureModel = Schema.Struct({
   action: Schema.String,

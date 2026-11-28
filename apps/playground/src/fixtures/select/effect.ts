@@ -1,10 +1,10 @@
 import { Subscription, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
-import { select as selectPrimitive } from "@ui-sdk/core/select"
 import { Field } from "@ui-sdk/effect/field"
-import { contents, createConnected } from "@ui-sdk/effect/primitive"
+import { contents } from "@ui-sdk/effect/primitive"
 import {
+  ConnectedSelect,
   createSelectController,
   type ListData,
   Select,
@@ -18,13 +18,6 @@ import {
   selectOptions,
 } from "tests/fixtures/select.ts"
 import { mountEffect } from "../../effect/mount"
-
-// The adapter has no connected select yet, so the trigger outside the
-// select, with ?field, is made here from the helper `ConnectedPopover` is.
-const ConnectedSelect = createConnected(selectPrimitive, {
-  trigger: { type: "button" },
-  value: {},
-})
 
 const Item = Schema.Struct({
   value: Schema.String,
