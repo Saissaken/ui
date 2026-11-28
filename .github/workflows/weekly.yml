@@ -1,10 +1,7 @@
 name: Weekly
 
 on:
-  schedule:
-    # Sundays at 03:00 UTC, on the default branch. Pushes to main run Chromium
-    # and the nightly run WebKit and Firefox, so the full suite runs weekly.
-    - cron: "0 3 * * 0"
+  # Automatic triggers are off in this fork; runs start only by hand.
   workflow_dispatch:
 
 # A manual run replaces one in progress. The CI workflow it calls has its own group.
