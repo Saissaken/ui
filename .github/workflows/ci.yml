@@ -286,6 +286,11 @@ jobs:
           fi
           npx playwright test "${projects[@]}" --shard=${{ matrix.shard }}/${{ matrix.shards }}
 
+      - name: Print error contexts
+        if: failure()
+        working-directory: tests
+        run: find test-results -name error-context.md | head -80 | while read -r f; do echo "=== $f"; head -c 3000 "$f"; echo; done
+
       - name: Upload blob report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -335,7 +340,7 @@ jobs:
   docs:
     name: Docs tests
     needs: plan
-    if: contains(fromJSON('["full", "nightly"]'), needs.plan.outputs.suite)
+    if: contains(fromJSON('["full", "nightly", "effect"]'), needs.plan.outputs.suite)
     runs-on: ubuntu-24.04
     # Every framework, about 950 tests: about half an hour on two workers, after
     # the build.
@@ -351,7 +356,17 @@ jobs:
       # The config's web server builds the examples and the docs, then serves the
       # production build.
       - name: Run docs tests
-        run: pnpm test:docs
+        run: |
+          if [ "${{ needs.plan.outputs.suite }}" = effect ]; then
+            pnpm test:docs --grep effect --retries=0
+          else
+            pnpm test:docs
+          fi
+
+      - name: Print error contexts
+        if: failure()
+        working-directory: tests
+        run: find test-results -name error-context.md | head -80 | while read -r f; do echo "=== $f"; head -c 3000 "$f"; echo; done
 
       - name: Upload HTML report
         if: ${{ !cancelled() }}
