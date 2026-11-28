@@ -133,9 +133,7 @@ function fixture() {
                   view: (menu) =>
                     contents(h).children(
                       menu
-                        .trigger(
-                          toolbar.button(h.button, { id: id("font") })
-                        )
+                        .trigger(toolbar.button(h.button, { id: id("font") }))
                         .children(f.font.trigger),
                       menu.present("content")
                         ? menu

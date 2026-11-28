@@ -506,10 +506,7 @@ function createParts<
   function optionsOf(core: Core) {
     const options: Record<string, unknown> = { ...core.props, id: core.id }
     for (const key of callbacks) {
-      if (
-        onlyGiven.has(key) &&
-        typeof core.props?.[key] !== "function"
-      ) {
+      if (onlyGiven.has(key) && typeof core.props?.[key] !== "function") {
         delete options[key]
         continue
       }
@@ -980,7 +977,7 @@ function contents<
   readonly div: {
     attrs(attributes: Readonly<Record<string, string | undefined>>): Div
   }
-}): Div {
+}) {
   return h.div.attrs({ role: "none" }).style({ display: "contents" })
 }
 

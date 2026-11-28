@@ -2,7 +2,11 @@ import { Mount, type View } from "@effect/ui"
 import { BrowserHost, Html } from "@effect/ui/html"
 import { type Token, tokenInput } from "@ui-sdk/core/token-input"
 import { Effect, Exit, Schema, Scope, Stream } from "effect"
-import { type ConnectedParts, createConnected, createParts } from "./create-parts"
+import {
+  type ConnectedParts,
+  createConnected,
+  createParts,
+} from "./create-parts"
 
 /**
  * A text field with atomic tokens. A TriggerMenu inside it suggests into it.
@@ -52,8 +56,13 @@ const TokenParts = createConnected(tokenInput, tokenTags)
 type TokenInstance = Connected["instance"] & object
 
 const Opaque = Schema.declare(
-  (value): value is { instance: TokenInstance; id: string; render: TokenInputRenderToken } =>
-    typeof value === "object" && value !== null,
+  (
+    value
+  ): value is {
+    instance: TokenInstance
+    id: string
+    render: TokenInputRenderToken
+  } => typeof value === "object" && value !== null,
   { identifier: "UiSdk.TokenInputTokenProps" }
 )
 

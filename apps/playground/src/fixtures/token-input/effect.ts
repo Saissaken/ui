@@ -100,7 +100,10 @@ function fixture() {
                     .class("editor")
                     .attr("aria-labelledby", "prompt-label")
                     .onMount(
-                      TokenInputTokens({ input: input.instance, render: renderToken })
+                      TokenInputTokens({
+                        input: input.instance,
+                        render: renderToken,
+                      })
                     ),
                   TriggerMenu(h, {
                     props: {
