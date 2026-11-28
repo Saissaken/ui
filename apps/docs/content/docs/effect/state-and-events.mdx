@@ -80,7 +80,7 @@ Other components use `open` and `OpenChange`, or `value` and `ValueChange`.
 
 ## Events
 
-Each `on<Name>` option of a component is an event named `<Name>`, like `PressedChange` for `onPressedChange`. It's emitted after the change happens, with the arguments the callback got in `args`, and never for a change something canceled. A part's callbacks are events too, named for the part: an accordion item's `onOpenChangeComplete` is `ItemOpenChangeComplete`.
+Each `on<Name>` option of a component is an event named `<Name>`, like `PressedChange` for `onPressedChange`. It's emitted after the change happens, with the arguments the callback got in `args`, and never for a change something canceled. A part's callbacks are events too, named for the part: an accordion item's `onOpenChangeComplete` is `ItemOpenChangeComplete`, with the item's `value`.
 
 `onEmit` takes one handler per event, like above, which names every event the component has. For a component with several, pass a function and match the tag:
 

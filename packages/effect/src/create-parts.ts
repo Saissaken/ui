@@ -45,11 +45,12 @@ class Core {
   emit: ((message: CoreMessage) => void) | undefined = undefined
   // A callback per `on<Name>` option, the same for the instance's life.
   callbacks: Record<string, (...args: unknown[]) => unknown> = {}
-  // A part's callback per slot prop and the function it wraps, the same while
-  // the consumer passes the same function, so the part's props hold still.
+  // A part's callback per slot prop, the function it wraps and the part's
+  // value, the same while the consumer passes the same function, so the
+  // part's props hold still.
   slotCallbacks = new Map<
     string,
-    WeakMap<object, (...args: unknown[]) => unknown>
+    WeakMap<object, Map<unknown, (...args: unknown[]) => unknown>>
   >()
   // The parts the latest render made or read, each subscribed once while
   // the instance runs in a page, and the render they were last used in.
@@ -230,8 +231,13 @@ type CoreModel = typeof CoreModel.Type
 const CoreMessage = UiSchema.TaggedEnum({
   // The instance changed something that affects rendering.
   Rendered: { version: Schema.Number },
-  // The instance called an `on<Name>` option, and nothing canceled it.
-  Called: { name: Schema.String, args: Schema.Array(Schema.Unknown) },
+  // The instance called an `on<Name>` option, and nothing canceled it. A
+  // part's callback says which part by its value, like an item's.
+  Called: {
+    name: Schema.String,
+    args: Schema.Array(Schema.Unknown),
+    value: Schema.optional(Schema.Unknown),
+  },
 })
 type CoreMessage = typeof CoreMessage.Type
 
@@ -530,11 +536,16 @@ type PartsEvents<Options> = {
 }[CallbackKeys<Options>]
 
 // A part's events: `<Slot><Name>` for each `on<Name>` prop of a slot, like
-// `ItemOpenChangeComplete` for an accordion item's, sent the same way.
+// `ItemOpenChangeComplete` for an accordion item's, sent the same way, with
+// the part's `value` when it has one.
 type SlotEvents<P extends Primitive> = {
   [S in SlotName<P>]: PartsEvents<PropsOf<P, S>> extends infer Event
     ? Event extends { readonly _tag: infer Name extends string }
-      ? Omit<Event, "_tag"> & { readonly _tag: `${Pascal<S & string>}${Name}` }
+      ? Omit<Event, "_tag"> & {
+          readonly _tag: `${Pascal<S & string>}${Name}`
+        } & ("value" extends keyof PropsOf<P, S>
+            ? { readonly value?: PropsOf<P, S>["value"] }
+            : {})
       : never
     : never
 }[SlotName<P>]
@@ -782,7 +793,12 @@ function createParts<
         core.slotCallbacks.set(name, (wrapped = new WeakMap()))
       }
       const fn = (own as ((...args: unknown[]) => unknown) | undefined) ?? none
-      let callback = wrapped.get(fn)
+      let byValue = wrapped.get(fn)
+      if (!byValue) {
+        wrapped.set(fn, (byValue = new Map()))
+      }
+      const value = props.value
+      let callback = byValue.get(value)
       if (!callback) {
         const event = slotEventOf(slot, prop)
         callback = (...args: unknown[]) => {
@@ -791,11 +807,17 @@ function createParts<
               ? undefined
               : (fn as (...a: unknown[]) => unknown)(...args)
           if (!(args[1] as { canceled?: boolean } | undefined)?.canceled) {
-            core.emit?.(CoreMessage.Called({ name: event, args }))
+            core.emit?.(
+              CoreMessage.Called({
+                name: event,
+                args,
+                ...(value !== undefined && { value }),
+              })
+            )
           }
           return result
         }
-        wrapped.set(fn, callback)
+        byValue.set(value, callback)
       }
       props[prop] = callback
     }
@@ -827,8 +849,12 @@ function createParts<
       CoreMessage.match(message, {
         Rendered: ({ version }) =>
           version === $.model.version ? $.model : $.evolve({ version }),
-        Called: ({ name, args }) =>
-          $.emit({ _tag: name, args } as never) as never,
+        Called: ({ name, args, value }) =>
+          $.emit({
+            _tag: name,
+            args,
+            ...(value !== undefined && { value }),
+          } as never) as never,
       }),
     subscriptions: ({ model }) => [
       Subscription.direct<Core, CoreMessage>(

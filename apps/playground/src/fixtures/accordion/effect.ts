@@ -15,10 +15,9 @@ const FixtureModel = Schema.Struct({
 const FixtureMessage = UiSchema.TaggedEnum({
   Changed: { value: Schema.Array(Schema.String) },
   ToggledWarranty: {},
+  Completed: { value: Schema.String, open: Schema.Boolean },
 })
 
-// An item's `onOpenChangeComplete` is a part's callback, which the adapter
-// runs but doesn't emit, so "Last completed" has no message to show it by.
 function fixture() {
   const controller = createAccordionController()
   const { cancel, ...options } = accordionOptions()
@@ -45,6 +44,8 @@ function fixture() {
         Changed: ({ value }) => $.evolve({ action: describeValue(value) }),
         ToggledWarranty: () =>
           $.evolve({ warrantyEnabled: !$.model.warrantyEnabled }),
+        Completed: ({ value, open }) =>
+          $.evolve({ complete: `${value} ${open ? "open" : "closed"}` }),
       }),
     view: (h, model) =>
       h.div.class("fixture").children(
@@ -54,7 +55,12 @@ function fixture() {
           onEmit: (event) =>
             event._tag === "ValueChange"
               ? FixtureMessage.Changed({ value: event.args[0] })
-              : undefined,
+              : event._tag === "ItemOpenChangeComplete"
+                ? FixtureMessage.Completed({
+                    value: event.value ?? "",
+                    open: event.args[0],
+                  })
+                : undefined,
           view: (acc) =>
             acc
               .root(h.div)
