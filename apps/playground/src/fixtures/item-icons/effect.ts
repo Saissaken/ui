@@ -1,4 +1,4 @@
-import { UiSchema } from "@effect/ui"
+import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Autocomplete } from "@ui-sdk/effect/autocomplete"
 import { Combobox } from "@ui-sdk/effect/combobox"
@@ -9,7 +9,7 @@ import { contents } from "@ui-sdk/effect/primitive"
 import { Select } from "@ui-sdk/effect/select"
 import { Tabs } from "@ui-sdk/effect/tabs"
 import { Toggle, ToggleGroup } from "@ui-sdk/effect/toggle"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import {
   icons,
   iconsFixture as f,
@@ -24,6 +24,29 @@ type Entry = {
   icon?: IconName
   emoji?: string
   mirror?: boolean
+}
+
+// Effect UI's SVG vocabulary has no `<title>`, which the other adapters put
+// first in each icon, so this mount writes it.
+const SvgTitle = Mount.make(
+  "SvgTitle",
+  {
+    args: { title: Schema.String },
+    paint: (svg: SVGSVGElement, { title }) => titled(svg, title),
+  },
+  (svg: SVGSVGElement, _args, changes) =>
+    Stream.runForEach(changes, ({ title }) =>
+      Effect.sync(() => titled(svg, title))
+    ).pipe(Effect.as(Component.noop))
+)
+
+function titled(svg: SVGSVGElement, title: string) {
+  let node = svg.firstElementChild
+  if (node?.localName !== "title") {
+    node = document.createElementNS("http://www.w3.org/2000/svg", "title")
+    svg.prepend(node)
+  }
+  node.textContent = title
 }
 
 const FixtureMessage = UiSchema.TaggedEnum({
@@ -69,8 +92,7 @@ function fixture() {
             fill: "none",
             stroke: "currentColor",
           })
-          // Effect UI's SVG vocabulary has no `<title>`, which the other
-          // adapters put first in each icon.
+          .onMount(SvgTitle({ title: icons[name].title }))
           .children(h.path.attr("d", icons[name].path))
       // What an entry's icon part holds: its SVG or its emoji.
       const glyph = (entry: Entry) =>

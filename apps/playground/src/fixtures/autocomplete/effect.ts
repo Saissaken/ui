@@ -306,9 +306,10 @@ function fixture(data = false) {
             header ? null : input,
             ac.trigger(h.button).attr("aria-label", f.trigger).children("▾"),
             ac.present("clear") ? ac.clear(h.button).children(f.clear) : null,
+            // Keyed, since the clear button can appear before it.
             content && ac.present("viewport")
-              ? ac.viewport(h.div).children(content)
-              : content
+              ? ac.viewport(h.div).key("content").children(content)
+              : content?.key("content")
           )
         },
       })

@@ -100,15 +100,66 @@ type Lazy = {
 type Watch = {
   round: number
   rendered: boolean
-  asks: Array<{
-    props: Record<string, unknown>
-    present: boolean
-    last: unknown
-  }>
+  asks: Array<Ask>
   selected: string
   unsubscribe: (() => void) | undefined
   // The last change that reached what the render used of the part.
   stamp: number
+}
+
+// What a view asked of a part: whether it's present, or its state, and the
+// keys of the state it read, or "all" once it read them all.
+type Ask = {
+  props: Record<string, unknown>
+  present: boolean
+  last: unknown
+  keys?: Set<PropertyKey> | "all"
+}
+
+// A part's state that notes which keys the view reads, so a change to a key
+// it didn't read, like an edge it doesn't show, doesn't run it again.
+function tracked(ask: Ask, state: unknown) {
+  if (!state || typeof state !== "object" || Array.isArray(state)) {
+    return state
+  }
+  const keys = (ask.keys = new Set())
+  const all = () => {
+    ask.keys = "all"
+  }
+  return new Proxy(state, {
+    get(target, key, receiver) {
+      keys.add(key)
+      return Reflect.get(target, key, receiver)
+    },
+    has(target, key) {
+      keys.add(key)
+      return Reflect.has(target, key)
+    },
+    ownKeys(target) {
+      all()
+      return Reflect.ownKeys(target)
+    },
+    getOwnPropertyDescriptor(target, key) {
+      keys.add(key)
+      return Reflect.getOwnPropertyDescriptor(target, key)
+    },
+  })
+}
+
+// Whether what the view read of a part is as it was.
+function unchanged(ask: Ask, now: unknown) {
+  const { keys, last } = ask
+  if (keys === undefined || keys === "all" || !now || !last) {
+    return sameState(now, last)
+  }
+  const before = last as Record<PropertyKey, unknown>
+  const after = now as Record<PropertyKey, unknown>
+  for (const key of keys) {
+    if (!Object.is(before[key], after[key])) {
+      return false
+    }
+  }
+  return true
 }
 
 // Asks for a render once a change reaches what the view showed.
@@ -136,6 +187,41 @@ function sameState(a: unknown, b: unknown) {
   )
 }
 
+type Hub = {
+  listeners: Set<(liveOnly: boolean) => void>
+  selected: string
+  off: () => void
+}
+const hubs = new WeakMap<Part, Hub>()
+
+// One subscription to a part, shared by the views that read it and its
+// elements' attributes, as other adapters keep one a part. It subscribes
+// again when what the part selects on changes.
+function hear(part: Part, listener: (liveOnly: boolean) => void) {
+  const selected = selectedKeys(part)
+  let hub = hubs.get(part)
+  if (!hub || hub.selected !== selected) {
+    hub?.off()
+    const listeners = hub?.listeners ?? new Set()
+    const off = subscribe(part, (liveOnly) => {
+      for (const each of [...listeners]) {
+        each(liveOnly)
+      }
+    })
+    hub = { listeners, selected, off }
+    hubs.set(part, hub)
+  }
+  const joined = hub
+  joined.listeners.add(listener)
+  return () => {
+    joined.listeners.delete(listener)
+    if (joined.listeners.size === 0 && hubs.get(part) === joined) {
+      joined.off()
+      hubs.delete(part)
+    }
+  }
+}
+
 // Subscribes a part the view used, again when what it selects on changes.
 function follow(core: Core, part: Part, watch: Watch) {
   const selected = selectedKeys(part)
@@ -144,14 +230,14 @@ function follow(core: Core, part: Part, watch: Watch) {
   }
   watch.unsubscribe?.()
   watch.selected = selected
-  watch.unsubscribe = subscribe(part, () => {
+  watch.unsubscribe = hear(part, () => {
     // A part's element keeps its own attributes current, so only what the
     // view read reruns it.
     const reached = watch.asks.some(
       (ask) =>
-        !sameState(
-          ask.present ? isPresent(part, ask.props) : partState(part, ask.props),
-          ask.last
+        !unchanged(
+          ask,
+          ask.present ? isPresent(part, ask.props) : partState(part, ask.props)
         )
     )
     if (reached) {
@@ -443,6 +529,26 @@ function writeAttr(
   }
 }
 
+// A new text field shows its value from the attribute, with the caret at the
+// start. Other frameworks write the value property, which puts it at the end,
+// so a field moved into a sheet's header and focused keeps typing at the end.
+function caretAtEnd(el: HTMLElement) {
+  const field = el as HTMLInputElement
+  if (
+    (el.localName !== "input" && el.localName !== "textarea") ||
+    field.value === "" ||
+    field.value !== field.defaultValue ||
+    el.ownerDocument.activeElement === el
+  ) {
+    return
+  }
+  try {
+    field.setSelectionRange(field.value.length, field.value.length)
+  } catch {
+    // A type without a selection, such as `email` or `number`.
+  }
+}
+
 // Keeps an element's part attributes current as its part changes, as other
 // frameworks do without a render. A render that changes them writes them too,
 // and this goes on from what the render left on the element.
@@ -465,15 +571,11 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
     onElement = now
   }
   const listen = () =>
-    subscribe(
-      current.part,
-      (liveOnly) => {
-        if (!liveOnly) {
-          sync()
-        }
-      },
-      current.shown.props as never
-    )
+    hear(current.part, (liveOnly) => {
+      if (!liveOnly) {
+        sync()
+      }
+    })
   let unsubscribe = listen()
   return {
     // A render built the element again: it wrote the attributes that
@@ -489,9 +591,7 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
         }
       }
       const resubscribe =
-        part !== current.part ||
-        selectedKeys(part, next.props as never) !==
-          selectedKeys(current.part, current.shown.props as never)
+        part !== current.part || selectedKeys(part) !== hubs.get(part)?.selected
       current = { part, shown: next }
       if (resubscribe) {
         unsubscribe()
@@ -583,6 +683,7 @@ const BindPart = Mount.makeStream(
           let unlisten = listen(args.part, el)
           const attrs = keepAttrs(el, args.part, args.shown)
           guardDisabled(el)
+          caretAtEnd(el)
           // A kept child's nodes mount before they're back in the page, and a
           // browser shows a popover only once it's there, so binding waits.
           const kept = served.get(el)
@@ -1214,11 +1315,11 @@ function createParts<
         (slot: string, props?: Record<string, unknown>) => {
           const part = partOf(slot, asked(slot, props))
           const answer = present ? isPresent(part) : partState(part)
-          const ask = { props: part.props, present, last: answer }
+          const ask: Ask = { props: part.props, present, last: answer }
           const watch = watchPart(model.core, part)
           watch.asks.push(ask)
           record(model.core, part, watch, { ask })
-          return answer
+          return present ? answer : tracked(ask, answer)
         }
       // Builds a `lazy` piece again only when what it read changed. When only
       // the pieces inside it did, it takes their new nodes without running.

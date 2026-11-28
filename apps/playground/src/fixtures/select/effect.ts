@@ -383,9 +383,10 @@ function fixture({ data = false }: { data?: boolean } = {}) {
             select.present("clear")
               ? select.clear(h.button).children(f.clear)
               : null,
+            // Keyed, since the clear button can appear before it.
             content && select.present("viewport")
-              ? select.viewport(h.div).children(content)
-              : content,
+              ? select.viewport(h.div).key("content").children(content)
+              : content?.key("content"),
             select.formInput(h.textarea),
             ...(select.state.multiple
               ? (select.api.internal.serialized() as string[]).map((key) =>

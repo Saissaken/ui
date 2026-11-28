@@ -35,18 +35,19 @@ const FixtureModel = Schema.Struct({
   action: Schema.String,
   submissions: Schema.Number,
   publishing: Schema.Boolean,
+  pressedWith: Schema.String,
 })
 
 const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },
+  Saved: { source: Schema.String },
   Submitted: {},
   Published: {},
   FailedPublishing: {},
 })
 
-// A Button's `action` makes it pending while its Promise is unsettled, but
-// sends no event, so the fixture hears the element's click, which doesn't say
-// what pressed it: "Pressed with" stays empty.
+// A Button's `action` makes it pending while its Promise is unsettled. Its
+// `Action` event says what pressed it, which "Pressed with" shows.
 function fixture() {
   const formatting = createToggleGroupController()
   const { cancel, defaultPressed, disabled, alignment, ...groupOptions } =
@@ -121,7 +122,12 @@ function fixture() {
     model: FixtureModel,
     message: FixtureMessage,
   }).make({
-    init: () => ({ action: "", submissions: 0, publishing: false }),
+    init: () => ({
+      action: "",
+      submissions: 0,
+      publishing: false,
+      pressedWith: "",
+    }),
     update: ($, message) =>
       FixtureMessage.match(message, {
         Acted: ({ action }) =>
@@ -129,6 +135,8 @@ function fixture() {
             action,
             publishing: action === "publishing" || $.model.publishing,
           }),
+        Saved: ({ source }) =>
+          $.evolve({ action: "save", pressedWith: source }),
         Submitted: () => $.evolve({ submissions: $.model.submissions + 1 }),
         Published: () => $.evolve({ action: "published", publishing: false }),
         FailedPublishing: () => $.evolve({ publishing: false }),
@@ -219,12 +227,12 @@ function fixture() {
           ),
         Button(h, {
           key: "save",
+          onEmit: (event) =>
+            event._tag === "Action"
+              ? FixtureMessage.Saved({ source: event.args[1].source })
+              : undefined,
           view: (button) =>
-            button
-              .root(h.button)
-              .class("button")
-              .on("click", () => FixtureMessage.Acted({ action: "save" }))
-              .children("Save"),
+            button.root(h.button).class("button").children("Save"),
         }),
         Button(h, {
           key: "publish",
@@ -299,7 +307,7 @@ function fixture() {
         h.output
           .attr("aria-label", "Submissions")
           .children(String(model.submissions)),
-        h.output.attr("aria-label", "Pressed with")
+        h.output.attr("aria-label", "Pressed with").children(model.pressedWith)
       ),
   })
 }

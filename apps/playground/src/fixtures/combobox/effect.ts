@@ -469,9 +469,10 @@ function fixture({ data = false }: { data?: boolean } = {}) {
             combobox.present("clear")
               ? combobox.clear(h.button).children(f.clear)
               : null,
+            // Keyed, since the clear button can appear before it.
             content && combobox.present("viewport")
-              ? combobox.viewport(h.div).children(content)
-              : content,
+              ? combobox.viewport(h.div).key("content").children(content)
+              : content?.key("content"),
             combobox.formInput(h.textarea),
             ...(combobox.state.multiple
               ? (combobox.api.internal.serialized() as string[]).map((key) =>

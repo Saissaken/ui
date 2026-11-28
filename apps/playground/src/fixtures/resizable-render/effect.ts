@@ -1,5 +1,6 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import type { PartsOf } from "@ui-sdk/effect/primitive"
 import { Resizable } from "@ui-sdk/effect/resizable"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
@@ -8,12 +9,38 @@ const FixtureMessage = UiSchema.TaggedEnum({
   Committed: { layout: Schema.Array(Schema.Number) },
 })
 
-// Parts rendered as other elements, and from their state. The group's view
-// counts how often it builds the first panel's children, so specs can check a
-// drag renders nothing that doesn't read the size.
+type GroupParts = PartsOf<typeof Resizable>
+
+// Panel props of their own ids, as the other adapters make one for each part,
+// since parts without one would share it.
+const filesProps = (id: string) => ({
+  id,
+  defaultSize: 30,
+  collapsible: true,
+  minSize: 10,
+})
+
+// Parts rendered as other elements, and from their state. The first panel is
+// built lazily and counts its builds, so specs can check a drag renders
+// nothing that doesn't read the size.
 function fixture() {
   const counts = { renders: 0 }
   Object.assign(window, { panelRenders: counts })
+  const filesPanel = <M>(h: Html.H<M>, group: GroupParts, id: string) => {
+    const files = filesProps(id)
+    counts.renders++
+    return group
+      .panel(h.div.key("files"), files)
+      .class("resizable-panel")
+      .attrs({ role: "group", "aria-label": "Files" })
+      .children(
+        h.span
+          .class("panel-state")
+          .children(
+            group.stateOf("panel", files).collapsed ? "Collapsed" : "Open"
+          )
+      )
+  }
   return Html.component({
     name: "Fixture",
     model: Schema.String,
@@ -33,35 +60,13 @@ function fixture() {
               ? FixtureMessage.Committed({ layout: event.args[0] })
               : undefined,
           view: (group) => {
-            // Panels and the handle take ids of their own, as the other
-            // adapters make one for each part, since parts without one would
-            // share it.
-            const files = {
-              id: h.id("panel", "files"),
-              defaultSize: 30,
-              collapsible: true,
-              minSize: 10,
-            }
             const editor = { id: h.id("panel", "editor") }
             const handle = { id: h.id("handle", "files") }
-            counts.renders++
             return group
               .root(h.div)
               .class("resizable")
               .children(
-                group
-                  .panel(h.div.key("files"), files)
-                  .class("resizable-panel")
-                  .attrs({ role: "group", "aria-label": "Files" })
-                  .children(
-                    h.span
-                      .class("panel-state")
-                      .children(
-                        group.stateOf("panel", files).collapsed
-                          ? "Collapsed"
-                          : "Open"
-                      )
-                  ),
+                group.lazy(h, filesPanel, h.id("panel", "files")),
                 group
                   .handle(h.span.key("handle"), handle)
                   .attr("aria-label", "Resize files")

@@ -83,6 +83,7 @@ const Example = Html.component({
                   combobox.present("clear")
                     ? combobox
                         .clear(h.button)
+                        .key("clear")
                         .attr("aria-label", "Clear framework")
                         .children(remove(h))
                     : null,

@@ -94,6 +94,7 @@ const Example = Html.component({
                   select.present("clear")
                     ? select
                         .clear(h.button)
+                        .key("clear")
                         .attr("aria-label", "Clear assignee")
                         .children(
                           svg(h).children(

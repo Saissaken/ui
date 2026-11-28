@@ -12,7 +12,7 @@ import { mountEffect } from "../../effect/mount"
 
 // A long select for the counts specs. Every other option reads `highlighted`,
 // so specs can tell plain options' renders from watched ones. Each option is
-// built lazily, again only when what it read of its part changed.
+// built lazily. `itemToLabel` gives the trigger its label while it's closed.
 type SelectParts = PartsOf<typeof Select>
 
 const optionView = (
@@ -37,6 +37,7 @@ const optionView = (
 
 function fixture() {
   const items = perfItems(perfSize())
+  const labels = new Map(items.map((item) => [item.value, item.label]))
   return Html.component({
     name: "Fixture",
     model: Schema.Null,
@@ -48,7 +49,10 @@ function fixture() {
       h.div.class("fixture").children(
         h.button("Before"),
         Select(h, {
-          props: { defaultValue: items[0].value },
+          props: {
+            defaultValue: items[0].value,
+            itemToLabel: (value: string) => labels.get(value) ?? value,
+          },
           view: (select) => {
             const value = select.stateOf("value")
             const content = select.present("content")

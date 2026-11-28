@@ -1,14 +1,34 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Menu } from "@ui-sdk/effect/menu"
-import { contents } from "@ui-sdk/effect/primitive"
+import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 
-// Counts renders of each custom item, so specs can check what re-renders. An
-// item renders whenever the menu's view does, which is on any change to the
-// menu, so the plain item counts as often as the watched one.
+// Counts renders of each custom item, so specs can check what re-renders.
+// Each is built lazily, again only when what it read of its part changed.
 const renders = { watched: 0, plain: 0 }
+
+type MenuParts = PartsOf<typeof Menu>
+
+const watchedView = <M>(h: Html.H<M>, menu: MenuParts) => {
+  renders.watched++
+  return menu
+    .item(h.div.key("watched"), { value: "watched" })
+    .class("item")
+    .children(
+      menu.stateOf("item", { value: "watched" }).highlighted ? "→ " : "",
+      "Watched"
+    )
+}
+
+const plainView = <M>(h: Html.H<M>, menu: MenuParts) => {
+  renders.plain++
+  return menu
+    .item(h.div.key("plain"), { value: "plain" })
+    .class("item")
+    .children("Plain")
+}
 
 const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },
@@ -32,25 +52,6 @@ function fixture() {
               ? FixtureMessage.Acted({ action: event.args[0] })
               : undefined,
           view: (menu) => {
-            const watched = () => {
-              renders.watched++
-              return menu
-                .item(h.div.key("watched"), { value: "watched" })
-                .class("item")
-                .children(
-                  menu.stateOf("item", { value: "watched" }).highlighted
-                    ? "→ "
-                    : "",
-                  "Watched"
-                )
-            }
-            const plain = () => {
-              renders.plain++
-              return menu
-                .item(h.div.key("plain"), { value: "plain" })
-                .class("item")
-                .children("Plain")
-            }
             const pinned = { value: "pinned" }
             return contents(h).children(
               menu.trigger(h.button).children("File"),
@@ -64,8 +65,8 @@ function fixture() {
                         .class("item")
                         .attr("href", "#docs")
                         .children("Docs"),
-                      watched(),
-                      plain(),
+                      menu.lazy(h, watchedView),
+                      menu.lazy(h, plainView),
                       menu
                         .checkboxItem(h.div.key("pinned"), pinned)
                         .class(

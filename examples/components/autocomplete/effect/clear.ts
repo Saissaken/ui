@@ -64,6 +64,7 @@ const Example = Html.component({
                   autocomplete.present("clear")
                     ? autocomplete
                         .clear(h.button)
+                        .key("clear")
                         .attr("aria-label", "Clear")
                         .children(XIcon(h))
                     : null,
