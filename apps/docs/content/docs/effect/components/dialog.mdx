@@ -1,0 +1,492 @@
+---
+title: Dialog
+description: Open a focused task over the page.
+---
+
+A dialog gives a task its own space: share a link, edit a record, or collect a few details. It manages focus, Escape, outside presses, and returning to where you started.
+
+<ComponentExample
+  name="dialog/basic"
+  caption="Open Share, then close it with either Close button, Escape, or a press outside. Focus returns to Share."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Dialog` hands its `view` these parts. Use them in the following composition:
+
+```text
+dialog.trigger
+dialog.backdrop
+dialog.content
+├── dialog.title
+├── dialog.description
+└── dialog.close
+```
+
+Dialog has no element of its own, so return its parts in `contents(h)`. Render the backdrop while `present("backdrop")` says so, and the content while `present("content")` does. The title names the dialog; the description gives it context. A dialog can have several Close parts. Give an icon-only close button an accessible name, as the first example does.
+
+The backdrop is optional. Without one, style the content’s `::backdrop`. For a question that requires an explicit answer, use [Alert Dialog](./alert-dialog).
+
+## Usage
+
+Call `Dialog` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Dialog } from "@ui-sdk/effect/dialog"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Dialog(h, {
+      view: (dialog) =>
+        contents(h).children(
+          dialog.trigger(h.button).children("Open"),
+          dialog.present("backdrop") ? dialog.backdrop(h.div) : null,
+          dialog.present("content")
+            ? dialog
+                .content(h.div)
+                .children(
+                  dialog.title(h.h2).children("Project details"),
+                  dialog
+                    .description(h.p)
+                    .children("Review the details before continuing."),
+                  dialog.close(h.button).children("Close")
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+## Build Your Own
+
+`@ui-sdk/effect/dialog` comes with a ready-made Dialog. If you'd like to build your own, with your own names, start from the `dialog` primitive in `@ui-sdk/core`:
+
+```ts title="share.ts"
+import { dialog } from "@ui-sdk/core/dialog"
+import { createParts } from "@ui-sdk/effect/primitive"
+
+const Share = createParts(
+  dialog,
+  {
+    trigger: "button",
+    backdrop: "div",
+    content: "div",
+    title: "h2",
+    description: "p",
+    close: "button",
+  },
+  { name: "Share" }
+)
+
+export { Share }
+```
+
+```ts
+Share(h, {
+  view: (share) =>
+    contents(h).children(
+      share.trigger(h.button).children("Share"),
+      share.present("backdrop") ? share.backdrop(h.div) : null,
+      share.present("content")
+        ? share
+            .content(h.div)
+            .children(
+              share.title(h.h2).children("Share this page"),
+              share
+                .description(h.p)
+                .children("Anyone with the link can view it."),
+              share.close(h.button).children("Done")
+            )
+        : null
+    ),
+})
+```
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart: the content opens in the top layer, traps focus and makes the page inert. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Scrollable Content
+
+Keep the header and actions outside the scrolling area. A viewport height limit, a shrinking middle grid row, and `overflow-y: auto` keep long content usable. `initialFocus: "content"` in the content's props focuses the dialog itself so reading starts at the top.
+
+<ComponentExample
+  name="dialog/scrollable"
+  caption="Open Scrollable Content in a short window. Scroll the terms while the title and Decline/Accept buttons stay in view."
+/>
+
+## Forms
+
+A form with `method="dialog"` closes the dialog on a valid submission. The submit button’s `value` becomes the `returnValue`, just like a Close part’s `value`. An ordinary form stays open until you close the dialog yourself.
+
+<ComponentExample
+  name="dialog/form"
+  caption="Open New Article and choose Save Draft or Publish. The console logs the submitted button's value. An empty title prevents submission."
+/>
+
+## Focus
+
+Pass `initialFocus` in the content's props to pick where focus starts, and `finalFocus` to choose where it goes after closing. Each takes a selector, an element or a function returning one. The default returns to the trigger, or to the element focused before a controller opened the dialog. See [popup focus](../popups#focus) for the shared focus rules.
+
+```ts
+const content = { initialFocus: "#invite-email", finalFocus: () => nextStep }
+
+dialog.present("content", content)
+  ? dialog.content(h.div, content).children(/* ... */)
+  : null
+```
+
+## Controlled
+
+Pass `open` from your Model and update it from the `OpenChange` event. To cancel a proposed change, pass `onOpenChange` in `props` and call `details.cancel()` there. `OpenChangeComplete` reports when opening or closing has finished; see [state and events](../state-and-events) for the common change contract.
+
+<ComponentExample
+  name="dialog/controlled"
+  caption="Check Open or press Notification Settings, then close the dialog. The console logs each change, its reason and when it finishes."
+/>
+
+## Keyboard Shortcut
+
+Pass `shortcut` in a trigger's props to open it from the keyboard. `mod+j` means Command+J on Apple platforms and Control+J elsewhere. The `shortcut` part, given the same props, displays the right keys from `stateOf("shortcut", props).text`, and the trigger exposes `aria-keyshortcuts`.
+
+<ComponentExample
+  name="dialog/shortcut"
+  caption="Press Command+J or Control+J to open New contact. The button shows the keys, and Escape returns focus to it."
+/>
+
+## Animation
+
+The content and backdrop have `data-starting-style` while they open and `data-ending-style` while they close. Transition from those states, and the dialog stays mounted until the exit finishes. `OpenChangeComplete` is emitted after the transition, and `keepMounted: true` in the content's props keeps the content in the page while closed, with `present("content")` still true.
+
+<StyleTabs>
+
+```css
+[data-slot="dialog-content"] {
+  transition:
+    opacity 0.2s,
+    translate 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+
+  &[data-ending-style] {
+    transition-duration: 0.15s;
+  }
+}
+```
+
+```ts
+dialog
+  .content(h.div)
+  .class(
+    "transition-[opacity,translate,scale] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:translate-y-4 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:translate-y-4 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150"
+  )
+```
+
+</StyleTabs>
+
+<ComponentExample
+  name="dialog/animation"
+  caption="Open the dialog and close it. The console logs when each animation finishes; focus returns as closing starts."
+/>
+
+## Modal
+
+`modal` controls how the dialog shares the page:
+
+- `true`, the default, makes the page inert, locks scrolling, and keeps Tab inside.
+- `"trap-focus"` keeps Tab inside while the page can still scroll and receive clicks. A click on the page also closes the dialog, unless `closeOnOutsidePress` is false.
+- `false` puts the dialog beside the page and lets focus leave it. Escape closes it while focus is inside; outside presses close it only when `closeOnOutsidePress` is enabled.
+
+To keep a small part of the page usable while a modal dialog is open, like a chat launcher, pass it to `persistentElements`: an array of elements or selectors, or a function returning elements when the dialog opens. Persistent elements don't change stacking on their own.
+
+Dialogs render where you put them and use the browser's top layer. Set `container` when their DOM needs to live elsewhere, like a shadow root. The [popup guide](../popups#mounting-and-containers) covers containers and iframes.
+
+<ComponentExample
+  name="dialog/modal"
+  caption="Choose a mode, open Notes, and try Tab or clicking the page. Check Close on outside press to compare dismissal."
+/>
+
+## Inside a Frame
+
+A dialog opens above the whole page. Pass `inline: true` in the content's props to keep it and its backdrop where they are in the page, like inside an app preview. Your CSS sizes and places them in their frame. Pair it with `modal: "trap-focus"` so the page around the frame stays usable.
+
+<ComponentExample
+  name="dialog/inline"
+  caption="Open Delete Draft. The dialog and its dim cover only the frame, and Tab stays inside the dialog."
+/>
+
+## Warn Before Closing a Dirty Form
+
+Set `dismissible: false` while there are unsaved changes. Escape, an outside press, or a back gesture then keeps the dialog open and emits `DismissAttempt`. Explicit Close parts and controller calls still work, so you can offer a deliberate way out.
+
+<ComponentExample
+  name="dialog/dirty-form"
+  caption="Type a post, then press Escape or click outside. Keep editing returns to the field; Discard closes the dialog and clears the draft."
+/>
+
+## Nested Dialogs
+
+A `Dialog` called inside another's content joins its stack. Escape closes the topmost dialog and returns focus to its trigger. Closing the parent also closes its children. `data-nested-open` and `--dialog-stack` let you show which layer is active.
+
+<ComponentExample
+  name="dialog/nested"
+  caption="Open Account, then Change Password. Press Escape once to return to Account, and again to close it."
+/>
+
+## Opening from a Menu Item
+
+Render the dialog outside the menu and open it with the dialog’s controller from the item's `onSelect`. When the item disappears, the menu’s trigger becomes the place to return focus.
+
+<ComponentExample
+  name="dialog/from-menu"
+  caption="Open File Actions and choose Rename. Close the dialog to return focus to the File Actions button."
+/>
+
+## Opening from Anywhere
+
+Connect several triggers to one `createDialogController<Payload, Result>()`. Each trigger outside the dialog renders with `ConnectedDialog` and passes a `payload` in its props; the content reads it from `dialog.state.payload`. `controller.open({ payload })` opens it from code and returns a promise that resolves when it closes, with the reason and any `returnValue`. Run it in a Command to turn the result into a message. Each trigger remains the return-focus target for the dialog it opened. See [controllers](../controllers) for the shared controller pattern.
+
+<ComponentExample
+  name="dialog/payload"
+  caption="Open a reminder from either unpaid invoice, or press Open from Code. The same dialog shows that invoice, and the console logs how it closed."
+/>
+
+## Presentation
+
+`presentation: "sheet"` presents the same task as a sheet. Use `"auto"` to choose a sheet on small touch screens and a centered dialog elsewhere, decided each time it opens. A swipe down closes a dismissible sheet; a protected one springs back and reports a dismissal attempt.
+
+A sheet renders its content inside the `viewport` part while `present("viewport")` is true. Style `data-presentation` to support both layouts. The sheet manages its own position and movement, so do not apply the centered dialog’s translation to it. `--sheet-backdrop` styles the dimmed page when no Backdrop part is present.
+
+<ComponentExample
+  name="dialog/presentation"
+  caption="Open Edit Profile as a sheet. On a touch screen, drag it down to dismiss it, or use Cancel or Save Changes."
+/>
+
+## Custom Rendering
+
+Put a part on any element and give it any content. [Parts and Composition](../parts-and-composition) covers how parts merge with your attributes. `stateOf(slot, props)` reads each part's state, listed under [State](#state).
+
+<ComponentExample
+  name="dialog/custom-rendering"
+  caption="Open View Details. The trigger's label and the description come from their state, and Close renders as a link."
+/>
+
+## Styling
+
+Each part has a `data-slot`, such as `dialog-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). Use `data-open` and `data-closed` for each state, and `data-starting-style` and `data-ending-style` for transitions.
+
+### `dialog.content` [#styling-dialogcontent]
+
+<CssVariables component="dialog" part="content" />
+
+### `dialog.viewport` [#styling-viewport]
+
+<CssVariables component="dialog" part="viewport" />
+
+## Data Attributes
+
+### `dialog.trigger` [#data-attributes-dialogtrigger]
+
+<DataAttributes component="dialog" part="trigger" />
+
+### `dialog.backdrop` [#data-attributes-dialogbackdrop]
+
+<DataAttributes component="dialog" part="backdrop" />
+
+### `dialog.content` [#data-attributes-dialogcontent]
+
+<DataAttributes component="dialog" part="content" />
+
+### `dialog.close` [#data-attributes-dialogclose]
+
+<DataAttributes component="dialog" part="close" />
+
+## API Reference
+
+`Dialog` takes the options below as `props`, and each part takes its slot's props as its second argument, like `dialog.content(h.div, { initialFocus: "content" })`.
+
+### Dialog `props`
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogOptions"
+/>
+
+### `dialog.trigger`
+
+A trigger outside the dialog renders with `ConnectedDialog`, which takes the `controller` in its `props`.
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogTriggerProps"
+/>
+
+### `dialog.backdrop`
+
+Dims the page behind a modal dialog. Takes no props of its own.
+
+### `dialog.content`
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogContentProps"
+/>
+
+### `dialog.title`
+
+Names the dialog. Takes no props of its own.
+
+### `dialog.description`
+
+Describes the dialog while it's rendered. Takes no props of its own.
+
+### `dialog.close`
+
+Its `action` receives the event and `{ source }`, how the part was pressed, as [Button](./button#changes-after-an-await) describes.
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogCloseProps"
+/>
+
+### `dialog.shortcut`
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogShortcutProps"
+/>
+
+### State
+
+What `state` and `stateOf(slot, props)` return, per part.
+
+`stateOf("trigger")`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogTriggerState"
+/>
+
+`stateOf("backdrop")`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogBackdropState"
+/>
+
+`stateOf("content")`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogContentState"
+/>
+
+`stateOf("close")`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogCloseState"
+/>
+
+`stateOf("shortcut", { shortcut })`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogShortcutState"
+/>
+
+### Reasons
+
+`details.reason` says why the dialog opened or closed.
+
+<ReasonTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogOpenChangeReason"
+/>
+
+For a payload change, it says what opened the dialog or took it over.
+
+<ReasonTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogPayloadChangeReason"
+/>
+
+The dismissals `dismissible` can refuse:
+
+<ReasonTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogDismissReason"
+/>
+
+### Controller
+
+Create one with `createDialogController<Payload, Result>()` from `@ui-sdk/effect/dialog` and pass it as `controller` in `props`, to the dialog and to any
+`ConnectedDialog` outside it.
+
+Every write method takes an optional `{ reason, event }`, runs `onOpenChange` and emits `OpenChange`. Closing with a controller always works, even when the dialog isn't dismissible or an action is running.
+
+<ControllerTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new state first, then the details.
+
+| Event                | From     | `args`                                                                         |
+| -------------------- | -------- | ------------------------------------------------------------------------------ |
+| `OpenChange`         | `Dialog` | `[open, details]`: the new state, the [reason](#reasons) and any `returnValue` |
+| `OpenChangeComplete` | `Dialog` | `[open]`, after the animation                                                  |
+| `PayloadChange`      | `Dialog` | `[payload, details]`: the content's new payload, and the [reason](#reasons)    |
+| `DismissAttempt`     | `Dialog` | `[{ reason, event }]`, when a dismissal was refused                            |
+
+## Accessibility
+
+The trigger is a button that opens a dialog, and the dialog follows the [WAI-ARIA modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/): `aria-modal` while it's modal, labelled by its title, described by its description only while one is rendered. Every line below is an automated test.
+
+### Keyboard
+
+| Key                  | Does                                                                 |
+| -------------------- | -------------------------------------------------------------------- |
+| Enter, Space         | On the trigger, opens the dialog                                     |
+| Tab, Shift+Tab       | Moves through the dialog's controls, staying inside while it's modal |
+| Escape               | Closes the topmost dialog and returns focus to its trigger           |
+| A trigger's shortcut | Opens its dialog from anywhere on the page                           |
+
+### Tested Behavior
+
+<SpecList
+  spec="dialog"
+  only={["trigger", "focus", "dismissal", "presses", "modal", "nested dialogs"]}
+/>
+
+Additional behaviors:
+
+<SpecList spec="dialog.enhancements" />
+
+<SpecList spec="dialog.patterns" />
+
+Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:
+
+<SpecList spec="dialog.sr" />

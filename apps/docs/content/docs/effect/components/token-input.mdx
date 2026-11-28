@@ -1,0 +1,293 @@
+---
+title: Token Input
+description: Mix editable text with tokens for files, people, tags, and other references.
+---
+
+A token input is a text field that holds tokens alongside the text, like the people mentioned in a message or the files attached to a prompt. Each token moves, deletes and copies as one piece.
+
+<ComponentExample
+  name="token-input/demo"
+  caption="Type @ and choose a person with the arrow keys and Enter. Remove a token with Backspace, or press its remove button."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`TokenInput` hands its `view` these parts. Use them in the following composition:
+
+```text
+input.editor
+input.formInput
+TriggerMenu
+```
+
+And for each token, inside a `TokenInputRenderToken`:
+
+```text
+parts.token
+└── parts.tokenRemove
+```
+
+`TokenInput` holds the value, and `input.editor` is the text people edit. A [Trigger Menu](./trigger-menu) inside it suggests tokens when someone types `@`, `/`, or another trigger: pass it `editor: input.api.editor`. Put `TokenInputTokens` on the editor with `onMount` to give each token your own markup. `input.formInput` is the hidden field a form submits, for an input with a `name`.
+
+## Usage
+
+Call `TokenInput` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { TokenInput, type TokenInputValue } from "@ui-sdk/effect/token-input"
+import { Schema } from "effect"
+
+const draft: TokenInputValue = [
+  "Explain ",
+  { type: "file", value: "src/routes.ts", label: "routes.ts" },
+]
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    TokenInput(h, {
+      props: { defaultValue: draft },
+      view: (input) => input.editor(h.div).attr("aria-label", "Prompt"),
+    }),
+})
+
+export { Example }
+```
+
+A value is an array of text and tokens. Each token has a type, a value for your app, and a label for the reader. The editor manages its own content, including tokens, selection, and undo, so give it no children and use `TokenInputTokens` for custom token markup.
+
+## Token Input or Trigger Menu
+
+Token Input holds the text and tokens. [Trigger Menu](./trigger-menu) suggests what to insert when someone types a trigger character.
+
+Use Token Input on its own when your code supplies the tokens. Add a Trigger Menu for suggestions, as in the demo above. Trigger Menu also works with ordinary inputs and textareas.
+
+## Prompt Input
+
+Combine file suggestions, skills, and a send action. This example marks files as pending while they load, then uses `updateToken()` to show a skill running. Enter sends; Shift+Enter adds a line. An open suggestion menu or an active input method takes precedence over sending.
+
+<ComponentExample
+  name="token-input/prompt-input"
+  caption="Type @ for files or / at the start for skills. For /search, enter a query and press Enter to insert the command. Press Enter again to send, and the console logs the message."
+/>
+
+## Deleting Tokens
+
+Choose what Backspace does at a token with `tokenDeletion`:
+
+- `whole` removes the token in one press.
+- `select` selects it first, then removes it on the next press.
+- `revert` turns it back into editable text, so the trigger menu opens on it again.
+
+<ComponentExample
+  name="token-input/deletion"
+  caption="Choose a Backspace behavior, click just after routes.ts, and press Backspace. Undo to try another behavior."
+/>
+
+## Codec
+
+A codec converts tokens to text for the clipboard, forms, and saved drafts. The default writes `[@label](type:value)`. Copy that text into another app and paste it back to restore the token.
+
+Use `toText`, `fromText`, and `toLabel` to convert values yourself. Supply a custom codec for another format, as this example does for `<@hollis>`. With `copy: "label"`, copying writes what people read, and pasting back into a token input still restores the tokens. The default parser accepts letters, digits, `_`, and `-` in token types; other types need a custom codec.
+
+<ComponentExample
+  name="token-input/codec"
+  caption="Edit the message. The console logs it in the custom format, with each mention as <@id>."
+/>
+
+## Form
+
+Give the input a `name` to submit its serialized text, and render `input.formInput(h.textarea)`. `required`, `disabled`, and `readOnly` control form behavior. The `form` option associates it with a form elsewhere on the page, as shown here.
+
+<ComponentExample
+  name="token-input/form"
+  caption="Press Submit to log the prompt's serialized value. Try Disabled and Read-only, then Reset."
+/>
+
+## Controlled
+
+Pass `value` from your Model and update it from the `ValueChange` event. The change details include the reason, input type, and removed tokens. The input still manages its editing history.
+
+<ComponentExample
+  name="token-input/controlled"
+  caption="Type, add a file with @, or remove a token. The console logs the value and the reason for each change."
+/>
+
+## Controller
+
+Use `createTokenInputController()` to insert, update, or remove tokens from code. Pass a promise as `resolve` to mark an inserted token as pending until its data is ready. Updating a token doesn't add an undo step.
+
+<ComponentExample
+  name="token-input/controller"
+  caption="Attach a file and watch it load. Show the first token's full path or remove it, then use Undo or Clear."
+/>
+
+## Submit Shortcut
+
+Set `submitShortcut` to `mod+enter` for a multiline message. Enter then inserts a line, and Command or Control+Enter submits. Pass `onSubmit` in `props`, even one that does nothing, so the shortcut emits the `Submit` event.
+
+<ComponentExample
+  name="token-input/submit-shortcut"
+  caption="Write a message. Enter adds a line; Command+Enter on a Mac or Control+Enter elsewhere sends it to the console."
+/>
+
+## Custom Rendering
+
+Put `TokenInputTokens` on the editor with `onMount`, with the parts' `instance` and a `TokenInputRenderToken`. That function gets `h`, the token's parts and the token, and returns its content, usually `parts.token` with `parts.tokenRemove` inside, so you can choose an icon by its type or show its `data`. Without it, each token shows its label.
+
+```ts
+const renderToken: TokenInputRenderToken = (h, parts, token) =>
+  parts
+    .token(h.span)
+    .children(token.label, parts.tokenRemove(h.button).children("×"))
+
+TokenInput(h, {
+  view: (input) =>
+    input
+      .editor(h.div)
+      .onMount(
+        TokenInputTokens({ input: input.instance, render: renderToken })
+      ),
+})
+```
+
+Put a part on any element. [Parts and Composition](../parts-and-composition#choose-the-element) explains how parts merge, and `stateOf(slot, props)` reads each part's state, listed under [State](#state).
+
+## Styling
+
+Style the editor, the tokens and their remove buttons. The editor shows `data-empty` while it holds nothing; show the placeholder with `content: attr(aria-placeholder)` on its `::before`. Tokens show `data-token-type`, `data-pending`, `data-unresolved` and `data-selected`. Without a custom token renderer, the element that holds each token, `token-input-host`, carries the same attributes, so you can style tokens without `TokenInputTokens`.
+
+Each part has a `data-slot`, such as `token-input-token`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### `input.editor` [#data-attributes-tokeninputeditor]
+
+<DataAttributes component="token-input" part="editor" />
+
+### `parts.token` [#data-attributes-tokeninputtoken]
+
+<DataAttributes component="token-input" part="token" />
+
+### `parts.tokenRemove` [#data-attributes-tokeninputtokenremove]
+
+<DataAttributes component="token-input" part="token-remove" />
+
+## API Reference
+
+`TokenInput` takes the options below as `props`, and each part takes its slot's props as its second argument, like `input.editor(h.div, { placeholder })`.
+
+### TokenInput `props`
+
+<TypeTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputOptions"
+/>
+
+`TokenInputTokens` takes the parts' `instance` as `input`, and a `TokenInputRenderToken` as `render`, which returns each token's content, usually `parts.token`.
+
+### `input.editor`
+
+<TypeTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputEditorProps"
+/>
+
+### `parts.token`
+
+A token's content, inside a `TokenInputRenderToken`, with its state for styling. Put it on a `span`.
+
+### `parts.tokenRemove`
+
+Removes its token when pressed and keeps focus in the editor. Put it on a `button` or a `span`; it's hidden from assistive technology, since keyboard users remove tokens with Backspace.
+
+### Token
+
+<TypeTable
+  path="../../packages/core/src/foundation/text/text-editor.ts"
+  name="Token"
+/>
+
+### Codec
+
+<TypeTable
+  path="../../packages/core/src/components/token-input/token-input-model.ts"
+  name="TokenCodec"
+/>
+
+### State
+
+`stateOf("editor")`:
+
+<StateTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputEditorState"
+/>
+
+`stateOf("token")`:
+
+<StateTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputTokenState"
+/>
+
+### Reasons
+
+<ReasonTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createTokenInputController()` from `@ui-sdk/effect/token-input` and pass it as `controller` in `props`.
+
+<ControllerTable
+  path="../../packages/core/src/components/token-input/token-input.ts"
+  name="TokenInputController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new state first, then the details.
+
+| Event         | From         | `args`                                                                           |
+| ------------- | ------------ | -------------------------------------------------------------------------------- |
+| `ValueChange` | `TokenInput` | `[value, details]`: the value, the [reason](#reasons), `inputType` and `removed` |
+| `Submit`      | `TokenInput` | `[value, details]`: the value, and the key press or menu choice that submitted   |
+
+`Submit` is emitted only while `onSubmit` is in `props`.
+
+## Accessibility
+
+The editor is a multiline text box: it has the `textbox` role with `aria-multiline`, and a Trigger Menu inside it adds `aria-autocomplete` and `aria-haspopup` for its suggestions. Give it a visible label through a [Field](./field), or an `aria-label`. Each token reads as its label and its kind, like "routes.ts file", and inserting or removing one is announced. Typing keeps the browser's spelling, autocorrect, and input method support.
+
+### Keyboard
+
+| Key                          | Does                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| Backspace, Delete            | Removes the token before or after the caret, as `tokenDeletion` says         |
+| ArrowLeft, ArrowRight        | Moves the caret past a token in one press; the caret never stops inside one  |
+| Enter                        | Submits. While a trigger menu is open, chooses the highlighted suggestion    |
+| Shift+Enter                  | Starts a new line                                                            |
+| Command+Enter, Control+Enter | Submits when `submitShortcut` is `"mod+enter"`; Enter then starts a new line |
+| Command+Z, Control+Z         | Undoes the last step. Typing is grouped; pastes and token changes are steps  |
+| Shift+Command+Z, Control+Y   | Redoes the last undone step                                                  |
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="token-input" />

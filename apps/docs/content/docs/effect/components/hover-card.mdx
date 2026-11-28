@@ -1,0 +1,357 @@
+---
+title: Hover Card
+description: Preview a link on hover or keyboard focus while keeping its normal navigation.
+---
+
+A hover card shows a preview of where a link goes, like a person's profile, to someone who pauses on it. The link still works as a link.
+
+<ComponentExample
+  name="hover-card/basic"
+  caption="Hover @hollis, or Tab to it and wait, to open Hollis Grant's profile preview. Move the pointer away or press Escape to close it."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`HoverCard` hands its `view` these parts. Use them in the following composition:
+
+```text
+card.trigger
+card.content
+└── card.arrow
+```
+
+Hover Card has no element of its own, so return the trigger and content in `contents(h)`, rendering the content while `present("content")` says so. Put the trigger on a link (`h.a`, with an `href`), and pressing it follows the link. The content is the preview, and the arrow is optional.
+
+The card only adds a preview for people who pause on the link: everything in it should be reachable from the page the link goes to, since touch and screen reader users may never open it. For a tip on a button, use a [Tooltip](./tooltip). For content that opens with a press, use a [Popover](./popover).
+
+## Usage
+
+Call `HoverCard` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { HoverCard } from "@ui-sdk/effect/hover-card"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    HoverCard(h, {
+      view: (card) =>
+        contents(h).children(
+          card.trigger(h.a).attr("href", "/people/hollis").children("@hollis"),
+          card.present("content")
+            ? card
+                .content(h.div)
+                .children(
+                  h.p.children("Hollis Grant"),
+                  h.p.children("Design engineer on the payments team.")
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+## Positioning
+
+`side` in the content's props picks where the card opens, `bottom` by default, and `align` lines it up with the start, center or end of the link. The card flips to the other side when there isn't room and shifts along the link to stay on screen.
+
+The `arrow` part follows the side the card actually lands on, including after a flip, and gets the same `data-side`. It points at the middle of the link and keeps `arrowPadding` away from the corners; `data-arrow-clamped` tells you when it can't reach the middle.
+
+<ComponentExample
+  name="hover-card/side"
+  caption="Choose a side and an alignment, then hover @ines. The card opens there and its arrow points at the link."
+/>
+
+`sideOffset` is the gap to the link, 4 pixels by default. `alignOffset` shifts the card along it, and `collisionPadding` is the space kept from the edges of the window. `anchor` positions the card against something other than the link: an element, a CSS selector, a point like `{ x, y }`, or anything with `getBoundingClientRect()`.
+
+```ts
+const content = {
+  side: "right",
+  align: "start",
+  sideOffset: 8,
+  collisionPadding: 16,
+  anchor: "#reviewers",
+} as const
+
+card.present("content", content)
+  ? card.content(h.div, content).children(/* ... */)
+  : null
+```
+
+## Delays
+
+`delay` is how long the pointer rests on the link, or keyboard focus stays on it, before the card opens: 600 milliseconds by default. `closeDelay` is how long it stays open once the pointer leaves the link and the card: 300 milliseconds by default. The pointer can cross the gap between the link and the card without closing it.
+
+`disabled` stops the card from opening and leaves a plain link.
+
+```ts
+HoverCard(h, {
+  props: { delay: 300, closeDelay: 150, disabled: !model.previews },
+  view: (card) => /* The parts, as in Usage. */,
+})
+```
+
+## Controlled
+
+Pass `open` from your Model and update it from the `OpenChange` event. Every change carries a [reason](#reasons), like `trigger-hover`, `trigger-focus`, `focus-out`, `escape-key` or `outside-press`. To stop it, pass `onOpenChange` in `props` and call `details.cancel()` there.
+
+```ts
+HoverCard(h, {
+  props: { open: model.open },
+  onEmit: (event) =>
+    event._tag === "OpenChange"
+      ? Message.OpenChanged({ open: event.args[0] })
+      : undefined,
+  view: (card) => /* The parts, as in Usage. */,
+})
+```
+
+## One Card for Many Links
+
+A feed or a list can share one card instead of rendering one per link. Connect the links and the card to one `createHoverCardController<Payload>()`. Each link renders with `ConnectedHoverCard` and passes a `payload` in its props, like its person, and the content reads it from `card.state.payload`. Only the link that opened the card gets `data-open`. `controller.open({ payload })` opens the card from code.
+
+```ts
+const profile = createHoverCardController<Person>()
+
+h.p.children(
+  ...people.map((person) =>
+    ConnectedHoverCard(h, {
+      key: person.name,
+      props: { controller: profile },
+      view: (remote) =>
+        remote
+          .trigger(h.a, { payload: person })
+          .attr("href", person.url)
+          .children(person.name),
+    })
+  ),
+  HoverCard(h, {
+    key: "card",
+    props: { controller: profile },
+    view: (card) => {
+      const person = card.state.payload as Person | undefined
+      return contents(h).children(
+        card.present("content")
+          ? card.content(h.div).children(h.p.children(person?.bio ?? ""))
+          : null
+      )
+    },
+  })
+)
+```
+
+A card can have links of its own. Tab from a link with an open card moves into the card, and Tab past its end moves on to the page after the link. Focus leaving the card closes it.
+
+## Container
+
+Cards render in place and show in the top layer, so no ancestor clips or covers them. `container` renders the card somewhere else, for iframes, shadow roots or a specific stacking context. See the shared [popup guide](../popups).
+
+```ts
+const content = { container: shadowRoot }
+
+card.present("content", content)
+  ? card.content(h.div, content).children(/* ... */)
+  : null
+```
+
+## Animation
+
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the card stays mounted until the exit finishes. `OpenChangeComplete` is emitted after the transition, and `keepMounted: true` in the content's props keeps the closed card in the page, hidden, with `present("content")` still true, for animation libraries that drive the exit from state.
+
+<StyleTabs>
+
+```css
+[data-slot="hover-card-content"] {
+  transition:
+    opacity 150ms,
+    scale 150ms;
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+```
+
+```ts
+card
+  .content(h.div)
+  .class(
+    "origin-(--transform-origin) transition-[opacity,scale] duration-150 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0"
+  )
+```
+
+</StyleTabs>
+
+## Custom Rendering
+
+Put a part on any element and give it any content. [Parts and Composition](../parts-and-composition) covers how parts merge with your attributes. `stateOf(slot, props)` reads each part's state, listed under [State](#state).
+
+```ts
+card
+  .trigger(h.a)
+  .attr("href", "/people/hollis")
+  .children(h.span.attr("aria-hidden", "true").children("HG"), "Hollis Grant")
+```
+
+## Styling
+
+Each part has a `data-slot`, such as `hover-card-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). Use `data-open` on the trigger to mark the link whose card is showing, and `data-side` to style the content and arrow for the side they landed on. Put `transform-origin: var(--transform-origin)` on the content so it scales from the link.
+
+Keep overflow visible around an arrow that extends outside the card. If the body needs to scroll, put scrolling on an inner element.
+
+### `card.content` [#styling-hovercardcontent]
+
+<CssVariables component="hover-card" part="content" />
+
+## Data Attributes
+
+### `card.trigger` [#data-attributes-hovercardtrigger]
+
+<DataAttributes component="hover-card" part="trigger" />
+
+### `card.content` [#data-attributes-hovercardcontent]
+
+<DataAttributes component="hover-card" part="content" />
+
+### `card.arrow` [#data-attributes-hovercardarrow]
+
+<DataAttributes component="hover-card" part="arrow" />
+
+## API Reference
+
+`HoverCard` takes the options below as `props`, and each part takes its slot's props as its second argument, like `card.content(h.div, { side: "top" })`.
+
+### HoverCard `props`
+
+<TypeTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardOptions"
+/>
+
+### `card.trigger`
+
+A trigger outside the card renders with `ConnectedHoverCard`, which takes the `controller` in its `props`.
+
+<TypeTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardTriggerProps"
+/>
+
+### `card.content`
+
+<TypeTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardContentProps"
+/>
+
+### `card.arrow`
+
+Points at the link from the side the card landed on. Takes no props of its own.
+
+### State
+
+What `state` and `stateOf(slot, props)` return, per part.
+
+`stateOf("trigger")`:
+
+<StateTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardTriggerState"
+/>
+
+`stateOf("content")`:
+
+<StateTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardContentState"
+/>
+
+`stateOf("arrow")`:
+
+<StateTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardArrowState"
+/>
+
+### Reasons
+
+`details.reason` says why the card opened or closed.
+
+<ReasonTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardOpenChangeReason"
+/>
+
+For a payload change, it says what opened the card or took it over.
+
+<ReasonTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardPayloadChangeReason"
+/>
+
+### Controller
+
+Create one with `createHoverCardController<Payload>()` from `@ui-sdk/effect/hover-card` and pass it as `controller` in `props`, to the card and to any
+`ConnectedHoverCard` outside it. `Payload` is the type of the data triggers and `open()` pass.
+
+Every write method takes an optional `{ reason, event }`, runs `onOpenChange` and emits `OpenChange`.
+
+<ControllerTable
+  path="../../packages/core/src/components/hover-card/hover-card.ts"
+  name="HoverCardController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new state first, then the details.
+
+| Event                | From        | `args`                                                                      |
+| -------------------- | ----------- | --------------------------------------------------------------------------- |
+| `OpenChange`         | `HoverCard` | `[open, details]`: the new state, and the [reason](#reasons)                |
+| `OpenChangeComplete` | `HoverCard` | `[open]`, after the animation                                               |
+| `PayloadChange`      | `HoverCard` | `[payload, details]`: the content's new payload, and the [reason](#reasons) |
+
+## Accessibility
+
+The trigger stays a plain link, and the card is a preview beside it, not a dialog. Every line below is an automated test.
+
+### Keyboard
+
+| Key    | Does                                                                         |
+| ------ | ---------------------------------------------------------------------------- |
+| Tab    | On the link, opens the card after `delay`; with the card open, moves into it |
+| Enter  | Follows the link                                                             |
+| Escape | Closes the card and leaves focus on the link                                 |
+
+Keyboard focus opens the card after the same `delay` as the pointer, so tabbing through a page of links doesn't flash a card at every stop. Focus leaving the card closes it.
+
+Touch screens have no hover, so a tap follows the link without opening the card. Anything in the card should be on the page the link goes to.
+
+### Tested Behavior
+
+<SpecList spec="hover-card" />
+
+Also tested:
+
+<SpecList spec="hover-card.enhancements" />
+
+Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:
+
+<SpecList spec="hover-card.sr" />

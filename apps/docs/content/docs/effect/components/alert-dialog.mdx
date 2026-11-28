@@ -1,0 +1,383 @@
+---
+title: Alert Dialog
+description: Ask someone to confirm an action before you continue.
+---
+
+Use an alert dialog when someone needs to answer a question before an action continues, such as deleting a project.
+
+<ComponentExample
+  name="alert-dialog/basic"
+  caption="Open the dialog with Enter to start on Cancel. Tab stays inside, clicking outside leaves it open, and Escape closes it and returns focus to the trigger."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`AlertDialog` hands its `view` these parts. Use them in the following composition:
+
+```text
+alert.trigger
+alert.backdrop
+alert.content
+├── alert.title
+├── alert.description
+├── alert.close
+└── alert.close
+```
+
+Alert Dialog has no element of its own, so return its parts in `contents(h)`, rendering the backdrop and content while `present(...)` says so. Put the question in `alert.title`, explain what happens in `alert.description`, and use `alert.close` for each answer. Add `alert.backdrop` to dim the page.
+
+A Close part reports its `value` when it closes. `{ value: "confirm" }` is the agreeing answer that the [confirm helper](#confirm) recognizes.
+
+## Usage
+
+Call `AlertDialog` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { AlertDialog } from "@ui-sdk/effect/alert-dialog"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    AlertDialog(h, {
+      view: (alert) =>
+        contents(h).children(
+          alert.trigger(h.button).children("Delete Project"),
+          alert.present("content")
+            ? alert
+                .content(h.div)
+                .children(
+                  alert.title(h.h2).children("Delete this project?"),
+                  alert
+                    .description(h.p)
+                    .children(
+                      "The project and its files will be deleted for everyone."
+                    ),
+                  alert.close(h.button).children("Cancel"),
+                  alert.close(h.button, { value: "confirm" }).children("Delete")
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+## Build Your Own
+
+`@ui-sdk/effect/alert-dialog` comes with a ready-made Alert Dialog. If you'd like to build your own, with your own names, start from the `alertDialog` primitive in `@ui-sdk/core`:
+
+```ts title="confirm.ts"
+import { alertDialog } from "@ui-sdk/core/alert-dialog"
+import { createParts } from "@ui-sdk/effect/primitive"
+
+const Confirm = createParts(
+  alertDialog,
+  {
+    trigger: "button",
+    backdrop: "div",
+    content: "div",
+    title: "h2",
+    description: "p",
+    close: "button",
+  },
+  { name: "Confirm" }
+)
+
+export { Confirm }
+```
+
+```ts
+Confirm(h, {
+  view: (confirm) =>
+    contents(h).children(
+      confirm.trigger(h.button).children("Delete Project"),
+      confirm.present("backdrop") ? confirm.backdrop(h.div) : null,
+      confirm.present("content")
+        ? confirm
+            .content(h.div)
+            .children(
+              confirm.title(h.h2).children("Delete this project?"),
+              confirm
+                .description(h.p)
+                .children("This permanently deletes the project."),
+              confirm.close(h.button).children("Cancel"),
+              confirm.close(h.button, { value: "confirm" }).children("Delete")
+            )
+        : null
+    ),
+})
+```
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart: the content opens in the top layer, traps focus and makes the page inert. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Controlled
+
+Pass `open` from your Model and update it from the `OpenChange` event when your app needs to read or control whether the dialog is open. [State and Events](../state-and-events) explains controlled state and canceling a change.
+
+<ComponentExample
+  name="alert-dialog/controlled"
+  caption="Choose Review Changes, then Keep Editing or Discard."
+/>
+
+## Shortcut
+
+Pass `shortcut` in the trigger's props to open the dialog from the keyboard, and put the `shortcut` part, given the same props, inside it to show the keys from `stateOf("shortcut", props).text`. [Dialog](./dialog#keyboard-shortcut) covers the shortcut syntax.
+
+<ComponentExample
+  name="alert-dialog/shortcut"
+  caption="Press Cmd+Shift+H (Ctrl+Shift+H on Windows and Linux) to open the dialog without clicking."
+/>
+
+## Animation
+
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the dialog stays mounted until the exit finishes:
+
+<StyleTabs>
+
+```css
+[data-slot="alert-dialog-content"] {
+  transition:
+    opacity 0.2s,
+    translate 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+
+  &[data-ending-style] {
+    transition-duration: 0.15s;
+  }
+}
+```
+
+```ts
+alert
+  .content(h.div)
+  .class(
+    "transition-[opacity,translate,scale] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:translate-y-4 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:translate-y-4 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150"
+  )
+```
+
+</StyleTabs>
+
+<ComponentExample
+  name="alert-dialog/animation"
+  caption="Open and close the dialog. It slides up and fades in, and slides down and fades out before it unmounts."
+/>
+
+## Nested
+
+An `AlertDialog` called inside another's content joins its stack, such as a second confirmation before something can't be undone. Escape closes the topmost one and returns focus to its trigger. The dialog underneath gets `data-nested-open`, so you can show which layer is active. To close both once the last question is answered, control the outer dialog and close it when the inner one closes with `returnValue` `"confirm"`.
+
+<ComponentExample
+  name="alert-dialog/nested"
+  caption="Choose Delete Workspace, then Delete. Press Escape to step back to the first question, or choose Delete Workspace to close both."
+/>
+
+## Async Action
+
+An `action` in a Close part's props runs before it closes the dialog. Return a Promise to keep the dialog open until the work finishes. A resolved Promise closes it with the reason `action`; a rejection keeps it open and puts the error in that part's state, which `stateOf("close", props)` reads.
+
+<ComponentExample
+  name="alert-dialog/async-action"
+  caption="Choose Delete Project, then Delete. The first attempt fails so you can try again. While Deleting… is shown, Cancel and Escape leave the dialog open. A successful retry closes it."
+/>
+
+While the action runs, its button stays focusable and gets `data-pending`, `aria-busy`, and `aria-disabled`. Other Close parts get `aria-disabled` and `data-disabled`, and neither they nor dismissals can close the dialog until it settles. `DismissAttempt` reports refused dismissals; a controller can still close it.
+
+The root's `pendingAnnouncement` sets what screen readers hear after a second of waiting. The error clears on the next attempt or when the dialog opens again. The action also receives `{ source }` after its event argument; [Changes After an Await](./button#changes-after-an-await) explains when to use it.
+
+## Confirm From Anywhere
+
+The shared `confirm()` asks a question without any dialog markup. Render `OverlayHost(h, {})` from `@ui-sdk/effect/overlays` once near the root of your app, and it shows each question as an alert dialog. `confirm()` resolves `true` when someone agrees; await it in a Command to turn the answer into a message. [Confirm Options](#confirm-options) lists what you can pass.
+
+<ComponentExample
+  name="alert-dialog/confirm-anywhere"
+  caption="Choose Archive Project, then Archive or Cancel. The console shows the answer."
+/>
+
+## Confirm
+
+Use `createConfirm<Payload>()` to ask a question from an event handler and await the answer. Create it once, then pass its `controller` to your alert dialog's `props`. The content reads the question's data from `alert.state.payload`.
+
+`await confirm({ name })` resolves `true` when the Close part with `{ value: "confirm" }` closes the dialog. Cancel, Escape, and other answers resolve `false`. This lets several rows share one dialog:
+
+<ComponentExample
+  name="alert-dialog/confirm"
+  caption="Delete a project. Cancel or Escape keeps it; Delete removes it and focuses a neighboring row's button. Reset Projects brings the list back."
+/>
+
+When the action removes the button that opened the dialog, choose a useful place for focus to go. This example focuses a neighboring row, or Reset Projects when the list is empty.
+
+## Queued Questions
+
+Calls to the same confirm function wait their turn. You can ask two questions at once; the second appears only after the first has an answer.
+
+<ComponentExample
+  name="alert-dialog/queue"
+  caption="Choose Review Two Projects. Answer the Acme question, then the Globex question. The console shows both answers once the second one is in."
+/>
+
+## Styling
+
+Each part has a `data-slot`, such as `alert-dialog-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). [Styling and Animation](../styling-and-animation) covers state attributes and entry and exit transitions.
+
+### `alert.content` [#styling-alertdialogcontent]
+
+<CssVariables component="alert-dialog" part="content" />
+
+## Data Attributes
+
+### `alert.trigger` [#data-attributes-alertdialogtrigger]
+
+<DataAttributes component="alert-dialog" part="trigger" />
+
+### `alert.backdrop` [#data-attributes-alertdialogbackdrop]
+
+<DataAttributes component="alert-dialog" part="backdrop" />
+
+### `alert.content` [#data-attributes-alertdialogcontent]
+
+<DataAttributes component="alert-dialog" part="content" />
+
+### `alert.close` [#data-attributes-alertdialogclose]
+
+<DataAttributes component="alert-dialog" part="close" />
+
+## API Reference
+
+Alert Dialog shares [Dialog's](./dialog) options, except `modal`, `closeOnOutsidePress`, and `presentation`. It is always modal, never closes on an outside press, and does not present as a sheet. `AlertDialog` takes the options below as `props`, and each part takes its slot's props as its second argument, like `alert.close(h.button, { value: "confirm" })`.
+
+### AlertDialog `props`
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogOptions"
+/>
+
+### `alert.trigger`
+
+A trigger outside the alert dialog renders with `ConnectedAlertDialog`, which takes the `controller` in its `props`.
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogTriggerProps"
+/>
+
+### `alert.backdrop`
+
+Dims the page behind the dialog. Takes no props of its own.
+
+### `alert.content`
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogContentProps"
+/>
+
+### `alert.title`
+
+The question. The content uses it as its accessible name. Takes no props of its own.
+
+### `alert.description`
+
+What happens if you agree. The content uses it as its accessible description. Takes no props of its own.
+
+### `alert.close`
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogCloseProps"
+/>
+
+### `alert.shortcut`
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogShortcutProps"
+/>
+
+### Confirm Options
+
+The shared `confirm()` function uses these options when an `OverlayHost` renders the question. See [Toasts and Confirms](../popups#toasts-and-confirms) for the host setup. With your own dialog, `createConfirm<Payload>()` accepts the payload you choose instead.
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="ConfirmOptions"
+/>
+
+### State
+
+What `state` and `stateOf(slot, props)` return, per part.
+
+`stateOf("content")`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogContentState"
+/>
+
+`stateOf("close", props)`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogCloseState"
+/>
+
+`stateOf("shortcut", { shortcut })`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogShortcutState"
+/>
+
+### Reasons
+
+<ReasonTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogOpenChangeReason"
+/>
+
+`PayloadChange`, with `args` `[payload, details]`, is emitted before `OpenChange` when the dialog opens with another payload. Calling `controller.open({ payload })` on an open dialog updates the payload with the reason `imperative`.
+
+<ReasonTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogPayloadChangeReason"
+/>
+
+### Controller
+
+Use `createAlertDialogController<Payload, Result>()` from `@ui-sdk/effect/alert-dialog` for direct control, passed as `controller` in `props`. `createConfirm<Payload>()` returns a confirm function with its own `controller`.
+
+<ControllerTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="AlertDialogController"
+/>
+
+## Accessibility
+
+Give the dialog a title and a description, and put the least destructive answer first. It follows the [WAI-ARIA alert dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
+
+The dialog uses the `alertdialog` role and keeps the rest of the page inert while it's open. Screen readers announce its title and description. Opening it focuses the first Close part, so put Cancel first. A touch open focuses the content instead, so no on-screen keyboard appears, unless you set `initialFocus`. Escape closes the dialog, but pressing outside never does. [Dialog](./dialog#focus) covers other initial and final focus targets.
+
+These behaviors are covered by automated tests:
+
+<SpecList spec="dialog" only={["alert dialog"]} />

@@ -1,0 +1,202 @@
+---
+title: Meter
+description: Show a measurement within a known range, such as storage used or an account quota.
+---
+
+Use a Meter for a value within a known range, such as storage used, a battery level or an account quota. It fills a track to show the value, and screen readers announce the same value.
+
+<ComponentExample
+  name="meter/basic"
+  caption="Read the storage meter. The label names it, and both the visible value and screen reader value report 68%."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Meter` hands its `view` these parts. Use them in the following composition:
+
+```text
+meter.root
+├── meter.label
+├── meter.value
+└── meter.track
+    └── meter.indicator
+```
+
+- `meter.root` holds the value and range.
+- `meter.label` gives it a visible name. You can use `aria-label` on the root instead.
+- `meter.value` displays the formatted value: give it `meter.stateOf("value").text` as its content.
+- `meter.track` gives the bar its size, and `meter.indicator` fills it.
+
+The value is already part of the root's accessible description. The visible value is hidden from screen readers to avoid reading it twice.
+
+## Usage
+
+Call `Meter` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Meter } from "@ui-sdk/effect/meter"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Meter(h, {
+      props: { value: 40 },
+      view: (meter) =>
+        meter
+          .root(h.div)
+          .children(
+            meter.label(h.span).children("Storage"),
+            meter.value(h.span).children(meter.stateOf("value").text),
+            meter.track(h.div).children(meter.indicator(h.div))
+          ),
+    }),
+})
+
+export { Example }
+```
+
+## Build Your Own
+
+`@ui-sdk/effect/meter` comes with a ready-made Meter. If you'd like to build your own, with your own name and only the parts you need, start from the `meter` primitive in `@ui-sdk/core`:
+
+```ts title="quota.ts"
+import { meter } from "@ui-sdk/core/meter"
+import { createParts } from "@ui-sdk/effect/primitive"
+
+const Quota = createParts(
+  meter,
+  {
+    root: "div",
+    label: "span",
+    value: "span",
+    track: "div",
+    indicator: "div",
+  },
+  { name: "Quota" }
+)
+
+export { Quota }
+```
+
+```ts
+Quota(h, {
+  props: { value: 68 },
+  view: (quota) =>
+    quota
+      .root(h.div)
+      .children(
+        quota.label(h.span).children("Storage"),
+        quota.value(h.span).children(quota.stateOf("value").text),
+        quota.track(h.div).children(quota.indicator(h.div))
+      ),
+})
+```
+
+Like the ready-made `meter.value`, a value part shows only the content you give it, so pass `stateOf("value").text` to show the formatted value.
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart: the root is the `meter`, and the indicator sets its width from the value. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Bounds
+
+`min` and `max` set the range. They default to 0 and 100. A value outside the range is clamped for the fill, the percentage and `aria-valuenow`, but the state's `value` and a format other than percent keep it as you passed it. Here, 720 sits about 76% of the way from 300 to 850. Decimal formatting keeps the visible value as 720.
+
+<ComponentExample
+  name="meter/min-max"
+  caption="Compare the score with the filled track. The number shows 720; the fill shows its position between 300 and 850."
+/>
+
+## Format and Locale
+
+Pass `Intl.NumberFormat` options to `format` for units, currency, or decimal places. A function can return custom text, such as the number of occupied seats.
+
+<ComponentExample
+  name="meter/format"
+  caption="Compare the readings. Each meter formats its own value as a unit, currency, custom text, or localized percentage."
+/>
+
+A percent format reports the value's position between `min` and `max`. Other formats use the value itself.
+
+`locale` controls digits and separators. If you omit it, the component reads the page's language after it mounts, with the browser's language as a fallback. The initial server and client render use English.
+
+Set `dir="rtl"` on the surrounding element, like `h.div.attr("dir", "rtl")`, to fill the track from the right.
+
+## Value Label
+
+Use `getValueLabel` when a screen reader needs more context than the visible number. It receives the value and details containing `formatted`, `percent`, `min`, and `max`.
+
+<ComponentExample
+  name="meter/value-label"
+  caption="Read API requests with a screen reader. It announces 750 of 1000 requests and 75%, while the visible value stays compact."
+/>
+
+## Changing the Value
+
+Pass a new `value` from your Model when your reading changes. Meter follows your Model and emits no events.
+
+Use [Progress](./progress) for a task that is working toward completion, such as an upload.
+
+## Custom Rendering
+
+Put a part on any element and give it any content. [Parts and Composition](../parts-and-composition) covers how parts merge with your attributes, and `stateOf(slot)` reads a part's state, listed under [State](#state). Use `format` for text that should be shared by the visible value and screen readers.
+
+## Styling
+
+Give the track a height, background, and width. The indicator sets its width as an inline percentage of the track. Both styling options are shown in each example's Code tab.
+
+Each part has a `data-slot`, such as `meter-indicator`, and no state attributes: the reading is in `--meter-value` and the indicator's width.
+
+### `meter.root` [#styling-meter]
+
+The root exposes a CSS variable for positioning other content alongside the reading.
+
+<CssVariables component="meter" part="root" />
+
+## API Reference
+
+`Meter` takes the options below as `props`. Its parts take no props of their own, only the attributes you chain on their elements.
+
+### Meter `props`
+
+<TypeTable
+  path="../../packages/core/src/components/meter/meter.ts"
+  name="MeterOptions"
+/>
+
+### State
+
+What `stateOf(slot)` returns. Every part gets the same state.
+
+<StateTable
+  path="../../packages/core/src/components/meter/meter.ts"
+  name="MeterState"
+/>
+
+`stateOf("value")` adds the formatted text:
+
+<StateTable
+  path="../../packages/core/src/components/meter/meter.ts"
+  name="MeterValueState"
+/>
+
+## Accessibility
+
+Name the component with the `meter.label` part or an `aria-label` on `meter.root`. It exposes the range and formatted value through the `meter` role. Use `getValueLabel` when that value needs more explanation.
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="meter" />

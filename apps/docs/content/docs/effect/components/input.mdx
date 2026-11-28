@@ -1,0 +1,357 @@
+---
+title: Input
+description: Enter text, add a clear button, and connect the value to your form or state.
+---
+
+An input is a native text field for short values like a name, an email address or a search. It works inside a field and a form, and adds a clear button, text around the input, and change reasons.
+
+<ComponentExample
+  name="input/basic"
+  caption="Edit the website, then press Clear website. The text clears, focus returns to the input and the console logs the reason. Pressing https:// focuses the input too."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Input` and `InputGroup` hand their `view`s these parts. Use them in the following composition:
+
+```text
+input.root
+
+group.group
+├── input.root
+└── group.clear
+```
+
+Put `input.root` on a native `<input>`, and chain its type, placeholder, autocomplete and other native attributes on it. `group.group` holds text or buttons around it, and `group.clear` empties it. Render the clear button while `present("clear")` says so.
+
+## Usage
+
+Call `InputGroup` and `Input` in your view and put their parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Input, InputGroup } from "@ui-sdk/effect/input"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    InputGroup(h, {
+      view: (group) =>
+        group.group(h.div).children(
+          Input(h, {
+            view: (input) =>
+              input
+                .root(h.input)
+                .attrs({ type: "search", "aria-label": "Search" }),
+          }),
+          group.present("clear")
+            ? group.clear(h.button).attr("aria-label", "Clear search")
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+## Fields
+
+Wrap the input in a [Field](./field) to give it a visible label, a description and errors. Put the field's `control` part on the same element as the input's `root`. The field also supplies its `name` when the input has none.
+
+```ts
+Field(h, {
+  props: { name: "username" },
+  view: (field) =>
+    field.root(h.div).children(
+      field.label(h.label).children("Username"),
+      Input(h, {
+        view: (input) =>
+          input.root(field.control(h.input)).attr("autocomplete", "username"),
+      }),
+      field
+        .description(h.p)
+        .children("Choose a unique username for your account.")
+    ),
+})
+```
+
+## Disabled and Read Only
+
+Pass `disabled: true` to the input's `root` part or its field to prevent editing and leave it out of the tab order and the submitted values. A `readOnly` input can still be focused, selected and submitted.
+
+```ts
+h.div.children(
+  Field(h, {
+    key: "email",
+    props: { disabled: true },
+    view: (field) =>
+      field.root(h.div).children(
+        field.label(h.label).children("Email"),
+        Input(h, {
+          props: { defaultValue: "hollis@example.com" },
+          view: (input) =>
+            input.root(field.control(h.input)).attr("type", "email"),
+        })
+      ),
+  }),
+  Field(h, {
+    key: "profile",
+    view: (field) =>
+      field.root(h.div).children(
+        field.label(h.label).children("Profile URL"),
+        Input(h, {
+          props: { value: "example.com/hollis" },
+          view: (input) =>
+            input.root(field.control(h.input), { readOnly: true }),
+        })
+      ),
+  })
+)
+```
+
+## Validation
+
+Use native constraints such as `required`, `type="email"` and `pattern`. The field shows its error after a submit attempt and updates it as the value changes. Pass `invalid` to the field for an error your app decides; the input gets `aria-invalid`. [Field](./field#validation) covers the error parts and their matches.
+
+```ts
+Field(h, {
+  props: model.emailTaken
+    ? { name: "email", invalid: true }
+    : { name: "email" },
+  view: (field) =>
+    field.root(h.div).children(
+      field.label(h.label).children("Email"),
+      Input(h, {
+        view: (input) =>
+          input
+            .root(field.control(h.input), { required: true })
+            .attr("type", "email"),
+      }),
+      field.present("error", { match: "valueMissing", value: "missing" })
+        ? field
+            .error(h.div.key("missing"), {
+              match: "valueMissing",
+              value: "missing",
+            })
+            .children("Enter your email address.")
+        : null,
+      field.present("error", { match: true, value: "taken" })
+        ? field
+            .error(h.div.key("taken"), { match: true, value: "taken" })
+            .children("That email is already in use.")
+        : null
+    ),
+})
+```
+
+Give each error part its own `value` when a field has several, so each keeps its own `match`.
+
+## Input Group
+
+Place text or buttons around an input with `InputGroup`'s `group` part. Pressing the group's text focuses the input. The text is display content, not part of the submitted value.
+
+```ts
+InputGroup(h, {
+  view: (group) =>
+    group.group(h.div).children(
+      h.span.children("https://"),
+      Input(h, {
+        view: (input) =>
+          input
+            .root(h.input)
+            .attrs({ "aria-label": "Website", placeholder: "example" }),
+      }),
+      h.span.children(".com")
+    ),
+})
+```
+
+## Clear Button
+
+`group.clear` shows while the input has text it can clear, so render it while `present("clear")` says so. Pressing it empties the value, reports `clear-press` and returns focus to the input. Controlled state and native input listeners receive the change too. Escape in a filled input clears it the same way, so a dialog around it closes only once the input is empty.
+
+```ts
+InputGroup(h, {
+  view: (group) =>
+    group.group(h.div).children(
+      Input(h, {
+        view: (input) =>
+          input
+            .root(h.input)
+            .attrs({ type: "search", "aria-label": "Search people" }),
+      }),
+      group.present("clear")
+        ? group
+            .clear(h.button)
+            .attr("aria-label", "Clear search")
+            .children(h.svg.attr("aria-hidden", "true"))
+        : null
+    ),
+})
+```
+
+## Controlled
+
+Pass `value` from your Model and update it from the `ValueChange` event to control the input. A native `input` listener still works.
+
+```ts
+Input(h, {
+  props: { value: model.name },
+  onEmit: {
+    ValueChange: ({ args: [value] }) => Message.ChangedName({ name: value }),
+  },
+  view: (input) => input.root(h.input).attr("aria-label", "Name"),
+})
+```
+
+See [State and Events](../state-and-events) for the shared controlled-state conventions. Input's [reasons](#reasons) tell typing, clearing, resetting and controller changes apart.
+
+## Filtering What's Typed
+
+Pass `onValueChange` in `props` and call `details.cancel()` there to reject a change. The previous text and caret position are restored.
+
+```ts
+const digitsOnly: InputOptions["onValueChange"] = (value, details) => {
+  if (!/^\d*$/.test(value)) {
+    details.cancel()
+  }
+}
+
+Input(h, {
+  props: { onValueChange: digitsOnly },
+  view: (input) =>
+    input.root(h.input).attrs({ inputmode: "numeric", maxlength: "6" }),
+})
+```
+
+## Controller
+
+Use `createInputController()` from `@ui-sdk/effect/input` for actions outside the input. Its methods update the input through the same change callbacks as typing.
+
+```ts
+const message = createInputController()
+
+h.div.children(
+  Input(h, {
+    props: { controller: message },
+    view: (input) => input.root(h.input).attr("aria-label", "Message"),
+  }),
+  h.button
+    .on("click", () => {
+      message.setValue("On my way!")
+      return undefined
+    })
+    .children("Quick Reply"),
+  h.button
+    .on("click", () => {
+      message.clear()
+      return undefined
+    })
+    .children("Clear"),
+  h.button
+    .on("click", () => {
+      message.focus()
+      return undefined
+    })
+    .children("Focus")
+)
+```
+
+[Controllers](../controllers) covers creating and sharing a controller.
+
+## Passwords and Files
+
+Use [Password Input](./password-input) to show and hide a password. A native file input works with `type: "file"`; use [File Input](./file-input) for dropping, previews and validation.
+
+## Styling
+
+Each part has a `data-slot`, such as `input-group`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). Use `data-filled`, `data-disabled`, `data-readonly` and `data-required` on the input, and the field's validation and focus attributes inside a field. For a group's focus ring, style `:has(input:focus-visible)`, so a focused button inside it keeps its own ring.
+
+## Data Attributes
+
+### `input.root` [#data-attributes-input]
+
+<DataAttributes component="input" part="root" />
+
+### `group.group` [#data-attributes-inputgroup]
+
+<DataAttributes component="input-group" part="group" />
+
+### `group.clear` [#data-attributes-inputclear]
+
+<DataAttributes component="input-group" part="clear" />
+
+## API Reference
+
+`Input` and `InputGroup` take their options below as `props`, and `input.root` takes the root props as its second argument, like `input.root(h.input, { required: true })`. Chain any native input attribute on the element.
+
+### Input `props`
+
+<TypeTable
+  path="../../packages/core/src/components/input/input.ts"
+  name="InputOptions"
+/>
+
+<TypeTable
+  path="../../packages/core/src/components/input/input.ts"
+  name="InputProps"
+/>
+
+### InputGroup `props`
+
+<TypeTable
+  path="../../packages/core/src/components/input/input.ts"
+  name="InputGroupOptions"
+/>
+
+### `group.clear`
+
+A `<button>` that empties the input in its group and focuses it. Render it only while `present("clear")` says there's text to clear.
+
+### State
+
+<StateTable
+  path="../../packages/core/src/components/input/input.ts"
+  name="InputState"
+/>
+
+`group.state` and `stateOf("clear")` read the state of the input inside the group.
+
+<StateTable
+  path="../../packages/core/src/components/input/input.ts"
+  name="InputGroupState"
+/>
+
+### Reasons
+
+<ReasonTable
+  path="../../packages/core/src/components/input/input.ts"
+  name="InputValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createInputController()` and pass it as `controller` in `props`.
+
+<ControllerTable
+  path="../../packages/core/src/components/input/input.ts"
+  name="InputController"
+/>
+
+## Accessibility
+
+Give the input a visible field label or an `aria-label`, and give the clear button an accessible name. The native input keeps standard text editing, selection, autocomplete and form behavior.
+
+<SpecList spec="input" />

@@ -3,12 +3,19 @@ import { test } from "./docs-test"
 import { readdirSync } from "node:fs"
 import path from "node:path"
 
-const frameworks = ["react", "solid", "vue", "svelte", "web-components"]
+const frameworks = [
+  "react",
+  "solid",
+  "vue",
+  "svelte",
+  "web-components",
+  "effect",
+]
 const root = path.join(
   import.meta.dirname,
   "../../examples/components/alert-dialog"
 )
-const folders = ["react", "solid", "vue", "svelte", "web"]
+const folders = ["react", "solid", "vue", "svelte", "web", "effect"]
 const examplesIn = (folder: string) =>
   readdirSync(path.join(root, folder), { withFileTypes: true })
     .filter((entry) => entry.isFile())

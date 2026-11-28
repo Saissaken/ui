@@ -1,0 +1,579 @@
+---
+title: File Input
+description: Choose, drop, or paste files, validate them, and submit them with a form.
+---
+
+A file input holds the files someone chooses, drops, or pastes, checks them against your rules, and submits them with a form. Uploading them to a server is up to your app.
+
+<ComponentExample
+  name="file-input/basic"
+  caption="Browse Files or drop a few files on the zone, then remove one. Tab to the list to move between files with the arrow keys, and press Delete to remove the focused one."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`FileInput` hands its `view` these parts. Use them in the following composition:
+
+```text
+files.root
+├── files.trigger
+├── files.dropzone
+├── files.list
+│   └── files.item
+│       └── files.itemRemove
+└── files.input
+```
+
+The trigger opens the system file picker. The drop zone takes files that are dropped on it or pasted while focus is inside it; keep a trigger beside it for people using a keyboard. Render an item for each file in `stateOf("list").value`, with the file and a `value` that stays the file's own, like `fileKey(file)` from `@ui-sdk/core/renderer`, and key it by that value. An item's state has its `file` and `index`. A remove button takes its item's props and removes its file. The `input` part is the hidden native file input that opens the picker and submits the files; put it last in the root.
+
+## Usage
+
+Call `FileInput` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { fileKey } from "@ui-sdk/core/renderer"
+import { FileInput, formatFileSize } from "@ui-sdk/effect/file-input"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    FileInput(h, {
+      props: { name: "attachments", multiple: true },
+      view: (files) =>
+        files.root(h.div).children(
+          files
+            .dropzone(h.div)
+            .children(
+              h.p.children("Drag and drop files here"),
+              files.trigger(h.button).children("Browse Files")
+            ),
+          files
+            .list(h.div)
+            .attr("aria-label", "Files")
+            .children(
+              ...files.stateOf("list").value.map((file) => {
+                const item = { file, value: fileKey(file) }
+                return files
+                  .item(h.div.key(item.value), item)
+                  .children(
+                    h.span.children(file.name),
+                    h.span.children(formatFileSize(file.size)),
+                    files
+                      .itemRemove(h.button, item)
+                      .children(h.svg.attr("aria-hidden", "true"))
+                  )
+              })
+            ),
+          files.input(h.input)
+        ),
+    }),
+})
+
+export { Example }
+```
+
+## Upload Button
+
+A trigger is enough when you only need the system file picker. Read the chosen file from `state` to show its name beside the button.
+
+```ts
+FileInput(h, {
+  props: { name: "resume" },
+  view: (files) =>
+    files
+      .root(h.div)
+      .children(
+        files.trigger(h.button).children("Upload Resume"),
+        h.span.children(files.state.value[0]?.name ?? "No file chosen"),
+        files.input(h.input)
+      ),
+})
+```
+
+## Accepted Types
+
+`accept` takes MIME types, wildcards, and extensions, such as `image/*` and `.pdf`. It checks files from the picker, drops, and pastes. An extension matches the filename, even when the operating system reports an unexpected MIME type.
+
+A rejected file never joins the value. The `Reject` event carries each one with its `reasons`, such as `file-type`, so you can say why it was left out. While files are dragged over a drop zone, `data-drag-reject` shows when their types won't be accepted.
+
+```ts
+FileInput(h, {
+  props: { multiple: true, accept: ["image/*", ".pdf"] },
+  onEmit: (event) =>
+    event._tag === "Reject"
+      ? Message.Rejected({ names: event.args[0].map(({ file }) => file.name) })
+      : undefined,
+  view,
+})
+```
+
+## Limits
+
+Use `maxFiles` to limit the total count, and `minSize` or `maxSize` for bytes per file. When too many files arrive, the component accepts the first ones that pass the other checks until the list is full, and rejects the rest with `too-many-files`.
+
+```ts
+FileInput(h, {
+  props: { multiple: true, maxFiles: 3, minSize: 1, maxSize: 5_000_000 },
+  view,
+})
+```
+
+## One File
+
+Without `multiple`, a new file replaces the current one. A rejected file leaves the current value unchanged. With `multiple`, accepted files join the list.
+
+```ts
+FileInput(h, {
+  props: { accept: ".pdf" },
+  view: (files) =>
+    files
+      .root(h.div)
+      .children(
+        files
+          .trigger(h.button)
+          .children(files.state.value[0] ? "Replace PDF" : "Choose a PDF"),
+        files.input(h.input)
+      ),
+})
+```
+
+## Validation
+
+Add `validate` for checks of your own. Return a reason string to reject a file, or `null` to accept it. Its second argument's `accepted` holds the files of the same drop accepted before this one, so a duplicate check catches two files with one name in a single drop. It runs after the built-in type and size checks, and its reason reaches `Reject` like theirs. Validate uploads on your server too.
+
+```ts
+const files = createFileInputController()
+
+const noDuplicates: FileInputOptions["validate"] = (file, { accepted }) =>
+  [...(files.getValue() ?? []), ...accepted].some(
+    (other) => other.name === file.name
+  )
+    ? "duplicate"
+    : null
+
+FileInput(h, {
+  props: { multiple: true, controller: files, validate: noDuplicates },
+  view,
+})
+```
+
+## File List
+
+The list has one Tab stop. Arrow keys, Home, and End move between files; Delete or Backspace removes the focused file. Remove buttons are named for their file and stay outside the Tab order.
+
+For an image preview, create an object URL for the file and revoke it when the item goes away. A small component of its own does both, from its `init` and a Subscription that revokes the URL when it unmounts:
+
+```ts
+const Preview = Html.component({
+  name: "Preview",
+  props: Schema.Struct({ file: FileSchema }),
+  model: Schema.String,
+  message: Schema.Never,
+}).make({
+  init: ($) => URL.createObjectURL($.props.file),
+  update: ($) => $.model,
+  subscriptions: ({ model }) => [
+    Subscription.make(
+      "revoke",
+      Stream.never.pipe(
+        Stream.ensuring(Effect.sync(() => URL.revokeObjectURL(model)))
+      )
+    ),
+  ],
+  view: (h, url) => h.img.attrs({ src: url, alt: "" }),
+})
+
+files
+  .item(h.div.key(item.value), item)
+  .children(
+    Preview(h, { props: { file } }),
+    h.span.children(file.name),
+    files.itemRemove(h.button, item).children(h.svg.attr("aria-hidden", "true"))
+  )
+```
+
+## Attachments
+
+Put a textarea inside a drop zone to attach files to a message. The drop zone's `pasteTarget` takes file pastes from the textarea too; text pastes keep their normal behavior. It can be a CSS selector, an element, or `"document"`.
+
+```ts
+FileInput(h, {
+  props: { multiple: true },
+  view: (files) =>
+    files.root(h.div).children(
+      files.dropzone(h.div, { pasteTarget: "#message" }).children(
+        files
+          .list(h.div)
+          .attr("aria-label", "Attachments")
+          .children(
+            ...files.stateOf("list").value.map((file) => {
+              const item = { file, value: fileKey(file) }
+              return files.item(h.div.key(item.value), item).children(file.name)
+            })
+          ),
+        h.textarea.attrs({ id: "message", "aria-label": "Message" }),
+        files
+          .trigger(h.button)
+          .attr("aria-label", "Attach Files")
+          .children(h.svg.attr("aria-hidden", "true"))
+      ),
+      files.input(h.input)
+    ),
+})
+```
+
+## Page-Wide Drop
+
+Pass `target: "document"` in the drop zone's props to take files dropped anywhere on the page. The zone shows `data-dragging` while a file is over the window, so it can be a full-page overlay. A drop on another zone stays with that zone.
+
+<ComponentExample
+  name="file-input/page"
+  caption="Drag a file over this page to see the overlay, then drop it. The file joins the Attachments list; a drop on the first example's zone stays there."
+/>
+
+While a drop zone is mounted, dropping a file outside every zone doesn't navigate away from the page. Drops onto native file inputs and ordinary text drops keep their behavior.
+
+## Folders
+
+`directory: true` picks a whole folder and turns on `multiple`. Dropped folders are read recursively, up to 1,000 files, skipping system files such as `.DS_Store`. `relativePath(file)` returns the path inside the folder.
+
+```ts
+FileInput(h, {
+  props: { directory: true },
+  view: (files) =>
+    files.root(h.div).children(
+      files.trigger(h.button).children("Choose a Folder"),
+      files
+        .list(h.div)
+        .attr("aria-label", "Files")
+        .children(
+          ...files.stateOf("list").value.map((file) => {
+            const item = { file, value: fileKey(file) }
+            return files
+              .item(h.div.key(item.value), item)
+              .children(relativePath(file))
+          })
+        ),
+      files.input(h.input)
+    ),
+})
+```
+
+## Camera
+
+Use `capture: "environment"` to request the rear camera, or `"user"` for the front camera. The picker offered depends on the device and browser; a desktop browser opens a file picker.
+
+```ts
+FileInput(h, {
+  props: { accept: "image/*", capture: "environment" },
+  view: (files) =>
+    files
+      .root(h.div)
+      .children(
+        files.trigger(h.button).children("Take a Photo"),
+        files.input(h.input)
+      ),
+})
+```
+
+## Controlled
+
+Pass `value` from your Model and update it from the `ValueChange` event. `details` has the `reason` and the `added`, `removed`, and `rejected` files. To keep the current value, pass `onValueChange` in `props` and call `details.cancel()` there. `Reject` reports rejected files even when none were accepted.
+
+```ts
+FileInput(h, {
+  props: { multiple: true, value: model.files },
+  onEmit: (event) =>
+    event._tag === "ValueChange"
+      ? Message.ChangedFiles({ files: event.args[0] })
+      : undefined,
+  view,
+})
+```
+
+A `File` lives only in the page, so declare it in your Model's schema, like `Schema.declare((value): value is File => value instanceof File)`, and start with no files.
+
+## Opening from Anywhere
+
+Create a controller with `createFileInputController()` and pass it to `FileInput` in `props`. Use it to open the picker, add or remove files, clear the value, or read the files. Open the picker from a user action, such as a button press, so the browser allows it. A trigger outside the file input renders from `ConnectedFileInput`, which connects through the same `controller`.
+
+```ts
+const attachments = createFileInputController()
+
+h.div.children(
+  h.button
+    .attr("type", "button")
+    .on("click", () => {
+      attachments.open()
+      return undefined
+    })
+    .children("Choose Files"),
+  h.button
+    .attr("type", "button")
+    .on("click", () => {
+      attachments.clear()
+      return undefined
+    })
+    .children("Clear"),
+  ConnectedFileInput(h, {
+    key: "trigger",
+    props: { controller: attachments },
+    view: (remote) => remote.trigger(h.button).children("Attach"),
+  }),
+  FileInput(h, {
+    key: "files",
+    props: { multiple: true, controller: attachments },
+    view: (files) => files.root(h.div).children(files.input(h.input)),
+  })
+)
+```
+
+## Announcements
+
+The component announces accepted, removed, and rejected files through a polite live region. Pass `announcement` in `props` to change the message, or return `null` to skip it.
+
+```ts
+const announce: FileInputOptions["announcement"] = ({ added, removed }) =>
+  added.length
+    ? `Added ${added.map((file) => file.name).join(", ")}.`
+    : removed.length
+      ? `Removed ${removed.map((file) => file.name).join(", ")}.`
+      : null
+
+FileInput(h, {
+  props: { multiple: true, announcement: announce },
+  view,
+})
+```
+
+## Forms
+
+With `name`, the component submits its files through its `input` part, a native file input, which can submit before hydration. A form reset returns to `defaultValue`. `form` connects the file input to a form elsewhere on the page. Rejected files never submit, and `disabled` leaves the value out of the submission as well as stopping picks, drops, and pastes.
+
+```ts
+h.form.attrs({ method: "post", enctype: "multipart/form-data" }).children(
+  FileInput(h, {
+    props: { name: "attachments", multiple: true, defaultValue: [coverLetter] },
+    view: (files) =>
+      files
+        .root(h.div)
+        .children(
+          files.trigger(h.button).children("Attach Files"),
+          files.input(h.input)
+        ),
+  }),
+  h.button.attr("type", "submit").children("Send"),
+  h.button.attr("type", "reset").children("Reset")
+)
+```
+
+## Fields
+
+Wrap the file input in a [Field](./field) to connect its label, description, and validation message. The trigger becomes the field's control, found inside the field's root, and pressing the label opens the picker. `required` stops the form from submitting with no file.
+
+```ts
+Field(h, {
+  view: (field) =>
+    field.root(h.div).children(
+      field.label(h.label).children("Proof of address"),
+      FileInput(h, {
+        props: { name: "proof", required: true, accept: ["image/*", ".pdf"] },
+        view: (files) =>
+          files
+            .root(h.div)
+            .children(
+              files.trigger(h.button).children("Choose a File"),
+              files.input(h.input)
+            ),
+      }),
+      field
+        .description(h.p)
+        .children("A utility bill or bank statement from the last 3 months."),
+      field.present("error", { match: "valueMissing" })
+        ? field
+            .error(h.div, { match: "valueMissing" })
+            .children("Add a scan to continue.")
+        : null
+    ),
+})
+```
+
+## Custom Rendering
+
+Put every part on any element, and read a part's state with `stateOf(slot, props)` to choose its content:
+
+```ts
+const zone = files.stateOf("dropzone")
+
+h.div.children(
+  files
+    .dropzone(h.section)
+    .attr("aria-label", "Gallery upload")
+    .children(
+      zone.dragReject
+        ? "Images only"
+        : zone.dragAccept
+          ? "Release to add"
+          : "Drag images here"
+    ),
+  files
+    .list(h.ul)
+    .attr("aria-label", "Images")
+    .children(
+      ...files.stateOf("list").value.map((file) => {
+        const item = { file, value: fileKey(file) }
+        const { index } = files.stateOf("item", item)
+        return files
+          .item(h.li.key(item.value), item)
+          .children(`${index + 1}. ${file.name}`)
+      })
+    )
+)
+```
+
+See [Parts and Composition](../parts-and-composition) for more.
+
+## Styling
+
+Use `data-dragging`, `data-drag-accept`, and `data-drag-reject` on the drop zone to show what a drop would do. Drag acceptance reflects the file information the browser exposes before a drop. Inside a Field, the trigger also gets the field's attributes, such as `data-invalid`.
+
+Each part has a `data-slot`, such as `file-input-dropzone`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### `files.root` [#data-attributes-fileinput]
+
+<DataAttributes component="file-input" part="root" />
+
+### `files.trigger` [#data-attributes-fileinputtrigger]
+
+<DataAttributes component="file-input" part="trigger" />
+
+### `files.dropzone` [#data-attributes-fileinputdropzone]
+
+<DataAttributes component="file-input" part="dropzone" />
+
+### `files.list` [#data-attributes-fileinputlist]
+
+<DataAttributes component="file-input" part="list" />
+
+### `files.item` [#data-attributes-fileinputitem]
+
+<DataAttributes component="file-input" part="item" />
+
+### `files.itemRemove` [#data-attributes-fileinputitemremove]
+
+<DataAttributes component="file-input" part="item-remove" />
+
+## API Reference
+
+`FileInput` takes the options below as `props`, and each part takes its slot's props as its second argument, like `files.dropzone(h.div, { target: "document" })`.
+
+### FileInput `props`
+
+<TypeTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputOptions"
+/>
+
+### `files.trigger`
+
+<TypeTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputTriggerProps"
+/>
+
+### `files.dropzone`
+
+<TypeTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputDropzoneProps"
+/>
+
+### `files.list`
+
+Holds the items. Render one inside it for each file in `stateOf("list").value`.
+
+### `files.item`
+
+It also takes a `value` that stays the file's own, like `fileKey(file)`.
+
+<TypeTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputItemProps"
+/>
+
+### `files.itemRemove`
+
+Takes its item's props and removes its item's file. It's named for the file and stays out of the Tab order.
+
+### State
+
+The root's, the trigger's and the list's state:
+
+<StateTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputState"
+/>
+
+A drop zone's:
+
+<StateTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputDropzoneState"
+/>
+
+An item's:
+
+<StateTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputItemState"
+/>
+
+A remove button's:
+
+<StateTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputItemRemoveState"
+/>
+
+### Reasons
+
+<ReasonTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputValueChangeReason"
+/>
+
+Rejected files carry one or more of these reasons, or a reason from your `validate`: `file-type`, `file-too-large`, `file-too-small` and `too-many-files`.
+
+### Controller
+
+Create one with `createFileInputController()` from `@ui-sdk/effect/file-input` and pass it as `controller` in `props`.
+
+<ControllerTable
+  path="../../packages/core/src/components/file-input/file-input.ts"
+  name="FileInputController"
+/>
+
+## Accessibility
+
+Keep a trigger available alongside a drop zone for people using a keyboard or screen reader. Changes are announced through a polite live region, and the file list supports keyboard navigation and removal.
+
+<SpecList spec="file-input" />
+
+<SpecList spec="file-input.list" />
+
+<SpecList spec="file-input.a11y" />

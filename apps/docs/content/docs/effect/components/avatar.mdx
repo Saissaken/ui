@@ -1,0 +1,295 @@
+---
+title: Avatar
+description: Show an image with a fallback while it loads or if it fails.
+---
+
+Use an Avatar for a person or a team, like in a comment, a member list or an account menu. It shows initials or an icon until the image loads, and keeps showing them if the image fails.
+
+<ComponentExample
+  name="avatar/basic"
+  caption="The image replaces the initials once it loads. A screen reader can read the person's name in either state."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Avatar` hands its `view` these parts. Use them in the following composition:
+
+```text
+avatar.root
+├── avatar.image
+└── avatar.fallback
+```
+
+- `avatar.root` shares the image's loading state with its parts.
+- `avatar.image` renders the image.
+- `avatar.fallback` shows when no image is loaded. Render it while `present("fallback")` says so.
+
+The image is a real `img`, including in server markup. The browser can start fetching it before hydration. The fallback stays visible until the image loads; if loading fails, the fallback remains.
+
+## Usage
+
+Call `Avatar` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Avatar } from "@ui-sdk/effect/avatar"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Avatar(h, {
+      view: (avatar) =>
+        avatar
+          .root(h.span)
+          .children(
+            avatar.image(h.img).attrs({ src: "/ada.png", alt: "Ada Lovelace" }),
+            avatar.present("fallback")
+              ? avatar.fallback(h.span).children("AL")
+              : null
+          ),
+    }),
+})
+
+export { Example }
+```
+
+## Build Your Own
+
+`@ui-sdk/effect/avatar` comes with a ready-made Avatar. If you'd like to build your own, with your own name and only the parts you need, start from the `avatar` primitive in `@ui-sdk/core`:
+
+```ts title="user-photo.ts"
+import { avatar } from "@ui-sdk/core/avatar"
+import { createParts } from "@ui-sdk/effect/primitive"
+
+const UserPhoto = createParts(
+  avatar,
+  { root: "span", image: "img", fallback: "span" },
+  { name: "UserPhoto" }
+)
+
+export { UserPhoto }
+```
+
+```ts
+UserPhoto(h, {
+  view: (photo) =>
+    photo
+      .root(h.span)
+      .children(
+        photo
+          .image(h.img)
+          .attrs({ src: "https://github.com/shadcn.png", alt: "shadcn" }),
+        photo.present("fallback") ? photo.fallback(h.span).children("CN") : null
+      ),
+})
+```
+
+These are the same parts the ready-made Avatar is made of, with your name. See [Rendering](../rendering) and [Custom Rendering](#custom-rendering) for more.
+
+## Fallback Delay
+
+<span id="behavior-and-options" />
+
+Pass `delay` in the fallback's props to wait before showing it. This avoids flashing initials when an image loads quickly. Without a delay, the fallback appears immediately, including on the server. Pass the same props to `present`:
+
+```ts
+Avatar(h, {
+  view: (avatar) =>
+    avatar
+      .root(h.span)
+      .children(
+        avatar
+          .image(h.img)
+          .attrs({ src: "https://github.com/shadcn.png", alt: "shadcn" }),
+        avatar.present("fallback", { delay: 600 })
+          ? avatar.fallback(h.span, { delay: 600 }).children("CN")
+          : null
+      ),
+})
+```
+
+## Image Attributes
+
+Chain image attributes such as `srcset`, `crossorigin`, and `referrerpolicy` on the image. They work on the same `img` the browser loads. For avatars farther down a page, use `loading: "lazy"`.
+
+```ts
+Avatar(h, {
+  view: (avatar) =>
+    avatar.root(h.span).children(
+      avatar.image(h.img).attrs({
+        src: "https://github.com/shadcn.png",
+        srcset:
+          "https://github.com/shadcn.png?size=80 1x, https://github.com/shadcn.png?size=160 2x",
+        alt: "shadcn",
+        crossorigin: "anonymous",
+        referrerpolicy: "no-referrer",
+        loading: "lazy",
+      }),
+      avatar.present("fallback") ? avatar.fallback(h.span).children("CN") : null
+    ),
+})
+```
+
+<span id="render-functions" />
+
+## Interactive Avatar
+
+Put the root on a button when clicking an avatar performs an action. Give it an accessible name that stays available while the image loads.
+
+```ts
+Avatar(h, {
+  view: (avatar) =>
+    avatar
+      .root(h.button)
+      .attrs({ type: "button", "aria-label": "shadcn" })
+      .on("click", () => Message.OpenedProfile())
+      .children(
+        avatar
+          .image(h.img)
+          .attrs({ src: "https://github.com/shadcn.png", alt: "" }),
+        avatar.present("fallback")
+          ? avatar.fallback(h.span).attr("aria-hidden", "true").children("CN")
+          : null
+      ),
+})
+```
+
+[Parts and Composition](../parts-and-composition) explains how a part merges with the element you give it.
+
+## Loading Status
+
+`LoadingStatusChange` carries the new status and change details in `args`. The possible statuses are `loading`, `loaded`, `error`, and `idle`.
+
+```ts
+Avatar(h, {
+  onEmit: {
+    LoadingStatusChange: ({ args: [status, details] }) =>
+      status === "error"
+        ? Message.BrokenImage({ reason: details.reason })
+        : undefined,
+  },
+  view: (avatar) =>
+    avatar
+      .root(h.span)
+      .children(
+        avatar.image(h.img).attrs({ src: user.image, alt: user.name }),
+        avatar.present("fallback")
+          ? avatar.fallback(h.span).children(user.initials)
+          : null
+      ),
+})
+```
+
+When you replace a loaded image, the browser keeps it visible while the next source loads. A failed replacement shows the fallback. The change details explain why the status changed; see [Reasons](#reasons).
+
+## Custom Rendering
+
+Put a part on any element and give it any content. `stateOf(slot)` reads each part's loading status, so the fallback can say something different when the image fails:
+
+```ts
+Avatar(h, {
+  view: (avatar) =>
+    avatar
+      .root(h.span)
+      .children(
+        avatar.image(h.img).attrs({ src: user.image, alt: user.name }),
+        avatar.present("fallback")
+          ? avatar
+              .fallback(h.span)
+              .children(
+                avatar.stateOf("fallback").loadingStatus === "error"
+                  ? "?"
+                  : user.initials
+              )
+          : null
+      ),
+})
+```
+
+## Styling
+
+Set the root's size and let the image and fallback fill it. The image manages its own hidden styles until it loads; keep those styles intact when changing its element.
+
+Each part has a `data-slot`, such as `avatar-fallback`, and shows the loading status through the attributes listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### `avatar.root` [#data-attributes-avatar]
+
+<DataAttributes component="avatar" part="root" />
+
+### `avatar.image` [#data-attributes-avatarimage]
+
+<DataAttributes component="avatar" part="image" />
+
+### `avatar.fallback` [#data-attributes-avatarfallback]
+
+<DataAttributes component="avatar" part="fallback" />
+
+## API Reference
+
+`Avatar` takes the options below as `props`, and each part takes its slot's props as its second argument, like `avatar.fallback(h.span, { delay })`.
+
+### Avatar `props`
+
+<TypeTable
+  path="../../packages/core/src/components/avatar/avatar.ts"
+  name="AvatarOptions"
+/>
+
+### `avatar.image`
+
+The image. Put it on a real `img`, so the browser can fetch it before hydration, and chain its attributes, such as `srcset`, `crossorigin` and `referrerpolicy`.
+
+### `avatar.fallback`
+
+<TypeTable
+  path="../../packages/core/src/components/avatar/avatar.ts"
+  name="AvatarFallbackProps"
+/>
+
+### State
+
+What `state` and `stateOf(slot, props)` return. Every part gets the same state.
+
+<StateTable
+  path="../../packages/core/src/components/avatar/avatar.ts"
+  name="AvatarState"
+/>
+
+### Reasons
+
+`details.reason` says why the status changed.
+
+<ReasonTable
+  path="../../packages/core/src/components/avatar/avatar.ts"
+  name="AvatarLoadingStatusChangeReason"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new status first, then the details.
+
+| Event                 | From     | `args`                                                                              |
+| --------------------- | -------- | ----------------------------------------------------------------------------------- |
+| `LoadingStatusChange` | `Avatar` | `[status, details]`: the image's status, the [reason](#reasons) and `details.event` |
+
+## Accessibility
+
+Give the image meaningful `alt` text. Include the person's name in the fallback too, using visually hidden text if you only want to show initials.
+
+When a visible name beside the avatar already identifies the person, use an empty `alt` and hide decorative fallback content from screen readers.
+
+<SpecList spec="avatar" />

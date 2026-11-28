@@ -194,7 +194,6 @@ const undocumentedExports = new Set([
   "TriggerMenuItems",
   "createOverlays",
   "defaultCodec",
-  "ratingItemValues",
 ])
 
 // Core's public functions that public-names lets through, each with why.

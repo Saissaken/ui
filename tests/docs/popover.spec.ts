@@ -3,10 +3,17 @@ import { test } from "./docs-test"
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 
-const frameworks = ["react", "vue", "web-components", "svelte", "solid"]
+const frameworks = [
+  "react",
+  "vue",
+  "web-components",
+  "svelte",
+  "solid",
+  "effect",
+]
 // Every framework folder must have the same examples.
 const root = path.join(import.meta.dirname, "../../examples/components/popover")
-const folders = ["react", "vue", "web", "svelte", "solid"]
+const folders = ["react", "vue", "web", "svelte", "solid", "effect"]
 const examplesIn = (folder: string) =>
   readdirSync(path.join(root, folder), { withFileTypes: true })
     .filter((file) => file.isFile())
@@ -397,13 +404,14 @@ test("every popover prop appears in an example", () => {
       .filter((file) => file.isFile())
       .map((file) => readFileSync(path.join(root, folder, file.name), "utf8"))
       .join("\n")
-    // Callbacks are events in Vue (@open-change) and web components (openchange).
-    // A web component's controller is its `api` property.
+    // Callbacks are events in Vue (@open-change), web components (openchange)
+    // and Effect (OpenChange). A web component's controller is its `api` property.
     const spellings = (prop: string) => [
       prop,
       kebab(prop),
       kebab(prop.replace(/^on(\w)/, (_, char: string) => char.toLowerCase())),
       prop.replace(/^on/, "").toLowerCase(),
+      prop.replace(/^on/, ""),
       ...(prop === "controller" ? [".api."] : []),
     ]
     const missing = props.filter(

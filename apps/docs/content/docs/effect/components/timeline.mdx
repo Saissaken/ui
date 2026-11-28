@@ -1,0 +1,255 @@
+---
+title: Timeline
+description: Show dated events in order, like an activity feed, a changelog or an order's progress, with arrow keys between them.
+---
+
+Use a Timeline for a list of things that happened, or will: a project's activity, an order's status history, a release's milestones. It's a list for screen readers, with one tab stop for keyboards, and the arrow keys move between events.
+
+<ComponentExample
+  name="timeline/demo"
+  caption="Tab into the activity, then use Up and Down to move between events. Home and End jump to the first and last."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Timeline` hands its `view` these parts. Use them in the following composition:
+
+```text
+timeline.root
+├── timeline.item
+│   ├── timeline.marker
+│   ├── timeline.connector
+│   ├── timeline.title
+│   ├── timeline.time
+│   └── timeline.description
+└── timeline.item
+```
+
+Every part inside an item is optional. Give each item a unique `value` and key it by that value, and pass the parts inside it the same `{ value }`, plus its `status` if it has one, so they belong to their event. `timeline.marker` is the dot or icon on the line, and `timeline.connector` the line to the next event. Both are hidden from screen readers, so they're only for looks.
+
+## Usage
+
+Call `Timeline` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Timeline } from "@ui-sdk/effect/timeline"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Timeline(h, {
+      view: (timeline) => {
+        const item = { value: "deployed" }
+        return timeline
+          .root(h.div)
+          .attr("aria-label", "Activity")
+          .children(
+            timeline
+              .item(h.div.key(item.value), item)
+              .children(
+                timeline.marker(h.div, item),
+                timeline.connector(h.div, item),
+                timeline.title(h.div, item).children("Deployed to production"),
+                timeline
+                  .time(h.time, item)
+                  .attr("datetime", "2026-11-10T14:32")
+                  .children("2:32 PM"),
+                timeline
+                  .description(h.div, item)
+                  .children("Version 2.4.1 is live.")
+              )
+          )
+      },
+    }),
+})
+
+export { Example }
+```
+
+Put the root and each item on a `<div>`: the root gets the `list` role and each item the `listitem` role. With `feed`, the same markup becomes a feed of articles. Put `timeline.time` on a `<time>` with a `datetime`, so the date is machine readable while the text stays friendly.
+
+When focus lands on an event, screen readers read its title as its name, then its time and description. Links and buttons inside an event stay in the tab order: Tab moves from the event to them, and arrow keys pressed on them stay with them.
+
+## Horizontal
+
+Set `orientation: "horizontal"` for a row, like a roadmap. Left and Right move between events instead of Up and Down, and they swap in right-to-left text. Set `loop: false` to stop at either end.
+
+<ComponentExample
+  name="timeline/horizontal"
+  caption="Tab into the roadmap and press Right to reach Launch. Right again stays there."
+/>
+
+## Status
+
+Give each item, and the parts inside it, a `status` of `"complete"`, `"current"` or `"upcoming"` for a process, like an order's progress. The current event gets `aria-current="step"`, and Tab lands on it first. Every part of an event shows its status with `data-complete`, `data-current` or `data-upcoming`.
+
+Create a controller with `createTimelineController` from `@ui-sdk/effect/timeline`, pass it as `controller` in `props`, and call its `focus()` with an item's `value` to move focus to it from anywhere.
+
+<ComponentExample
+  name="timeline/status"
+  caption="Tab into the order status. Focus starts on Shipped, the current step. Move away, then choose Go to Current Step."
+/>
+
+A marker shows status only to sighted people. When the status matters, say it in the title or description too, like "Shipped, in progress".
+
+## Details
+
+Put a [Collapsible](./collapsible) inside an item for details that can open, keyed by the item's value. Its trigger is a button inside the event, so Tab reaches it after the event, and arrow keys still move between events.
+
+<ComponentExample
+  name="timeline/details"
+  caption="Tab to What Changed under Version 2.4 and press Enter. Shift+Tab back to the event, then press Down for Version 2.3."
+/>
+
+## Feed
+
+Set `feed: true` for a timeline that loads more as people scroll, like a social feed. It follows the [WAI-ARIA feed pattern](https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the root becomes a `feed` and each item an `article` with its position and the count, and Page Down and Page Up move between articles from anywhere inside one.
+
+Set `busy` from your Model while you load or change articles. It sets `aria-busy`, so screen readers wait for the new articles before reading on.
+
+<ComponentExample
+  name="timeline/feed"
+  caption="Tab into the updates and press Page Down. Choose Load More: the feed is busy until three more updates arrive. The console logs each load."
+/>
+
+Use a list for most timelines. A feed is for long lists that grow, where a screen reader's reading mode should flow from one article to the next.
+
+## Custom Rendering
+
+Put any part on another element, like a title on a heading so people can move between events by heading:
+
+```ts
+timeline.title(h.h3, item).children("Deployed to production")
+```
+
+[Parts and Composition](../parts-and-composition) covers how parts merge with your attributes.
+
+## Styling
+
+The parts have no styles. Lay an item out as a grid, with the marker in its own column and the connector positioned along it. `data-orientation` on every part says which way the events run.
+
+Use `data-first` and `data-last` on items to hide the connector after the last event. They're written once the events are in the page; for markup rendered on the server, `:last-child` does the same before it hydrates.
+
+Each part has a `data-slot`, such as `timeline-marker`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+`timeline.root` writes `--timeline-count`, how many events it holds, and each `timeline.item` writes `--timeline-index`, its place from 0. Use them for a horizontal row's grid columns, or to stagger an animation.
+
+### `timeline.root` [#styling-timeline]
+
+<CssVariables component="timeline" part="root" />
+
+### `timeline.item` [#styling-timelineitem]
+
+<CssVariables component="timeline" part="item" />
+
+## Data Attributes
+
+### `timeline.root` [#data-attributes-timeline]
+
+<DataAttributes component="timeline" part="root" />
+
+### `timeline.item` [#data-attributes-timelineitem]
+
+<DataAttributes component="timeline" part="item" />
+
+### `timeline.marker` [#data-attributes-timelinemarker]
+
+<DataAttributes component="timeline" part="marker" />
+
+### `timeline.connector` [#data-attributes-timelineconnector]
+
+<DataAttributes component="timeline" part="connector" />
+
+### `timeline.time` [#data-attributes-timelinetime]
+
+<DataAttributes component="timeline" part="time" />
+
+### `timeline.title` [#data-attributes-timelinetitle]
+
+<DataAttributes component="timeline" part="title" />
+
+### `timeline.description` [#data-attributes-timelinedescription]
+
+<DataAttributes component="timeline" part="description" />
+
+## API Reference
+
+`Timeline` takes the options below as `props`, and each part takes its slot's props as its second argument, like `timeline.item(h.div, { value })`.
+
+### Timeline `props`
+
+<TypeTable
+  path="../../packages/core/src/components/timeline/timeline.ts"
+  name="TimelineOptions"
+/>
+
+### `timeline.item`
+
+<TypeTable
+  path="../../packages/core/src/components/timeline/timeline.ts"
+  name="TimelineItemProps"
+/>
+
+`timeline.marker`, `timeline.connector`, `timeline.time`, `timeline.title` and `timeline.description` take the `value` and `status` of the item they sit in.
+
+### State
+
+What `state` returns:
+
+<StateTable
+  path="../../packages/core/src/components/timeline/timeline.ts"
+  name="TimelineState"
+/>
+
+What `stateOf(slot, { value })` returns for `item` and every part inside it:
+
+<StateTable
+  path="../../packages/core/src/components/timeline/timeline.ts"
+  name="TimelineItemState"
+/>
+
+### Controller
+
+Create one with `createTimelineController()` from `@ui-sdk/effect/timeline` and pass it as `controller` in `props`.
+
+<ControllerTable
+  path="../../packages/core/src/components/timeline/timeline.ts"
+  name="TimelineController"
+/>
+
+## Accessibility
+
+A timeline is a `list` of `listitem`s, named with `aria-label`. With `feed`, it follows the [WAI-ARIA feed pattern](https://www.w3.org/WAI/ARIA/apg/patterns/feed/): a `feed` of `article`s, each with `aria-posinset` and `aria-setsize`, and `aria-busy` while it loads. Each event is named by its title through `aria-labelledby` and described by its time and description through `aria-describedby`. The current event has `aria-current="step"`.
+
+### Keyboard
+
+The events have one tab stop, a roving focus. Tab enters on the current event, else the first, then returns to the event focused last. Markup rendered on the server holds the stop on the first event until it hydrates.
+
+| Key                        | Action                                                     |
+| -------------------------- | ---------------------------------------------------------- |
+| `ArrowDown` / `ArrowUp`    | Move focus between events in a vertical timeline           |
+| `ArrowRight` / `ArrowLeft` | Move focus between events in a horizontal timeline         |
+| `Home` / `End`             | Focus the first or last event                              |
+| `PageDown` / `PageUp`      | In a feed, focus the next or previous article, from inside |
+| `Tab`                      | Move from an event to the links and buttons inside it      |
+
+Arrow keys move only from an event itself, so controls inside keep them. In right-to-left text, Left and Right swap.
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="timeline" />

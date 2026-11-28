@@ -1,0 +1,249 @@
+---
+title: Switch
+description: Turn a setting on or off.
+---
+
+Use a switch for a setting that takes effect as soon as it changes, like Airplane mode or a notification preference. Keep its label the same in both states: the label says what the setting is, and the switch shows whether it's on.
+
+<ComponentExample
+  name="switch/basic"
+  caption="Click Airplane mode, or focus the switch and press Space, to turn it on and off."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Switch` hands its `view` these parts. Use them in the following composition:
+
+```text
+control.root
+└── control.thumb
+control.input
+```
+
+Wrap the switch and its text in a label. The thumb stays mounted and gets the switch's state, so CSS can slide it from one end to the other. Put the `input` part, the hidden native input that takes part in the form, right after the root.
+
+## Usage
+
+Call `Switch` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Switch } from "@ui-sdk/effect/switch"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Switch(h, {
+      view: (control) =>
+        h.label.children(
+          "Airplane mode",
+          control.root(h.button).children(control.thumb(h.span)),
+          control.input(h.input)
+        ),
+    }),
+})
+
+export { Example }
+```
+
+## Description
+
+Use a `Field`'s `label` and `description` parts when a setting needs more explanation. A field without a `control` part finds the switch inside its root and connects both to it. Return the switch's root and input together in `contents(h)` from `@ui-sdk/effect/primitive`.
+
+<ComponentExample
+  name="switch/description"
+  caption="Click Weekly digest. The field connects the label and description to the switch."
+/>
+
+## Choice Card
+
+A setting can fill a whole card. Here the label's `::after` covers the card, so a click anywhere on it toggles the switch, and `:has([data-checked])` marks the cards that are on.
+
+<ComponentExample
+  name="switch/choice-card"
+  caption="Click anywhere on the Public profile card to turn it on. Each card's switch keeps its own value."
+/>
+
+## Disabled
+
+`disabled` prevents focus and changes, and leaves the switch out of form submissions. A disabled `fieldset` does the same.
+
+<ComponentExample
+  name="switch/disabled"
+  caption="Security alerts are always on, so that switch is disabled. Clicking it leaves it on, and Tab skips it."
+/>
+
+## Read-Only
+
+`readOnly` keeps the switch focusable and included in form submissions, while preventing the user from changing it. Use it for a setting managed somewhere else.
+
+<ComponentExample
+  name="switch/read-only"
+  caption="Tab to Encrypt backups. Space and clicks leave it on."
+/>
+
+## Controlled
+
+Pass `checked` from your Model and update it from the `CheckedChange` event to own the value. A [controller](#controller) from `createSwitchController()` changes it from anywhere, like the Toggle button below. See [State and Events](../state-and-events) for how events reach your `update`.
+
+<ComponentExample
+  name="switch/controlled"
+  caption="Turn Wi-Fi off, or press Toggle. The console logs each change and its reason."
+/>
+
+## Form
+
+Set `name` to include the switch in a native form. A switch that's on submits its `value`, which defaults to `"on"`; a switch that's off submits nothing. Reset returns it to `defaultChecked`. Set `form` to a form's id to join it from elsewhere on the page.
+
+<ComponentExample
+  name="switch/form"
+  caption="Turn on Product updates and press Save. The console logs the submitted values, and Reset restores the defaults."
+/>
+
+## Validation
+
+`required` blocks submission until the switch is on. In a [Field](./field), the field's `error` part, rendered while `present("error", { match: "valueMissing" })` says so, shows the message under the switch and connects it to the switch. [Forms and Validation](../forms) covers the shared field behavior.
+
+<ComponentExample
+  name="switch/invalid"
+  caption="Press Continue with the switch off to see the error. Turn on Two-factor authentication and continue; the console logs the submitted value."
+/>
+
+## Saving on Toggle
+
+To save a change before it shows, control the switch: pass `checked` from your Model and leave it as it is when `CheckedChange` arrives. Start the save with a `Command`, and set `checked` to the new value when its message comes back.
+
+The example ignores presses while a save is running, and shows a spinner in the thumb. `aria-busy` tells assistive technology the switch is busy; `update` is what blocks another change.
+
+```ts
+Requested: ({ checked }) =>
+  $.model.saving
+    ? $.model
+    : $.set({ checked: $.model.checked, saving: true })
+        .emit(log("Saving…"))
+        .run(Save.make({ checked })),
+Saved: ({ checked }) =>
+  $.set({ checked, saving: false }).emit(
+    log(`Saved: ${checked ? "on" : "off"}`)
+  ),
+```
+
+<ComponentExample
+  name="switch/async"
+  caption="Turn on Automatic backups. The thumb shows a spinner while it saves, then the switch turns on."
+/>
+
+## Custom Rendering
+
+Put a part on any element and choose its content from `state` or `stateOf(slot)`. Keep the root part on the interactive element so its role, label and keyboard behavior stay connected. See [Parts and Composition](../parts-and-composition) for how parts merge with your attributes.
+
+<ComponentExample
+  name="switch/render"
+  caption="Turn on Dark mode. The thumb renders a sun or a moon from its state."
+/>
+
+## Styling
+
+Style the switch and its thumb with `data-checked` and `data-unchecked`, and use `data-disabled`, `data-readonly` and `data-required` for the rest. In an invalid field, the switch also gets `data-invalid` and `aria-invalid`; the thumb doesn't. Slide the thumb with `translate` on `data-checked`, and reverse it under `dir="rtl"`.
+
+Each part has a `data-slot`, such as `switch`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### `control.root` [#data-attributes-switch]
+
+<DataAttributes component="switch" part="root" />
+
+### `control.thumb` [#data-attributes-switchthumb]
+
+<DataAttributes component="switch" part="thumb" />
+
+## API Reference
+
+`Switch` takes the options below as `props`.
+
+### Switch `props`
+
+<TypeTable
+  path="../../packages/core/src/components/switch/switch.ts"
+  name="SwitchOptions"
+/>
+
+### State
+
+What `state` and `stateOf(slot)` return. The thumb's state, `SwitchThumbState`, is the same.
+
+<StateTable
+  path="../../packages/core/src/components/switch/switch.ts"
+  name="SwitchState"
+/>
+
+### Reasons
+
+`details.reason` says why the switch turned on or off.
+
+<ReasonTable
+  path="../../packages/core/src/components/switch/switch.ts"
+  name="SwitchCheckedChangeReason"
+/>
+
+### Controller
+
+Create one with `createSwitchController()` from `@ui-sdk/effect/switch` and pass it as `controller` in `props`.
+
+Every write method takes an optional `{ reason, event }`, runs the change callback and emits its event like a press, and returns `false` when the change is canceled.
+
+<ControllerTable
+  path="../../packages/core/src/components/switch/switch.ts"
+  name="SwitchController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new state first, then the details.
+
+| Event           | From     | `args`                                                          |
+| --------------- | -------- | --------------------------------------------------------------- |
+| `CheckedChange` | `Switch` | `[checked, details]`: the new state, and the [reason](#reasons) |
+
+## Accessibility
+
+The switch follows the [WAI-ARIA switch pattern](https://www.w3.org/WAI/ARIA/apg/patterns/switch/). The `root` part gives a button the `switch` role, and the `input` part is a hidden native checkbox that takes part in forms.
+
+### Keyboard
+
+| Key   | Does                                   |
+| ----- | -------------------------------------- |
+| Tab   | Moves to the next switch               |
+| Space | Turns it on or off                     |
+| Enter | Submits its form, and never toggles it |
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="switch" />
+
+In forms:
+
+<SpecList spec="forms.form" />
+
+Beyond the pattern's baseline:
+
+<SpecList spec="forms.enhancements" />
+
+Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:
+
+<SpecList spec="forms.sr" />

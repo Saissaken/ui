@@ -1,0 +1,304 @@
+---
+title: Collapsible
+description: Show and hide a panel, preserve its contents, and animate its height.
+---
+
+Use a collapsible to show and hide one panel of content. For a set of panels, use an [accordion](./accordion).
+
+<ComponentExample
+  name="collapsible/basic"
+  caption="Press Order #4189, or focus it and press Enter or Space, to show the items."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Collapsible` hands its `view` these parts. Use them in the following composition:
+
+```text
+collapsible.root
+├── collapsible.trigger
+└── collapsible.panel
+```
+
+Put the root and panel on divs, and the trigger on a native button. Render the panel while `present("panel")` says so. Put other content around them, like a heading or a summary that always shows.
+
+## Usage
+
+Call `Collapsible` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Collapsible } from "@ui-sdk/effect/collapsible"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Collapsible(h, {
+      view: (collapsible) =>
+        collapsible
+          .root(h.div)
+          .children(
+            collapsible.trigger(h.button).children("Order details"),
+            collapsible.present("panel")
+              ? collapsible.panel(h.div).children("2 × Linen shirt")
+              : null
+          ),
+    }),
+})
+
+export { Example }
+```
+
+## Build Your Own
+
+`@ui-sdk/effect/collapsible` comes with a ready-made Collapsible. If you'd like to build your own, with your own name, start from the `collapsible` primitive in `@ui-sdk/core`:
+
+```ts title="spoiler.ts"
+import { collapsible } from "@ui-sdk/core/collapsible"
+import { createParts } from "@ui-sdk/effect/primitive"
+
+const Spoiler = createParts(
+  collapsible,
+  { root: "div", trigger: "button", panel: "div" },
+  { name: "Spoiler" }
+)
+
+export { Spoiler }
+```
+
+```ts
+Spoiler(h, {
+  view: (spoiler) =>
+    spoiler
+      .root(h.div)
+      .children(
+        spoiler.trigger(h.button).children("Show the ending"),
+        spoiler.present("panel")
+          ? spoiler.panel(h.div).children("The butler did it.")
+          : null
+      ),
+})
+```
+
+Each part keeps the behavior, state and data attributes of its ready-made counterpart. See [Rendering](../rendering) and [Custom Parts](../custom-parts) for more.
+
+## Disabled
+
+Set `disabled: true` in `props` to stop its trigger from opening or closing the panel. The trigger stays in the tab order and reports `aria-disabled="true"`. A disabled `<fieldset>` around the collapsible disables it too.
+
+```ts
+Collapsible(h, {
+  props: { disabled: true },
+  view: (collapsible) =>
+    collapsible
+      .root(h.div)
+      .children(
+        collapsible.trigger(h.button).children("Gift options"),
+        collapsible.present("panel")
+          ? collapsible
+              .panel(h.div)
+              .children("Add a gift message and wrapping.")
+          : null
+      ),
+})
+```
+
+## Keep Mounted
+
+Panels unmount when they close, so Tab skips their contents. Give the panel `keepMounted: true`, as its props and in `present("panel", { keepMounted: true })`, to keep it mounted and hidden, so a field keeps what you typed into it.
+
+<ComponentExample
+  name="collapsible/keep-mounted"
+  caption="Open Add a delivery note, type a note, then close and reopen the panel. Your note is still there."
+/>
+
+## Find in Page
+
+Give the panel `hiddenUntilFound: true`, as its props and in `present("panel", { hiddenUntilFound: true })`, to keep it in the DOM as `hidden="until-found"`. Browser Find and links to content inside the panel can reveal it. The panel opens without an animation so the match is visible immediately.
+
+Effect UI renders `hidden="until-found"` on the server, so the closed panel is findable before hydration.
+
+<ComponentExample
+  name="collapsible/find-in-page"
+  caption="Leave Ingredients closed. Open your browser's Find command and search for cardamom to reveal the panel."
+/>
+
+## Controlled
+
+Pass `open` from your Model and update it from the `OpenChange` event. To cancel a change, pass `onOpenChange` in `props` and call `details.cancel()` there.
+
+For a button elsewhere on the page, create a [controller](#controller) with `createCollapsibleController()` and pass it as `controller` in `props`. Create one controller per mounted collapsible.
+
+<ComponentExample
+  name="collapsible/controlled"
+  caption="Open Recovery codes with Toggle or its trigger, then press Done. The console logs each change and its reason, and Done returns focus to the trigger."
+/>
+
+## Animation
+
+Animate the measured `--collapsible-panel-height` between zero and the content's height. `data-starting-style` marks the opening frame, and `data-ending-style` stays on while it closes. The panel stays mounted until its closing animation finishes, and a panel open on its first paint doesn't animate.
+
+<StyleTabs>
+
+```css
+[data-slot="collapsible-panel"] {
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition: height 0.2s ease-out;
+
+  &:is([data-starting-style], [data-ending-style]) {
+    height: 0;
+  }
+}
+```
+
+```ts
+collapsible
+  .panel(h.div)
+  .class(
+    "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-starting-style:h-0 data-ending-style:h-0"
+  )
+```
+
+</StyleTabs>
+
+The `OpenChangeComplete` event reports when opening or closing has finished.
+
+<ComponentExample
+  name="collapsible/animation"
+  caption="Open and close Release notes. The console logs when each animation finishes."
+/>
+
+## Custom Rendering
+
+Put a part on any element, and read its state with `stateOf(slot)` to choose its content. The trigger below sits inside a heading, and the panel is an ordered list. [Parts and Composition](../parts-and-composition) covers how parts merge with your attributes.
+
+<ComponentExample
+  name="collapsible/render"
+  caption="Press Track parcel to open the ordered list. The summary changes from Arrives Thursday to 3 updates."
+/>
+
+## Styling
+
+Use `data-open`, `data-closed` and `data-disabled` to style each state. The examples turn their chevron from the trigger's `data-open`.
+
+Each part has a `data-slot`, such as `collapsible-panel`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+### `collapsible.panel` [#styling-collapsiblepanel]
+
+<CssVariables component="collapsible" part="panel" />
+
+## Data Attributes
+
+### `collapsible.root` [#data-attributes-collapsible]
+
+<DataAttributes component="collapsible" part="root" />
+
+### `collapsible.trigger` [#data-attributes-collapsibletrigger]
+
+<DataAttributes component="collapsible" part="trigger" />
+
+### `collapsible.panel` [#data-attributes-collapsiblepanel]
+
+<DataAttributes component="collapsible" part="panel" />
+
+## API Reference
+
+`Collapsible` takes the options below as `props`, and each part takes its slot's props as its second argument, like `collapsible.panel(h.div, { keepMounted: true })`.
+
+### Collapsible `props`
+
+<TypeTable
+  path="../../packages/core/src/components/collapsible/collapsible.ts"
+  name="CollapsibleOptions"
+/>
+
+### `collapsible.trigger`
+
+The trigger takes no props of its own, only the attributes you chain on its element.
+
+### `collapsible.panel`
+
+<TypeTable
+  path="../../packages/core/src/components/collapsible/collapsible.ts"
+  name="CollapsiblePanelProps"
+/>
+
+### State
+
+What `state` and `stateOf(slot)` return. The trigger and the panel
+get the same state as the collapsible.
+
+<StateTable
+  path="../../packages/core/src/components/collapsible/collapsible.ts"
+  name="CollapsibleState"
+/>
+
+### Reasons
+
+`details.reason` says why the panel opened or closed.
+
+<ReasonTable
+  path="../../packages/core/src/components/collapsible/collapsible.ts"
+  name="CollapsibleOpenChangeReason"
+/>
+
+### Controller
+
+Create one with `createCollapsibleController()` from `@ui-sdk/effect/collapsible` and pass it as `controller` in `props`.
+
+Every write method takes an optional `{ reason, event }`, and returns `false` when the change was canceled or changed nothing.
+
+<ControllerTable
+  path="../../packages/core/src/components/collapsible/collapsible.ts"
+  name="CollapsibleController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new state first, then the details. Collapsible has more than one event, so pass `onEmit` a function and match the tag.
+
+| Event                | From          | `args`                                                       |
+| -------------------- | ------------- | ------------------------------------------------------------ |
+| `OpenChange`         | `Collapsible` | `[open, details]`: the new state, and the [reason](#reasons) |
+| `OpenChangeComplete` | `Collapsible` | `[open]`, after the panel's animation                        |
+
+## Accessibility
+
+The collapsible follows the [WAI-ARIA disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/). The trigger says whether the panel is open with `aria-expanded`, and points to the panel with `aria-controls` while it's mounted. Every line below is an automated test.
+
+### Keyboard
+
+| Key          | Does                                                   |
+| ------------ | ------------------------------------------------------ |
+| Enter, Space | Opens or closes the panel. Focus stays on the trigger. |
+| Tab          | Moves from the trigger into an open panel              |
+
+Closing a panel while focus is inside it moves focus back to the trigger.
+
+### Tested Behavior
+
+<SpecList
+  spec="collapsible"
+  only={["opening and closing", "keyboard", "mounting"]}
+/>
+
+Beyond the pattern's baseline:
+
+<SpecList spec="collapsible.enhancements" />
+
+Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:
+
+<SpecList spec="collapsible.sr" />

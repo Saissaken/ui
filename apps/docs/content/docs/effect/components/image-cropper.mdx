@@ -1,0 +1,374 @@
+---
+title: Image Cropper
+description: Choose the part of an image to keep by moving and resizing a selection, or by panning and zooming the image under it.
+---
+
+Use an image cropper to choose the part of a photo to keep, like a profile picture or a cover image. The crop is a box in the image's own pixels, with a quarter-turn rotation and a flip, ready to pass to [`cropImage`](../../core/image).
+
+<ComponentExample
+  name="image-cropper/basic"
+  inspect
+  caption="Pick a ratio, drag the selection or one of its handles, then press Crop. Tab to the selection and use the arrow keys, with Shift to move further."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`ImageCropper` hands its `view` these parts. Use them in the following composition:
+
+```text
+cropper.root
+├── cropper.viewport
+│   ├── cropper.image
+│   ├── cropper.selection
+│   │   └── cropper.grid
+│   └── cropper.handle
+├── cropper.zoom
+├── cropper.rotate
+└── cropper.flip
+```
+
+- **cropper.root** holds the crop and the image's `src`, and is a group around the parts.
+- **cropper.viewport** is the area the image shows in. Give it a size, and its padding keeps the image off its edges.
+- **cropper.image** is the image, turned and flipped. Put it on an `img` and give it `alt`.
+- **cropper.selection** shows the crop over the image. It's a slider you drag or move with the arrow keys.
+- **cropper.grid** draws lines across the selection, in thirds, for you to style.
+- **cropper.handle** resizes the selection from one edge or corner, its `position`, like `"se"` for the bottom right. It goes beside the selection, not inside it, and sits on its edge or corner. Key each handle by its position and give it an `id` of its own, like `h.id("handle", position)`.
+- **cropper.zoom** is a range input from 1, the largest crop, to `maxZoom`. Put it on an `input`.
+- **cropper.rotate** turns the image a quarter clockwise.
+- **cropper.flip** mirrors the image left to right, or top to bottom with `direction: "vertical"` in its props.
+
+The viewport, image and selection are needed. The rest are optional.
+
+## Usage
+
+Call `ImageCropper` in your view and put its parts together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { ImageCropper } from "@ui-sdk/effect/image-cropper"
+import { Schema } from "effect"
+
+const handles = ["nw", "se"] as const
+
+const CoverPhoto = Html.component({
+  name: "CoverPhoto",
+  props: Schema.Struct({ src: Schema.String }),
+  model: Schema.String,
+  message: Schema.Never,
+}).make({
+  init: ($) => $.props.src,
+  update: ($) => $.model,
+  view: (h, src) =>
+    ImageCropper(h, {
+      props: { src, aspectRatio: 3 },
+      view: (cropper) =>
+        cropper
+          .root(h.div)
+          .attr("aria-label", "Cover photo")
+          .children(
+            cropper.viewport(h.div).children(
+              cropper.image(h.img).attr("alt", "Your cover photo"),
+              cropper.selection(h.div),
+              ...handles.map((position) =>
+                cropper.handle(h.div.key(position), {
+                  id: h.id("handle", position),
+                  position,
+                })
+              )
+            )
+          ),
+    }),
+})
+
+export { CoverPhoto }
+```
+
+Name the cropper with an `aria-label` on its root. Until the image loads, the root has `data-loading` and `aria-busy`, and the selection is hidden. The crop then starts in the middle at `aspectRatio`, four fifths as large as the image allows so its edges show, or as large as it allows in a frame, unless you pass `defaultCrop`:
+
+```ts
+ImageCropper(h, {
+  props: { src, defaultCrop: { x: 40, y: 40, width: 320, height: 240 } },
+  view: (cropper) => cropper.root(h.div).attr("aria-label", "Photo"),
+})
+```
+
+## Aspect Ratio
+
+Set `aspectRatio` to keep the crop's width over its height, like `1` for a square or `16 / 9`. Changing it fits the crop to the new ratio about its middle. Without one, the crop is free, and holding Shift while dragging a handle keeps its current ratio. `minWidth` and `minHeight` stop it getting too small, in image pixels.
+
+<ComponentExample
+  name="image-cropper/aspect-ratio"
+  caption="Choose Square or Wide, then drag an edge. Flip mirrors the image and the crop with it."
+/>
+
+## Frame Mode
+
+Set `mode: "frame"` for an avatar editor. The selection stays still and as large as it fits, and you pan the image under it with a drag, and zoom with the wheel, a pinch or the zoom input. Handles don't show in a frame.
+
+`shape: "circle"` rounds the selection, but the crop is still its box, so pass `shape: "circle"` to `cropImage` too. Here, Save Avatar runs a Command that crops a 128 pixel round file with `cropImage` from `@ui-sdk/effect/image`:
+
+<ComponentExample
+  name="image-cropper/avatar"
+  caption="Drag the image or move the zoom, then press Save Avatar. The new avatar shows beside the button."
+/>
+
+## Rotate and Flip
+
+`cropper.rotate` turns the image a quarter clockwise, and R does the same from the keyboard, with Shift to turn it back. `cropper.flip` mirrors the image. The crop turns and flips with the image, so it keeps the same part of the photo. Its `x` and `y` count from the top left of the image as it shows, turned and flipped, which is what `cropImage` takes.
+
+## Disabled
+
+Set `disabled: true`. The selection and handles can't be focused or dragged, and the zoom input and buttons are disabled.
+
+```ts
+ImageCropper(h, {
+  props: { src, disabled: true },
+  view: (cropper) => cropper.root(h.div).attr("aria-label", "Photo"),
+})
+```
+
+## Controlled
+
+Pass `crop` from your Model and update it from the `CropChange` event. Each change carries a [reason](#reasons), like `drag`, `step-key` or `zoom-input`. To keep the current crop, pass `onCropChange` in `props` and call `details.cancel()` there.
+
+`CropChange` is emitted on every step of a drag and once the image loads. `CropCommit` is emitted once, when the drag, key press or wheel ends, so use it to save. A controller from `createImageCropperController()` sets the crop from anywhere:
+
+```ts
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import {
+  createImageCropperController,
+  ImageCropper,
+} from "@ui-sdk/effect/image-cropper"
+import { Schema } from "effect"
+
+const controller = createImageCropperController()
+
+const Message = UiSchema.TaggedEnum({
+  Committed: { reason: Schema.String },
+})
+
+const Photo = Html.component({
+  name: "Photo",
+  model: Schema.String,
+  message: Message,
+}).make({
+  init: () => "",
+  update: ($, message) =>
+    Message.match(message, {
+      Committed: ({ reason }) => $.set(reason),
+    }),
+  view: (h) =>
+    h.div.children(
+      ImageCropper(h, {
+        props: { src: "/photo.jpg", controller },
+        onEmit: (event) =>
+          event._tag === "CropCommit"
+            ? Message.Committed({ reason: event.args[1].reason })
+            : undefined,
+        view: (cropper) =>
+          cropper
+            .root(h.div)
+            .attr("aria-label", "Photo")
+            .children(
+              cropper
+                .viewport(h.div)
+                .children(
+                  cropper.image(h.img).attr("alt", "Your photo"),
+                  cropper.selection(h.div)
+                )
+            ),
+      }),
+      h.button
+        .attr("type", "button")
+        .on("click", () => {
+          controller.setZoom(2)
+          return undefined
+        })
+        .children("Zoom In")
+    ),
+})
+
+export { Photo }
+```
+
+See [State and Events](../state-and-events) for controlled state, cancellation and debugging.
+
+## Custom Rendering
+
+Put every part on any element, and read the cropper's state with `stateOf("root")` to choose what to show beside them. It has the `crop`, the `zoom`, and whether it's `loading`, has an `error` or is `dragging`:
+
+```ts
+ImageCropper(h, {
+  props: { src },
+  view: (cropper) => {
+    const state = cropper.stateOf("root")
+    return cropper
+      .root(h.div)
+      .attr("aria-label", "Photo")
+      .children(
+        cropper
+          .viewport(h.div)
+          .children(
+            cropper.image(h.img).attr("alt", "Your photo"),
+            cropper.selection(h.div)
+          ),
+        state.loading ? h.p.children("Loading…") : null,
+        state.error ? h.p.children("The image didn't load.") : null,
+        h.output.children(`${Math.round(state.zoom * 100)}%`)
+      )
+  },
+})
+```
+
+See [Parts and Composition](../parts-and-composition) for how parts merge with your elements, and [State](#state) for each part's fields, which `stateOf(slot, props)` returns.
+
+## Styling
+
+Parts are unstyled, apart from the positions they need: the viewport is `position: relative` with `overflow: hidden`, and the image, the selection and each handle get their place as inline styles in pixels. A handle's place is the point on its edge or corner, so give it a size and center it with `translate: -50% -50%`. Give the viewport a size too.
+
+A box viewport fits the whole image, so set its `aspect-ratio` to `--image-cropper-aspect-ratio`. A wide `box-shadow` on the selection dims the image outside it. Show the grid only while `data-dragging` is on it.
+
+Each part has a `data-slot`, such as `image-cropper-selection`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+### `cropper.viewport` [#styling-imagecropperviewport]
+
+<CssVariables component="image-cropper" part="viewport" />
+
+## Data Attributes
+
+### `cropper.root` [#data-attributes-imagecropper]
+
+<DataAttributes component="image-cropper" part="root" />
+
+### `cropper.viewport` [#data-attributes-imagecropperviewport]
+
+<DataAttributes component="image-cropper" part="viewport" />
+
+### `cropper.image` [#data-attributes-imagecropperimage]
+
+<DataAttributes component="image-cropper" part="image" />
+
+### `cropper.selection` [#data-attributes-imagecropperselection]
+
+<DataAttributes component="image-cropper" part="selection" />
+
+### `cropper.grid` [#data-attributes-imagecroppergrid]
+
+<DataAttributes component="image-cropper" part="grid" />
+
+### `cropper.handle` [#data-attributes-imagecropperhandle]
+
+<DataAttributes component="image-cropper" part="handle" />
+
+### `cropper.zoom` [#data-attributes-imagecropperzoom]
+
+<DataAttributes component="image-cropper" part="zoom" />
+
+### `cropper.rotate` [#data-attributes-imagecropperrotate]
+
+<DataAttributes component="image-cropper" part="rotate" />
+
+### `cropper.flip` [#data-attributes-imagecropperflip]
+
+<DataAttributes component="image-cropper" part="flip" />
+
+## API Reference
+
+`ImageCropper` takes the options below as `props`, and each part takes its slot's props as its second argument, like `cropper.handle(h.div, { position })`.
+
+### ImageCropper `props`
+
+<TypeTable
+  path="../../packages/core/src/components/image-cropper/image-cropper.ts"
+  name="ImageCropperOptions"
+/>
+
+### `cropper.handle`
+
+<TypeTable
+  path="../../packages/core/src/components/image-cropper/image-cropper.ts"
+  name="ImageCropperHandleProps"
+/>
+
+### `cropper.flip`
+
+<TypeTable
+  path="../../packages/core/src/components/image-cropper/image-cropper.ts"
+  name="ImageCropperFlipProps"
+/>
+
+### State
+
+What `state` and `stateOf(slot, props)` return. Every part gets the cropper's state.
+
+<StateTable
+  path="../../packages/core/src/components/image-cropper/image-cropper.ts"
+  name="ImageCropperState"
+/>
+
+Handles add their own:
+
+<StateTable
+  path="../../packages/core/src/components/image-cropper/image-cropper.ts"
+  name="ImageCropperHandleState"
+/>
+
+### Reasons
+
+`details.reason` says why the crop changed.
+
+<ReasonTable
+  path="../../packages/core/src/components/image-cropper/image-cropper.ts"
+  name="ImageCropperCropChangeReason"
+/>
+
+### Controller
+
+Create one with `createImageCropperController()` from `@ui-sdk/effect/image-cropper` and pass it as `controller` in `props`.
+
+Each write method takes an optional `{ reason, event }`, runs the change callback and emits `CropChange` like a drag, and returns `false` when nothing changed or the change is canceled.
+
+<ControllerTable
+  path="../../packages/core/src/components/image-cropper/image-cropper.ts"
+  name="ImageCropperController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new crop first, then the details.
+
+| Event        | From           | `args`                                                            |
+| ------------ | -------------- | ----------------------------------------------------------------- |
+| `CropChange` | `ImageCropper` | `[crop, details]`: the new crop and the [reason](#reasons)        |
+| `CropCommit` | `ImageCropper` | `[crop, details]`: the crop once the interaction ends, its reason |
+
+## Accessibility
+
+No WAI-ARIA pattern covers an image cropper, so it's built from ones that do. The cropper is a group. The selection and each handle follow the [WAI-ARIA slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), and say the crop in words, like "300 by 300 pixels, at 50, 0". The zoom is a native range input that says its level, like "125%".
+
+The selection, handles and zoom are named in English by default. Chain an `aria-label` on them to name them in another language.
+
+### Keyboard
+
+| Key                 | Does                                                     |
+| ------------------- | -------------------------------------------------------- |
+| Arrow keys          | Move the selection, or on a handle, move its edges       |
+| Shift with an arrow | Moves ten times as far                                   |
+| Plus or Minus       | Zooms in or out, about the crop's middle                 |
+| R                   | Turns the image a quarter clockwise, or back with Shift  |
+| Escape              | During a drag, puts the crop back where the drag started |
+
+Each key press commits, like the end of a drag.
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="image-cropper" />

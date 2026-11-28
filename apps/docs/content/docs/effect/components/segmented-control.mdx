@@ -1,0 +1,300 @@
+---
+title: Segmented Control
+description: Pick one of a few options from a row of buttons, with an indicator that slides to the choice.
+---
+
+Use a segmented control to switch between a few views or settings, like List and Grid. It works like a radio group, with one value and a single tab stop, and its indicator slides to the checked item.
+
+<ComponentExample
+  name="segmented-control/basic"
+  caption="Choose Grid, then use the arrow keys to move between views. The label above names the control, as in any field."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`SegmentedControl` hands its `view` these parts. Use them in the following composition:
+
+```text
+control.root
+├── control.indicator
+├── control.item
+├── control.input
+├── control.item
+└── control.input
+```
+
+Give each item a `value` in its slot props, and put its `input` part, the hidden native radio, right after it with the same props. Key both, since they're in a list. The control's value is the checked item's value, and the indicator sits behind that item. Render the indicator while `present("indicator")` says so.
+
+## Usage
+
+Import the parts and put them together:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { SegmentedControl } from "@ui-sdk/effect/segmented-control"
+import { Schema } from "effect"
+
+const views = [
+  { value: "list", label: "List" },
+  { value: "grid", label: "Grid" },
+]
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    SegmentedControl(h, {
+      props: { defaultValue: "list" },
+      view: (control) =>
+        control
+          .root(h.div)
+          .attr("aria-label", "View")
+          .children(
+            control.present("indicator") ? control.indicator(h.span) : null,
+            ...views.flatMap((view) => {
+              const item = { value: view.value }
+              return [
+                control
+                  .item(h.button.key(view.value), item)
+                  .children(view.label),
+                control.input(h.input.key(`${view.value}-input`), item),
+              ]
+            })
+          ),
+    }),
+})
+
+export { Example }
+```
+
+Name the control with `aria-label` on its root, or put it in a [Field](./field) whose `label` part names it. Without `defaultValue`, nothing starts checked and Tab enters on the first enabled item.
+
+## Indicator
+
+The `indicator` part measures the checked item. Position it inside the control and use its [CSS variables](#styling-indicator) to draw the background that slides to the choice. It measures again when an item or the control changes size, and has no box while nothing is checked. It gets `data-visible` once it has a position. Until then, like on a page rendered on the server before its script runs, its variables are unset, so hide it while it's `:not([data-visible])`.
+
+<StyleTabs>
+
+```css
+[data-slot="segmented-control"] {
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+}
+
+[data-slot="segmented-control-indicator"] {
+  position: absolute;
+  z-index: -1;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
+  transition-property: top, left, width, height;
+  transition-duration: 200ms;
+
+  &[data-activation-direction="none"] {
+    transition: none;
+  }
+}
+```
+
+```ts
+control
+  .root(h.div)
+  .attr("aria-label", "View")
+  .class("relative isolate inline-flex")
+  .children(
+    control.present("indicator")
+      ? control
+          .indicator(h.span)
+          .class(
+            "absolute -z-1 top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) w-(--segmented-control-indicator-width) h-(--segmented-control-indicator-height) transition-[top,left,width,height] duration-200 data-[activation-direction=none]:transition-none"
+          )
+      : null,
+    ...items
+  )
+```
+
+</StyleTabs>
+
+Skip the transitions while `data-activation-direction` is `"none"`, so the indicator doesn't slide in on its first placement. After that it says which way the checked item moved: `left`, `right`, `up` or `down`.
+
+Give it `{ followHover: true }` as its slot props, in both `present("indicator", props)` and `indicator(h.span, props)`, and it follows the item under the pointer instead, then goes back to the checked item when the pointer leaves the control. It passes over disabled items.
+
+## Vertical
+
+Set `orientation: "vertical"` to stack the items. Arrow keys on both axes still move between them, as in any radio group, and `data-orientation` on every part lets one stylesheet lay out both directions.
+
+<ComponentExample
+  name="segmented-control/vertical"
+  caption="Choose Bottom, then press the Up arrow. The indicator follows down the column."
+/>
+
+## Disabled
+
+Set `disabled` in the control's `props`, or in one item's slot props, like `{ value: "lifetime", disabled: true }`, given to its `item` and `input`. Disabled items can't be focused or checked, and arrow keys skip them. A disabled control submits nothing.
+
+<ComponentExample
+  name="segmented-control/disabled"
+  caption="The Theme control is disabled. In Billing period, Lifetime is disabled, so the arrow keys move between Monthly and Yearly."
+/>
+
+## Controlled
+
+Pass `value` from your Model and update it from the `ValueChange` event. Call `details.cancel()` in an `onValueChange` callback in `props` to keep the current value; a canceled change emits nothing. A [controller](#controller) from `createSegmentedControlController()`, made outside the component, checks an item from anywhere, like the Show Month button below. Create one controller per mounted control.
+
+<ComponentExample
+  name="segmented-control/controlled"
+  caption="Choose Day, then press Show Month. The console logs each change and its reason."
+/>
+
+See [State and Events](../state-and-events) for controlled state, cancellation and debugging.
+
+## Form
+
+Each item's `input` part is a hidden native radio, so the control takes part in forms. Set `name` to submit the checked value; nothing submits without a name or a checked item. `required` blocks submission until there's a choice, `form` joins a form by its id from elsewhere on the page, and a reset returns to `defaultValue`.
+
+<ComponentExample
+  name="segmented-control/form"
+  caption="Choose Dark and Compact, then press Save. The console logs both values, and Reset returns each control to its default."
+/>
+
+## Read-Only
+
+Set `readOnly` to keep the value while still letting people focus the items. Arrow keys move focus without checking anything, and the value still submits with a form.
+
+## Loop
+
+Arrow keys wrap from the last item to the first. Set `loop` to `false` to stop at the ends.
+
+```ts
+SegmentedControl(h, {
+  props: { defaultValue: "list", loop: false },
+  view: (control) => control.root(h.div).attr("aria-label", "View").children(...),
+})
+```
+
+## Styling
+
+Parts are unstyled. Use `data-checked` and `data-unchecked` for the checked item, and `data-disabled`, `data-readonly` and `data-required` for the rest. `data-orientation` is on the control and the indicator.
+
+Each part has a `data-slot`, such as `segmented-control-item`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+### `control.indicator` [#styling-indicator]
+
+<CssVariables component="segmented-control" part="indicator" />
+
+## Data Attributes
+
+### `control.root` [#data-attributes-root]
+
+<DataAttributes component="segmented-control" part="root" />
+
+### `control.item` [#data-attributes-item]
+
+<DataAttributes component="segmented-control" part="item" />
+
+### `control.indicator` [#data-attributes-indicator]
+
+<DataAttributes component="segmented-control" part="indicator" />
+
+## API Reference
+
+`SegmentedControl` takes the options below as `props`, and each part takes its slot's props as its second argument, like `control.item(h.button, { value: "list" })`.
+
+### SegmentedControl `props`
+
+<TypeTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlOptions"
+/>
+
+### `control.item`
+
+<TypeTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlItemProps"
+/>
+
+### `control.indicator`
+
+<TypeTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlIndicatorProps"
+/>
+
+### State
+
+What `state` and `stateOf(slot)` return. Pass an item's props to read its state, like `stateOf("item", { value })`.
+
+<StateTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlState"
+/>
+
+<StateTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlItemState"
+/>
+
+<StateTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlIndicatorState"
+/>
+
+### Reasons
+
+`details.reason` says why the checked value changed.
+
+<ReasonTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createSegmentedControlController()` from `@ui-sdk/effect/segmented-control` and pass it as `controller` in `props`.
+
+Every write method takes an optional `{ reason, event }`, runs the change callback and emits its event like a press, and returns `false` when the change is canceled.
+
+<ControllerTable
+  path="../../packages/core/src/components/segmented-control/segmented-control.ts"
+  name="SegmentedControlController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new value first, then the details.
+
+| Event         | From               | `args`                                                            |
+| ------------- | ------------------ | ----------------------------------------------------------------- |
+| `ValueChange` | `SegmentedControl` | `[value, details]`: the checked value, and the [reason](#reasons) |
+
+## Accessibility
+
+A segmented control is a radio group, so it follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) and behaves like native radios that share a name. The `item` part gives a button the `radio` role, and the `input` part after it is a hidden native radio that takes part in forms. The indicator is presentational, so screen readers skip it.
+
+### Keyboard
+
+| Key        | Does                                                                   |
+| ---------- | ---------------------------------------------------------------------- |
+| Tab        | Moves into the control, onto the checked item or the first enabled one |
+| Arrow keys | Move to the next or previous item and check it, skipping disabled ones |
+| Space      | Checks the focused item                                                |
+| Enter      | Submits its form                                                       |
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="segmented-control" />

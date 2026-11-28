@@ -1,0 +1,721 @@
+---
+title: Menu
+description: Choose actions and settings from a button or a context menu.
+---
+
+Start with a trigger and a few actions. Add groups, checkboxes, radio choices, or submenus as the task grows. The menu handles focus, arrow keys, typeahead, and dismissal.
+
+<ComponentExample
+  name="menu/basic"
+  inspect
+  caption="Press Open Menu and choose an item, with the pointer or the arrow keys and Enter. The menu closes and the console logs your choice."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Menu` hands its `view` these parts. Use them in the following composition:
+
+```text
+menu.trigger
+menu.content
+├── menu.item
+└── menu.item
+```
+
+Menu has no element of its own, so its view returns the trigger and content in `contents(h)`. Render the content while `present("content")` says so.
+
+Give items a `value`, key each by it, and turn the menu's `Action` event into a message to run the selected command. A group and its label can organize related actions: give the group an `id`, and its label the same `id` and that `id` as its `group`. A separator divides them without becoming a focus stop.
+
+To keep an item pending, return a promise from `onAction` in the menu's `props`, or from an item's `onSelect`. It gets `data-pending`, `aria-busy` and `aria-disabled`, the menu stays open, and choosing it again does nothing until the promise settles. The menu closes once it resolves. A rejection keeps it open and puts the reason in the item’s `error` state until the next try. After a second, screen readers hear `pendingAnnouncement`, “Loading” by default.
+
+## Usage
+
+Call `Menu` in your view and put its parts together:
+
+```ts
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Menu } from "@ui-sdk/effect/menu"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const actions = [
+  { value: "rename", label: "Rename" },
+  { value: "duplicate", label: "Duplicate" },
+]
+
+const Message = UiSchema.TaggedEnum({ Chose: { value: Schema.String } })
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.String,
+  message: Message,
+}).make({
+  init: () => "",
+  update: ($, message) =>
+    Message.match(message, { Chose: ({ value }) => $.set(value) }),
+  view: (h) =>
+    Menu(h, {
+      onEmit: (event) =>
+        event._tag === "Action"
+          ? Message.Chose({ value: event.args[0] })
+          : undefined,
+      view: (menu) =>
+        contents(h).children(
+          menu.trigger(h.button).children("Actions"),
+          menu.present("content")
+            ? menu
+                .content(h.div)
+                .children(
+                  ...actions.map((action) =>
+                    menu
+                      .item(h.div.key(action.value), { value: action.value })
+                      .children(action.label)
+                  )
+                )
+            : null
+        ),
+    }),
+})
+
+export { Example }
+```
+
+## Submenus
+
+A submenu is a `Menu` inside the content, given the menu's `api` as its `parent`. Its `trigger` is the item that opens it, and its content renders while its own `present("content")` says so. Hover or press the arrow key toward a submenu to open it. The menu lets a pointer travel diagonally into the submenu without accidentally choosing an item it passes over. Escape closes only the submenu and returns focus to its trigger, as the menu pattern asks. The root menu's `Action` event covers the items in its submenus too.
+
+```ts
+Menu(h, {
+  key: "find",
+  props: { parent: menu.api },
+  view: (sub) =>
+    contents(h).children(
+      sub.trigger(h.div).children("Find"),
+      sub.present("content")
+        ? sub
+            .content(h.div)
+            .children(
+              sub
+                .item(h.div.key("find-next"), { value: "find-next" })
+                .children("Find next")
+            )
+        : null
+    ),
+})
+```
+
+<ComponentExample
+  name="menu/submenu"
+  caption="Open Edit, then Find or Transform. Use the arrows to enter and leave each level; choosing an action closes the menu tree."
+/>
+
+## Shortcuts
+
+An item’s `shortcut` sets `aria-keyshortcuts`. Show the keys in a `shortcut` part, with `formatShortcut(keys, menu.state.apple)` from `@ui-sdk/effect/shortcuts`: `mod+s` reads as Command+S on Apple platforms and Control+S elsewhere. `menu.state.apple` stays neutral until the menu runs in the browser, so the server's HTML and the first render match.
+
+```ts
+menu
+  .item(h.div.key("save"), { value: "save", shortcut: "mod+s" })
+  .children(
+    "Save",
+    menu.shortcut(h.span).children(formatShortcut("mod+s", menu.state.apple))
+  )
+```
+
+In markup, this is a hint: your app owns the key handler. [Data menus](#menus-as-data) also register their shortcuts while closed. Letters and digits match physical keys, including combinations such as Option+N.
+
+<ComponentExample
+  name="menu/shortcuts"
+  caption="Open File to see shortcut hints for your platform. Choose an item to report its action; this markup example does not register global shortcuts."
+/>
+
+## Icons
+
+Put decorative icons in the `itemIcon` part so screen readers and typeahead ignore them. Give it the item's value as its `item`. `mirror: true` flips a directional icon in right-to-left text. An icon-only item still needs an `aria-label`.
+
+`data-has-icon` on items and `data-has-icons` on the menu let text line up when only some items have icons.
+
+<ComponentExample
+  name="menu/icons"
+  caption="Open Share and type an item’s name. The icons aren’t part of the item’s accessible name or the text typeahead matches."
+/>
+
+## Checkboxes
+
+Checkbox items toggle independently and stay open by default. Pass `checked` and update it from the menu's `CheckedChange` event, or pass `defaultChecked` for an uncontrolled item. An `itemIndicator` part renders the check while `present("item-indicator", props)` says so; give it `item: "checkbox-item"` and the item's value as `itemKey`. `keepMounted: true` preserves its space while unchecked. Style `data-checked` and `data-unchecked` for each state.
+
+```ts
+const indicator = {
+  item: "checkbox-item" as const,
+  itemKey: "minimap",
+  keepMounted: true,
+}
+
+menu
+  .checkboxItem(h.div.key("minimap"), { value: "minimap" })
+  .children(
+    menu.present("item-indicator", indicator)
+      ? menu.itemIndicator(h.span, indicator).children("✓")
+      : null,
+    "Minimap"
+  )
+```
+
+<ComponentExample
+  name="menu/checkboxes"
+  caption="Open View and toggle Status bar or Minimap. The menu stays open so you can change several settings, and the console logs each one."
+/>
+
+## Radio Group
+
+Radio items choose one value in their group and stay open by default. Pass `value` and update it from the menu's `ValueChange` event, or pass `defaultValue` for an uncontrolled group. Give the group a `name`, and each radio item that `name` as its `group`. The name identifies the group in `details.group`. An indicator in a radio item takes `item: "radio-item"`, the item's value as `itemKey`, and the group's name as `group`.
+
+<ComponentExample
+  name="menu/radio-group"
+  caption="Open Panel and choose a position. Only one item in each group is checked, the menu stays open, and the console logs the change."
+/>
+
+## Context Menu
+
+A `contextTrigger` part opens the menu at a right-click or long press. Give the area a tab stop, `tabindex="0"`, so Shift+F10 and the context-menu key can open it from the keyboard. Right-clicking elsewhere in the same area repositions an open menu.
+
+Set `disabled: true` in its props to leave that area’s native browser menu available. Context triggers can pass a payload too.
+
+<ComponentExample
+  name="menu/context-menu"
+  caption="Right-click or long-press the area, or focus it and press Shift+F10. Choose an action and the console logs it."
+/>
+
+## Placement
+
+`side` and `align` choose the starting position. The menu flips or shifts when it does not fit; `data-side` reports where it ended up. Logical alignment and submenu keys follow the surrounding text direction. See the shared [popup guide](../popups) for the positioning contract.
+
+```ts
+const placement = { side: "right", align: "start" } as const
+
+menu.present("content", placement)
+  ? menu.content(h.div, placement).children(/* The items. */)
+  : null
+```
+
+## Offsets and Collision Padding
+
+`sideOffset` sets the gap, `alignOffset` shifts along the anchor, and `collisionPadding` leaves room around the viewport. Use `--anchor-width` to match the trigger's width and `--available-height` to scroll a long list.
+
+```ts
+const placement = { sideOffset: 8, alignOffset: -4, collisionPadding: 24 }
+```
+
+## Modal
+
+The default `modal: "pointer"` consumes an outside press while closing the menu. `true` also locks scrolling and makes the page inert. `false` lets the outside press reach its target after closing.
+
+```ts
+Menu(h, { props: { modal: false }, view })
+```
+
+## Submenu Delay
+
+`delay` is the hover wait in milliseconds, 100 by default. It applies to the submenus directly inside that menu. Set it in a submenu's props to change the delay for the next level.
+
+```ts
+Menu(h, {
+  props: { delay: 300 },
+  view: (menu) =>
+    contents(h).children(
+      menu.trigger(h.button).children("File"),
+      menu.present("content")
+        ? menu.content(h.div).children(
+            Menu(h, {
+              key: "recent",
+              props: { parent: menu.api, delay: 0 },
+              view: (sub) =>
+                contents(h).children(
+                  sub.trigger(h.div).children("Open recent"),
+                  sub.present("content")
+                    ? sub.content(h.div).children(/* The files. */)
+                    : null
+                ),
+            })
+          )
+        : null
+    ),
+})
+```
+
+## Keyboard Navigation
+
+Arrow keys wrap by default; `loop: false` stops at the ends. Typing finds an item by name. If an item has extra descriptive text, set `label` to the text typeahead should match. `label` does not replace its accessible name; use `aria-label` for that.
+
+```ts
+Menu(h, {
+  props: { loop: false },
+  view: (menu) =>
+    contents(h).children(
+      menu.trigger(h.button).children("Status"),
+      menu.present("content")
+        ? menu.content(h.div).children(
+            menu
+              .item(h.div.key("busy"), {
+                value: "busy",
+                label: "Do not disturb",
+              })
+              .children(
+                "Do not disturb",
+                h.span.children("Notifications are muted")
+              )
+          )
+        : null
+    ),
+})
+```
+
+A menu holds items, groups and separators. For a text field beside a list of choices, like a search box or a rename field, use a [Popover](./popover). The field keeps its keys there, while in a menu the pointer moves focus from item to item.
+
+## Focus After Closing
+
+When the menu closes with focus inside it, focus returns to the trigger. If an action removes the trigger or moves people on to something else, set `finalFocus` in the content's props to a selector, an element or a function returning one, or to `"none"` to leave focus where the action put it. See [popup focus](../popups#focus) for the shared focus rules.
+
+```ts
+menu.content(h.div, { finalFocus: "#file-list" })
+```
+
+## Disabled Items
+
+Disabled items remain focusable so people can discover them, but cannot run or open a submenu. A disabled trigger is a native disabled button and cannot receive focus. Add `focusableWhenDisabled: true` to keep it in the tab order, so it can host a tooltip that says why; presses still do nothing.
+
+<ComponentExample
+  name="menu/disabled"
+  caption="Open Document and move through its items with the arrow keys. Disabled actions remain discoverable but cannot run; Locked cannot open a menu."
+/>
+
+## Keeping the Menu Open
+
+Plain items close when selected; checkbox and radio items stay open. `closeOnSelect` changes either default. An item's `onSelect` can also prevent the default event to keep it open for one action.
+
+```ts
+menu
+  .item(h.div.key("zoom-in"), { value: "zoom-in", closeOnSelect: false })
+  .children("Zoom in")
+menu
+  .checkboxItem(h.div.key("fit"), { value: "fit", closeOnSelect: true })
+  .children("Fit to window")
+```
+
+## Container
+
+Menus render in place and use the top layer. `container` moves the popup to another element; submenus remain inside their parent popup. Pass the actual element after it exists, as the [popup guide](../popups) explains.
+
+```ts
+menu.content(h.div, { container: panel })
+```
+
+## Animation
+
+The menu stays mounted through an exit animation. `data-starting-style`, `data-ending-style`, `data-side`, and `--transform-origin` describe the transition. `keepMounted: true` on the content leaves the closed content hidden afterward, and `present("content")` stays true; the `OpenChangeComplete` event reports when it finishes.
+
+<ComponentExample
+  name="menu/animation"
+  caption="Open Animated, then its More tools submenu, and close them. The console logs Opening or Closing, then when the animation finishes."
+/>
+
+## Presentation
+
+`presentation: "auto"` uses a sheet on small touch screens and a popover elsewhere; `"sheet"` always requests a sheet. The sheet keeps menu roles and keys. Submenus replace the current level, and Escape or the arrow toward the parent goes back. Context menus and menus in a menubar remain popovers.
+
+A sheet renders its content inside a `viewport` part while `present("viewport")` is true, so render the content there too:
+
+```ts
+const content = menu.content(h.div).children(/* The items. */)
+
+menu.present("content")
+  ? menu.present("viewport")
+    ? menu.viewport(h.div).children(content)
+    : content
+  : null
+```
+
+Use `data-presentation` or the content’s `presentation` state for the two layouts. Leave a sheet’s translation to the SDK. `--sheet-backdrop` sets its dimming color, and the sheet is modal unless `modal` is false. The [popup guide](../popups) covers shared presentation behavior.
+
+<ComponentExample
+  name="menu/presentation"
+  caption="Open Options as a sheet, enter Move to, then go back or choose a destination. You can drag downward to dismiss the sheet."
+/>
+
+## Controlled
+
+Pass `open` from your Model and update it from the `OpenChange` event. A change carries a reason; to refuse it, pass `onOpenChange` in `props` and call `details.cancel()` there. A controller can open the menu from another control; see [state and events](../state-and-events) and [controllers](../controllers) for that shared pattern.
+
+```ts
+const Message = UiSchema.TaggedEnum({ ChangedOpen: { open: Schema.Boolean } })
+
+Menu(h, {
+  props: { open: model.open },
+  onEmit: (event) =>
+    event._tag === "OpenChange"
+      ? Message.ChangedOpen({ open: event.args[0] })
+      : undefined,
+  view: (menu) => /* The trigger and content. */,
+})
+```
+
+## Triggers Outside the Menu
+
+Connect external triggers and one menu to a `createMenuController<File>()`. Render each trigger with `ConnectedMenu`, given the same controller, and pass its row as `payload`, which the content reads from `stateOf("content").payload`. Only the active trigger is expanded and receives focus back. Code can also open with a `payload` and `anchor`; the Promise resolves when the menu closes.
+
+<ComponentExample
+  name="menu/payload"
+  caption="Open the actions for different files. One menu shows the active row; opening from code uses the same payload and reports the closing reason."
+/>
+
+## Menus as Data
+
+`items` accepts `MenuData`: actions, groups, checkboxes, radio groups, and submenus. A string is shorthand for an item whose label and value match. Data menus register their shortcuts even while closed; set `itemShortcuts: false` to turn that off.
+
+The `CheckedChange` event reports the checkbox’s value in `details.value`; `ValueChange` reports the radio group’s name in `details.group`. Either change can be canceled from its callback in `props`. You can also render your own parts from the same data while `items` keeps the shortcuts registered. The [lists and menus guide](../lists-and-menus) covers the data shape.
+
+```ts
+const fileMenu: MenuData = [
+  { value: "open", label: "Open…", shortcut: "mod+o" },
+  { type: "separator" },
+  {
+    type: "checkbox",
+    value: "toolbar",
+    label: "Toolbar",
+    defaultChecked: true,
+  },
+  {
+    type: "radio-group",
+    name: "sort",
+    label: "Sort by",
+    defaultValue: "name",
+    items: [
+      { value: "name", label: "Name" },
+      { value: "date", label: "Date modified" },
+    ],
+  },
+  { type: "submenu", label: "Share", items: ["Copy link", "Email"] },
+]
+
+Menu(h, {
+  props: { items: fileMenu },
+  onEmit: (event) =>
+    event._tag === "Action" ? Message.Ran({ value: event.args[0] }) : undefined,
+  view: (menu) => contents(h).children(menu.trigger(h.button).children("File")),
+})
+```
+
+## Links and Custom Rendering
+
+Put an item on a native link, as the shared [composition API](../parts-and-composition) shows. Enter follows the link like a click, preserving its target and modifier-key behavior.
+
+```ts
+menu
+  .item(h.a.key("composition"))
+  .attr("href", "#composition")
+  .children("Composition")
+```
+
+## Custom Rendering
+
+See [Links and Custom Rendering](#links-and-custom-rendering) for a native link. The shared [composition guide](../parts-and-composition) covers choosing elements, and `stateOf(slot, props)` reads each part's state, listed under [State](#state).
+
+## Styling
+
+Use `data-highlighted` for the active item, `data-disabled` for unavailable actions, and `data-checked` for selected settings. Popup sizing and motion hooks are shared with the [styling guide](../styling-and-animation).
+
+Each part has a `data-slot`, such as `menu-item`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+### `menu.content` [#styling-menucontent]
+
+<CssVariables component="menu" part="content" />
+
+### `menu.viewport` [#styling-viewport]
+
+<CssVariables component="menu" part="viewport" />
+
+## Data Attributes
+
+`menu.radioGroup`, `menu.group`, `menu.groupLabel`, `menu.separator` and `menu.shortcut` have no state attributes.
+
+### `menu.trigger` [#data-attributes-menutrigger]
+
+<DataAttributes component="menu" part="trigger" />
+
+### `menu.contextTrigger` [#data-attributes-menucontexttrigger]
+
+<DataAttributes component="menu" part="context-trigger" />
+
+### `menu.content` [#data-attributes-menucontent]
+
+<DataAttributes component="menu" part="content" />
+
+### `menu.item` [#data-attributes-menuitem]
+
+<DataAttributes component="menu" part="item" />
+
+### `menu.checkboxItem` [#data-attributes-menucheckboxitem]
+
+<DataAttributes component="menu" part="checkbox-item" />
+
+### `menu.itemIndicator` [#data-attributes-menuitemindicator]
+
+<DataAttributes component="menu" part="item-indicator" />
+
+### `menu.radioItem` [#data-attributes-menuradioitem]
+
+<DataAttributes component="menu" part="radio-item" />
+
+### `menu.itemIcon` [#data-attributes-menuitemicon]
+
+<DataAttributes component="menu" part="item-icon" />
+
+## API Reference
+
+`Menu` takes the options below as `props`, and each part takes its slot's props as its second argument, like `menu.item(h.div, { value })`.
+
+### Menu `props`
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuOptions"
+  types={{ controller: "MenuController" }}
+/>
+
+### `menu.trigger`
+
+A trigger outside the menu, rendered with `ConnectedMenu`, also takes `controller`.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuTriggerProps"
+/>
+
+### `menu.contextTrigger`
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuContextTriggerProps"
+/>
+
+### `menu.content`
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuContentProps"
+/>
+
+### `menu.item`
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemProps"
+/>
+
+### `menu.checkboxItem`
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuCheckboxItemProps"
+/>
+
+### `menu.radioGroup`
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuRadioGroupProps"
+/>
+
+### `menu.radioItem`
+
+Each radio item also takes its group's `name` as `group`.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuRadioItemProps"
+/>
+
+### `menu.itemIndicator`
+
+It also takes `item`, `"checkbox-item"` or `"radio-item"`, its item's value as `itemKey`, and in a radio item, the group's `name` as `group`.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIndicatorProps"
+/>
+
+### `menu.itemIcon`
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIconProps"
+/>
+
+### Submenu `props`
+
+A submenu is a `Menu` with `parent: menu.api` in its `props`. It takes the same props as the menu, like `open`, `defaultOpen`, `delay` and `controller`, though triggers outside the menu can't connect to its controller.
+
+### `sub.trigger`
+
+A submenu's `trigger` is an item of its parent menu.
+
+<TypeTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuSubTriggerProps"
+/>
+
+### `sub.content`
+
+It takes the same props as `menu.content`.
+
+### `menu.group`, `menu.groupLabel` and `menu.separator`
+
+A group takes an `id`, and its label the same `id` and the group's `id` as `group`. Otherwise these take no props of their own, only the attributes you chain on their elements.
+
+### State
+
+What `state` and `stateOf(slot, props)` return, per part.
+
+`stateOf("trigger")` and `stateOf("context-trigger")`, and a submenu's `stateOf("trigger")`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuTriggerState"
+/>
+
+`stateOf("content")`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuContentState"
+/>
+
+`stateOf("item", { value })`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemState"
+/>
+
+`stateOf("checkbox-item", { value })` and `stateOf("radio-item", { value, group })`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuCheckboxItemState"
+/>
+
+`stateOf("radio-group", { name })`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuRadioGroupState"
+/>
+
+`stateOf("item-indicator", props)`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIndicatorState"
+/>
+
+`stateOf("item-icon", { item })`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuItemIconState"
+/>
+
+### Reasons
+
+`details.reason` says why the menu or a submenu opened or closed.
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuOpenChangeReason"
+/>
+
+For a payload change, it says what opened the menu or took it over.
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuPayloadChangeReason"
+/>
+
+With `dismissible` false, the refused dismissals `DismissAttempt` reports:
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuDismissReason"
+/>
+
+Checkbox items report why they toggled, in `CheckedChange`:
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuCheckedChangeReason"
+/>
+
+Radio groups report why their value changed, in `ValueChange`:
+
+<ReasonTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createMenuController<Payload>()` from `@ui-sdk/effect/menu` and pass it as `controller` in `props`, to the menu and to any `ConnectedMenu` outside it. `Payload` is the type of the data triggers and `open()` pass.
+
+Every write method takes an optional `{ reason, event }`, runs `onOpenChange` and emits `OpenChange`. `open()` also takes `focus`: `"first"`, `"last"`, `"popup"` or `"none"`.
+
+<ControllerTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new state first, then the details.
+
+| Event                       | From                | `args`                                                                      |
+| --------------------------- | ------------------- | --------------------------------------------------------------------------- |
+| `OpenChange`                | `Menu`              | `[open, details]`: the new state, and the [reason](#reasons)                |
+| `OpenChangeComplete`        | `Menu`              | `[open]`, after the animation                                               |
+| `PayloadChange`             | `Menu`              | `[payload, details]`: the content's new payload, and the [reason](#reasons) |
+| `Action`                    | `Menu`              | `[value, { event }]` for every plain item, including items in submenus      |
+| `CheckedChange`             | `Menu`              | `[checked, details]`, with the item's value in `details.value`              |
+| `ValueChange`               | `Menu`              | `[value, details]`, with the group's name in `details.group`                |
+| `DismissAttempt`            | `Menu`              | `[{ reason, event }]`, when a dismissal was refused                         |
+| `ItemSelect`                | `menu.item`         | `[event]`, before the menu closes. Pass `onSelect` to keep it open          |
+| `CheckboxItemCheckedChange` | `menu.checkboxItem` | `[checked, details]`, before the menu's                                     |
+| `RadioGroupValueChange`     | `menu.radioGroup`   | `[value, details]`, before the menu's                                       |
+
+## Accessibility
+
+The menu follows the [WAI-ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList
+  spec="menu"
+  only={[
+    "trigger",
+    "keyboard navigation",
+    "activation",
+    "dismissal",
+    "submenu",
+  ]}
+/>
+
+Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:
+
+<SpecList spec="menu.sr" />

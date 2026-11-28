@@ -1,0 +1,174 @@
+---
+title: Time Input
+description: Type a time one part at a time, on the clock your user's language uses.
+---
+
+Use a Time Input for a time of day, like a meeting or an opening hour. It works like [Date Input](./date-input), with segments for the hour, the minute and, on a 12-hour clock, AM or PM.
+
+<ComponentExample
+  name="date-input/time"
+  caption="Click the hour and type 230, then P. Press ArrowUp or ArrowDown on a part to step it."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`TimeInput` hands its `view` these parts. Use them in the following composition:
+
+```text
+input.root
+├── input.segment
+├── input.segment
+└── input.hiddenInput
+```
+
+The `root` part is a group with one `segment` part for each part of the time, and the text between them. `stateOf("root").segments` lists them in order. Put each segment you type in on an `h.input`, and the text between them on an `h.span` with the segment's `text`. Key each segment by its `key`, and pass it as the part's `segment` with its `key` as `id`. The `hiddenInput` part submits the time with the form.
+
+## Usage
+
+Put the input in a [Field](./field) and give it a label:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Field } from "@ui-sdk/effect/field"
+import { TimeInput } from "@ui-sdk/effect/time-input"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Field(h, {
+      view: (field) =>
+        field.root(h.div).children(
+          field.label(h.label).children("Meeting time"),
+          TimeInput(h, {
+            props: { defaultValue: "09:30" },
+            view: (input) =>
+              input.root(h.div).children(
+                ...input.stateOf("root").segments.map((segment) =>
+                  segment.editable
+                    ? input.segment(h.input.key(segment.key), {
+                        segment,
+                        id: segment.key,
+                      })
+                    : input
+                        .segment(h.span.key(segment.key), {
+                          segment,
+                          id: segment.key,
+                        })
+                        .children(segment.text)
+                ),
+                input.hiddenInput(h.input)
+              ),
+          })
+        ),
+    }),
+})
+
+export { Example }
+```
+
+The value is a 24-hour time like `"14:30"`, the same as a native time input's, whatever clock the input shows. Typing, stepping and pasting work as they do in [Date Input](./date-input#usage).
+
+## Clock and Seconds
+
+The input shows the locale's clock. Set `hourCycle` to `12` or `24` in `props` to choose one, and `granularity` to `"second"` to add seconds, or `"hour"` to show the hour alone.
+
+<ComponentExample
+  name="date-input/hour-cycle"
+  caption="The same evening time on a 12-hour clock, a 24-hour clock and with seconds. All three submit 24-hour values."
+/>
+
+## Min and Max
+
+`min` and `max` take times like `"09:00"`. A time outside them is invalid: the input sets `data-invalid`, and its form won't submit.
+
+## Form
+
+A hidden input submits the time under `name`. Set `required: true` to need a time before the form submits, and `form` to the id of a form elsewhere in the page to submit with it. The [Date Input form example](./date-input#form) has a time in it.
+
+## Controlled and Controller
+
+Pass `value` from your Model and update it from the `ValueChange` event, or drive the input with `createTimeInputController()` passed as `controller` in `props`, as in [Date Input](./date-input#controlled).
+
+## Styling
+
+Style it like [Date Input](./date-input#styling). The AM/PM segment sets `data-type="dayPeriod"`.
+
+Each part has a `data-slot`, such as `time-input-segment`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### `input.root` [#data-attributes-timeinput]
+
+<DataAttributes component="time-input" part="root" />
+
+### `input.segment` [#data-attributes-timeinputsegment]
+
+<DataAttributes component="time-input" part="segment" />
+
+## API Reference
+
+`TimeInput` takes the options below as `props`, and each segment part takes its slot's props as its second argument, like `input.segment(h.input.key(segment.key), { segment, id: segment.key })`.
+
+### TimeInput `props`
+
+<TypeTable
+  path="../../packages/core/src/components/date-input/time-input.ts"
+  name="TimeInputOptions"
+/>
+
+### State
+
+What `state` and `stateOf(slot, props)` return. `stateOf("root")`:
+
+<StateTable
+  path="../../packages/core/src/components/date-input/date-input-parts.ts"
+  name="DateInputState"
+/>
+
+### Reasons
+
+`details.reason` says why the value changed.
+
+<ReasonTable
+  path="../../packages/core/src/components/date-input/date-input-api.ts"
+  name="DateInputValueChangeReason"
+/>
+
+### Controller
+
+Create one with `createTimeInputController()` from `@ui-sdk/effect/time-input` and pass it as `controller` in `props`.
+
+<ControllerTable
+  path="../../packages/core/src/components/date-input/date-input.ts"
+  name="DateInputController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new value first, then the details.
+
+| Event         | From        | `args`                                                                             |
+| ------------- | ----------- | ---------------------------------------------------------------------------------- |
+| `ValueChange` | `TimeInput` | `[value, details]`: the time, or null once it's erased, and the [reason](#reasons) |
+
+## Accessibility
+
+The root is a group, named by its Field's label or by your `aria-label`. Each segment is a spinbutton named by its unit, like "hour" or "AM/PM", with its value, range and text. The keys are the same as in [Date Input](./date-input#keyboard).
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="date-input" />

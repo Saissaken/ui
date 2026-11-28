@@ -1,0 +1,287 @@
+---
+title: Menubar
+description: Move between an application’s menus with one tab stop.
+---
+
+Put a few [Menus](./menu) in a Menubar to connect their triggers. Tab enters the bar once; arrow keys move between menus, and pointing at another trigger switches an open menu.
+
+<ComponentExample
+  name="menubar/demo"
+  caption="Tab into the bar and use Left and Right to choose a menu, or point at another trigger once one is open. File has submenus, Edit has shortcuts, and View has checkboxes and an appearance choice. The console logs each one."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Menubar` hands its `view` one part, `bar.root`. Call a `Menu` inside it for each menu:
+
+```text
+bar.root
+├── Menu
+│   ├── menu.trigger
+│   └── menu.content
+│       ├── menu.item
+│       └── menu.item
+└── Menu
+    ├── menu.trigger
+    └── menu.content
+        ├── menu.item
+        └── menu.item
+```
+
+Each Menu joins the bar through its `menubar` prop: pass `menubar: () => bar.api` in its `props`. There are no separate menubar trigger or item parts. Name the bar with `aria-label` when people need to tell it from another one.
+
+## Usage
+
+Call `Menubar` in your view and put a `Menu` inside its root for each menu:
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Menu } from "@ui-sdk/effect/menu"
+import { Menubar } from "@ui-sdk/effect/menubar"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+
+const menus = [
+  { trigger: "File", items: ["New file", "Open file"] },
+  { trigger: "Edit", items: ["Undo", "Redo"] },
+]
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Menubar(h, {
+      view: (bar) =>
+        bar
+          .root(h.div)
+          .attr("aria-label", "Application")
+          .children(
+            ...menus.map((entry) =>
+              Menu(h, {
+                key: entry.trigger,
+                props: { menubar: () => bar.api },
+                view: (menu) =>
+                  contents(h).children(
+                    menu.trigger(h.button).children(entry.trigger),
+                    menu.present("content")
+                      ? menu
+                          .content(h.div)
+                          .children(
+                            ...entry.items.map((label) =>
+                              menu.item(h.div.key(label)).children(label)
+                            )
+                          )
+                      : null
+                  ),
+              })
+            )
+          ),
+    }),
+})
+
+export { Example }
+```
+
+## Submenu
+
+A submenu is still a `Menu` with `parent: menu.api` in its `props`, rendering `sub.trigger` and `sub.content`. The arrow toward it enters that level. On an ordinary item, the same arrow can move to the next top-level menu instead.
+
+<ComponentExample
+  name="menubar/submenu"
+  caption="Open File and enter Share with the arrow key. Go back to File, then move to Edit without leaving the menubar."
+/>
+
+## Vertical
+
+Set `orientation: "vertical"` to move between triggers with Up and Down. The arrow toward the popup opens it; the arrow back closes it and returns to the trigger.
+
+<ComponentExample
+  name="menubar/vertical"
+  caption="Use Up and Down to choose Inbox, Drafts, or Archive. Right opens its menu in left-to-right text; Left returns to its trigger."
+/>
+
+## Menus as Data
+
+Each Menu can take `items` and register its shortcuts while closed. The [Menu data example](./menu#menus-as-data) explains the item shapes and events.
+
+```ts
+const file: MenuData = [
+  { value: "new", label: "New File", shortcut: "mod+alt+n" },
+  { value: "open", label: "Open…" },
+  { type: "separator" },
+  {
+    type: "submenu",
+    label: "Share",
+    items: [{ value: "email", label: "Email link" }],
+  },
+]
+
+Menubar(h, {
+  view: (bar) =>
+    bar.root(h.div).children(
+      Menu(h, {
+        key: "file",
+        props: { items: file, menubar: () => bar.api },
+        onEmit: (event) =>
+          event._tag === "Action"
+            ? Message.Ran({ value: event.args[0] })
+            : undefined,
+        view: (menu) =>
+          contents(h).children(menu.trigger(h.button).children("File")),
+      })
+    ),
+})
+```
+
+## Disabled
+
+A disabled trigger stays focusable with `aria-disabled`, so people can discover it, but cannot open its menu. Set `disabled: true` in the bar's props to disable all its triggers while keeping the tab stop.
+
+```ts
+Menu(h, {
+  key: "share",
+  props: { menubar: () => bar.api },
+  view: (menu) =>
+    contents(h).children(
+      menu.trigger(h.button, { disabled: true }).children("Share")
+    ),
+})
+
+Menubar(h, {
+  props: { disabled: true },
+  view: (bar) => bar.root(h.div).children(/* The menus. */),
+})
+```
+
+## Modal
+
+The bar supplies `modal` to menus that do not set their own value. The default, `"pointer"`, consumes an outside press while closing. With `true`, the page also becomes inert and stops scrolling, but the menubar stays usable so you can switch menus.
+
+```ts
+Menubar(h, {
+  props: { modal: true },
+  view: (bar) => bar.root(h.div).children(/* The menus. */),
+})
+```
+
+## Loop
+
+Arrow keys wrap between triggers and open menus by default. Set `loop: false` to stop at the ends.
+
+```ts
+Menubar(h, {
+  props: { loop: false },
+  view: (bar) => bar.root(h.div).children(/* The menus. */),
+})
+```
+
+## Controller
+
+Create a controller with `createMenubarController()` and pass it as `controller` in the bar's props. `focus()` moves focus to it; `close()` closes its active menu. Each menu still owns its own open state and controller. Connect a shortcut like Alt+M to `focus()` from a Subscription, as [Shortcuts](../utilities/shortcuts) shows, like an application command that moves focus into its menus.
+
+```ts
+const menubar = createMenubarController()
+
+const focusMenubar = Subscription.make(
+  "focus-menubar",
+  Stream.callback<typeof Message.Type>(() =>
+    Effect.acquireRelease(
+      Effect.sync(() => registerShortcut("alt+m", () => menubar.focus())),
+      (unregister) => Effect.sync(unregister)
+    )
+  )
+)
+
+Menubar(h, {
+  props: { controller: menubar },
+  view: (bar) => bar.root(h.div).children(/* The menus. */),
+})
+```
+
+## Shared Menu Features
+
+[Checkboxes](./menu#checkboxes), [radio groups](./menu#radio-group), [icons](./menu#icons), [shortcuts](./menu#shortcuts), and [links](./menu#links-and-custom-rendering) work as they do in Menu. The first example combines settings and actions in one bar. Menus inside a menubar always use the popover presentation.
+
+## Styling
+
+The bar gets `data-open` while any menu is open; a trigger gets it only for its own menu. Use `data-orientation` for row or column layout. Style the popups and their items through the same [Menu attributes and CSS variables](./menu#styling).
+
+Each part has a `data-slot`, such as `menubar`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### `bar.root` [#data-attributes-menubar]
+
+<DataAttributes component="menubar" part="root" />
+
+## API Reference
+
+`Menubar` takes the options below as `props`.
+
+### Menubar `props`
+
+<TypeTable
+  path="../../packages/core/src/components/menubar/menubar.ts"
+  name="MenubarOptions"
+/>
+
+Menus, items and their icons take the props on the Menu page, like [`menu.itemIcon`](./menu#menuitemicon). Each Menu joins the bar with `menubar: () => bar.api` in its `props`.
+
+### State
+
+What `bar.state` holds:
+
+<StateTable
+  path="../../packages/core/src/components/menubar/menubar.ts"
+  name="MenubarState"
+/>
+
+### Reasons
+
+A menu that another menu in the menubar takes over closes with `submenu-switch`, one opened by pointing at its trigger opens with `trigger-hover`, and one opened with an arrow key opens with `trigger-press`. See [Menu](./menu#reasons) for every reason.
+
+### Controller
+
+Create one with `createMenubarController()` from `@ui-sdk/effect/menubar` and pass it as `controller` in `props`.
+
+<ControllerTable
+  path="../../packages/core/src/components/menubar/menubar.ts"
+  name="MenubarController"
+/>
+
+## Accessibility
+
+The menubar follows the [WAI-ARIA menubar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/).
+
+### Keyboard
+
+Tab first lands on the first trigger, then remembers the last one used. While a menu is open, moving the pointer onto another enabled trigger opens its menu, unless the pointer is only passing over it on the way into the open menu. Pressing that trigger keeps it open. Moving to a disabled trigger closes the current menu without opening another.
+
+| Key             | On a Trigger              | In an Open Menu                                  |
+| --------------- | ------------------------- | ------------------------------------------------ |
+| Left / Right    | Previous or next trigger. | Previous or next menu, or enter/leave a submenu. |
+| Down            | Open at the first item.   | Next item.                                       |
+| Up              | Open at the last item.    | Previous item.                                   |
+| Enter / Space   | Open at the first item.   | Choose the focused item.                         |
+| Home / End      | First or last trigger.    | First or last item.                              |
+| A letter        | Find a trigger by name.   | Find an item by name.                            |
+| Escape          | —                         | Close and return to the trigger.                 |
+| Tab / Shift+Tab | Leave the bar.            | Close and leave the bar.                         |
+
+These directions describe a horizontal bar in left-to-right text. Right-to-left text reverses the horizontal keys and submenu side; vertical bars use Up and Down between triggers.
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="menubar" />

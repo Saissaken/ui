@@ -20,7 +20,7 @@ type Built = {
 
 // The core's server markup for a value, its text, line breaks and token
 // hosts, as elements, since Effect UI renders no markup strings.
-function elementsOf(markup: string): View.Content<never> {
+function elementsOf(markup: string) {
   const unescape = (text: string) =>
     text.replace(/&#(\d+);/g, (_, code: string) =>
       String.fromCharCode(Number(code))
@@ -162,6 +162,9 @@ const TokenView = Html.component({
   },
 })
 
+// Numbers each input's tokens' mounts, so two inputs' tokens keep apart.
+let inputs = 0
+
 /**
  * Renders each token's content, from `render`, into its host in the editor,
  * in place of its label. Put it on the `editor` part, with the parts' `instance`.
@@ -170,7 +173,6 @@ const TokenView = Html.component({
  * input.editor(h.div).onMount(TokenInputTokens({ input: input.instance, render }))
  * @stable
  */
-let inputs = 0
 
 const TokenInputTokens = Mount.makeStream(
   "UiSdk.TokenInputTokens",

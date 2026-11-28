@@ -3,8 +3,15 @@ import { test } from "./docs-test"
 import { readdirSync } from "node:fs"
 import path from "node:path"
 
-const frameworks = ["react", "solid", "vue", "svelte", "web-components"]
-const folders = ["react", "solid", "vue", "svelte", "web"]
+const frameworks = [
+  "react",
+  "solid",
+  "vue",
+  "svelte",
+  "web-components",
+  "effect",
+]
+const folders = ["react", "solid", "vue", "svelte", "web", "effect"]
 const examplesIn = (component: string, folder: string) =>
   readdirSync(
     path.join(

@@ -113,7 +113,7 @@ const checks: Record<string, Check> = {
 testExamples("scroll-area", checks)
 
 // A smooth scroll from the controller jumps for people who ask for less motion.
-for (const framework of ["react", "svelte", "solid"]) {
+for (const framework of ["react", "svelte", "solid", "effect"]) {
   test(`a smooth controller scroll jumps with reduced motion in ${framework}`, async ({
     page,
   }) => {
