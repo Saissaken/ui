@@ -138,6 +138,16 @@ const adapters = [
     app: `import "size:app.tsx"`,
   },
   {
+    name: "effect",
+    // Effect and Effect UI stay external, as React DOM does: an Effect UI app
+    // already ships them. A component's parts come with its one export.
+    options: { external: ["effect", "effect/*", "@effect/ui", "@effect/ui/*"] },
+    perfParts: ([component, ...rest]) => [
+      component,
+      ...rest.filter((name) => /^[a-z]/.test(name)),
+    ],
+  },
+  {
     name: "web",
     // Importing an entry defines its elements, so a page imports whole
     // entries. Behaviors with no elements, like `gesture`, come from core.
@@ -350,7 +360,7 @@ function absentIn(entry, modules) {
 }
 
 // One entry that imports every part the perf pages use, from the adapter's subpaths.
-function perfPagesEntry({ name, defines }) {
+function perfPagesEntry({ name, defines, perfParts = (names) => names }) {
   const adapterExports = readManifest(`packages/${name}`).exports
   const imports = Object.entries(perfPages).map(([key, names]) => {
     const file = JSON.stringify(
@@ -358,7 +368,7 @@ function perfPagesEntry({ name, defines }) {
     )
     return defines
       ? `import ${file}`
-      : `export { ${names.join(", ")} } from ${file}`
+      : `export { ${perfParts(names).join(", ")} } from ${file}`
   })
   return { name: `@ui-sdk/${name} (perf pages)`, source: imports.join("\n") }
 }

@@ -77,6 +77,8 @@ const peers = [
   "@nuxt/kit",
   "@nuxt/schema",
   "@types/node",
+  "effect",
+  "@effect/ui",
 ]
 
 const compilerOptions = {
@@ -95,6 +97,9 @@ const compilerOptions = {
 // Node. Their tools' own declarations aren't clean without `skipLibCheck`,
 // which those apps set, so only errors in ui-sdk's files count.
 const toolOptions = { ...compilerOptions, lib: ["es2022"], types: ["node"] }
+// Effect UI's own declarations don't check clean without `skipLibCheck`, so
+// errors inside them are its own to fix, not the adapter's.
+const outsideLibs = /\/node_modules\/@effect\/ui\//
 const frameworkOptions = {
   // Core's consumers ship primitives, so their declarations have to emit too.
   core: { declaration: true, emitDeclarationOnly: true },
@@ -444,7 +449,7 @@ function typecheck(name, file) {
   return [
     ...errors,
     ...ts.getPreEmitDiagnostics(ts.createProgram([file], options)),
-  ]
+  ].filter(({ file: source }) => !source || !outsideLibs.test(source.fileName))
 }
 
 function typecheckTool(file) {
