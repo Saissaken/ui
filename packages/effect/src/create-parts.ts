@@ -15,6 +15,7 @@ import type {
 } from "@ui-sdk/core"
 import {
   attrs as partAttrs,
+  directNames,
   handlers as partHandlers,
   keep,
   noteEarlyText,
@@ -29,7 +30,7 @@ import {
   unwatched,
   yieldToAuthor,
 } from "@ui-sdk/core/renderer"
-import { Component, Mount, Subscription, UiSchema, type View } from "@effect/ui"
+import { Component, Mount, Subscription, UiSchema, View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema, SchemaTransformation, Stream } from "effect"
 
@@ -61,6 +62,31 @@ class Core {
   // Renders asked for since the last one, at most one at a time.
   changes = 0
   pending = false
+  // Counts changes that reach a part, so `lazy` knows what it built is stale.
+  tick = 0
+  // What `lazy` built, by its first argument, and what a build records.
+  lazies = new Map<unknown, Lazy>()
+  recording: Recording | undefined = undefined
+}
+
+// What a `lazy` build used: each part with its watch as it was, the places
+// it took and whether it read the whole state, which `lazy` hands back to
+// the render when it reuses the node.
+type Recording = {
+  parts: Map<
+    Part,
+    { watch: Watch; stamp: number; rendered: boolean; asks: Watch["asks"] }
+  >
+  rendered: Array<[string, Record<string, unknown> | undefined]>
+  placed: Array<string>
+  version: number | undefined
+}
+type Lazy = {
+  fn: Function
+  args: ReadonlyArray<unknown>
+  node: unknown
+  round: number
+  used: Recording
 }
 
 // What a render did with a part: rendered it, whose attributes then follow
@@ -75,6 +101,8 @@ type Watch = {
   }>
   selected: string
   unsubscribe: (() => void) | undefined
+  // The last change that reached what the render used of the part.
+  stamp: number
 }
 
 // Asks for a render once a change reaches what the view showed.
@@ -110,20 +138,19 @@ function follow(core: Core, part: Part, watch: Watch) {
   }
   watch.unsubscribe?.()
   watch.selected = selected
-  watch.unsubscribe = subscribe(part, (liveOnly) => {
-    if (core.pending) {
-      return
-    }
-    if (watch.rendered && !liveOnly) {
-      return changed(core)
-    }
-    for (const ask of watch.asks) {
-      const now = ask.present
-        ? isPresent(part, ask.props)
-        : partState(part, ask.props)
-      if (!sameState(now, ask.last)) {
-        return changed(core)
-      }
+  watch.unsubscribe = subscribe(part, () => {
+    // A part's element keeps its own attributes current, so only what the
+    // view read reruns it.
+    const reached = watch.asks.some(
+      (ask) =>
+        !sameState(
+          ask.present ? isPresent(part, ask.props) : partState(part, ask.props),
+          ask.last
+        )
+    )
+    if (reached) {
+      watch.stamp = ++core.tick
+      changed(core)
     }
   })
 }
@@ -140,6 +167,7 @@ function watchPart(core: Core, part: Part) {
         asks: [],
         selected: "",
         unsubscribe: undefined,
+        stamp: ++core.tick,
       })
     )
   } else if (found.round !== core.round) {
@@ -171,8 +199,55 @@ function startRender(core: Core) {
       core.watched.delete(part)
     }
   }
+  for (const [key, lazy] of core.lazies) {
+    if (lazy.round !== core.round) {
+      core.lazies.delete(key)
+    }
+  }
   core.round++
   core.pending = false
+}
+
+// A `lazy` inside another: the outer one used what the inner one did.
+function addRecording(outer: Recording, inner: Recording) {
+  for (const [part, use] of inner.parts) {
+    const into = outer.parts.get(part)
+    if (into) {
+      into.rendered ||= use.rendered
+      into.asks.push(...use.asks)
+    } else {
+      outer.parts.set(part, { ...use, asks: [...use.asks] })
+    }
+  }
+  outer.rendered.push(...inner.rendered)
+  outer.placed.push(...inner.placed)
+  outer.version ??= inner.version
+}
+
+// Notes what a `lazy` build used of a part.
+function record(
+  core: Core,
+  part: Part,
+  watch: Watch,
+  use: { rendered?: true; ask?: Watch["asks"][number] }
+) {
+  const used = core.recording?.parts
+  if (!used) {
+    return
+  }
+  let entry = used.get(part)
+  if (!entry) {
+    used.set(
+      part,
+      (entry = { watch, stamp: watch.stamp, rendered: false, asks: [] })
+    )
+  }
+  if (use.rendered) {
+    entry.rendered = true
+  }
+  if (use.ask) {
+    entry.asks.push(use.ask)
+  }
 }
 
 // Instances driven by a controller, so parts outside the component, like a
@@ -249,12 +324,168 @@ const Opaque = Schema.declare(
   { identifier: "UiSdk.Options" }
 )
 
-// The element a part binds: its part, the same object while its key holds.
+// What an element of a part rendered with: the author's attributes, the
+// native ones the slot adds, the part's props, and all its attributes. The
+// render fills it as it builds the element.
+type Shown = {
+  author: Readonly<Record<string, string>>
+  native: Readonly<Record<string, string>> | undefined
+  props: Record<string, unknown>
+  attrs: Readonly<Record<string, unknown>>
+}
+
+const sameRecord = (
+  a: Readonly<Record<string, unknown>> | undefined,
+  b: Readonly<Record<string, unknown>> | undefined
+) => {
+  if (a === b) {
+    return true
+  }
+  if (!a || !b) {
+    return false
+  }
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.is(a[key], b[key]))
+  )
+}
+
+// The element a part binds: its part, the same object while its key holds,
+// and what it rendered with, which is new only when a render changed it.
 const BindArgs = Schema.Struct({
   part: Schema.declare((value): value is Part => typeof value === "object", {
     identifier: "UiSdk.Part",
   }),
+  shown: Schema.declare(
+    (value): value is Shown => typeof value === "object" && value !== null,
+    { identifier: "UiSdk.Shown" }
+  ).pipe(
+    Schema.overrideToEquivalence(
+      () => (a: Shown, b: Shown) =>
+        sameRecord(a.attrs, b.attrs) &&
+        sameRecord(a.author, b.author) &&
+        sameRecord(a.native, b.native) &&
+        sameRecord(a.props, b.props)
+    )
+  ),
 })
+
+// A part's attributes now, over the author's and the slot's native ones.
+const attrsNow = (part: Part, shown: Shown) => ({
+  ...shown.author,
+  ...shown.native,
+  ...mergeAttrs(shown.author, partAttrs(part, shown.props)),
+})
+
+const unsafeUrl = /^[\s\u0000-\u001f]*(javascript|vbscript):/i
+const urlNames = new Set(["href", "src", "action", "formaction", "xlink:href"])
+
+// Writes one attribute as Effect UI's renderer would. A style keeps the
+// properties others set on the element since `previous`, like an animation's.
+function writeAttr(
+  el: HTMLElement,
+  name: string,
+  value: unknown,
+  previous: unknown
+) {
+  const text = value === undefined || value === null ? undefined : String(value)
+  const safe =
+    text !== undefined && urlNames.has(name) && unsafeUrl.test(text)
+      ? undefined
+      : text
+  if (name !== "style" || el.style === undefined || el.style.length === 0) {
+    if (safe === undefined) {
+      el.removeAttribute(name)
+    } else {
+      el.setAttribute(name, safe)
+    }
+    return
+  }
+  const style = el.style
+  const before = document.createElement("div").style
+  before.cssText = previous === undefined ? "" : String(previous)
+  const kept: Array<string> = []
+  for (let index = 0; index < style.length; index++) {
+    const property = style[index]!
+    const own = style.getPropertyValue(property)
+    const priority = style.getPropertyPriority(property)
+    if (
+      own !== before.getPropertyValue(property) ||
+      priority !== before.getPropertyPriority(property)
+    ) {
+      kept.push(property, own, priority)
+    }
+  }
+  if (safe === undefined) {
+    el.removeAttribute("style")
+  } else {
+    el.setAttribute("style", safe)
+  }
+  for (let index = 0; index < kept.length; index += 3) {
+    style.setProperty(kept[index]!, kept[index + 1]!, kept[index + 2])
+  }
+}
+
+// Keeps an element's part attributes current as its part changes, as other
+// frameworks do without a render. A render that changes them writes them too,
+// and this goes on from what the render left on the element.
+function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
+  let current = { part, shown }
+  let onElement: Record<string, unknown> = { ...shown.attrs }
+  const sync = () => {
+    const now = attrsNow(current.part, current.shown)
+    const skip = directNames(current.part) ?? []
+    for (const name of new Set([
+      ...Object.keys(onElement),
+      ...Object.keys(now),
+    ])) {
+      const value = (now as Record<string, unknown>)[name]
+      if (skip.includes(name) || Object.is(value, onElement[name])) {
+        continue
+      }
+      writeAttr(el, name, value, onElement[name])
+    }
+    onElement = now
+  }
+  const listen = () =>
+    subscribe(
+      current.part,
+      (liveOnly) => {
+        if (!liveOnly) {
+          sync()
+        }
+      },
+      current.shown.props as never
+    )
+  let unsubscribe = listen()
+  return {
+    // A render built the element again: it wrote the attributes that
+    // changed between its renders, and the element keeps the rest.
+    rendered(part: Part, next: Shown) {
+      const before = current.shown.attrs
+      for (const name of new Set([
+        ...Object.keys(before),
+        ...Object.keys(next.attrs),
+      ])) {
+        if (!Object.is(before[name], next.attrs[name])) {
+          onElement[name] = next.attrs[name]
+        }
+      }
+      const resubscribe =
+        part !== current.part ||
+        selectedKeys(part, next.props as never) !==
+          selectedKeys(current.part, current.shown.props as never)
+      current = { part, shown: next }
+      if (resubscribe) {
+        unsubscribe()
+        unsubscribe = listen()
+      }
+      sync()
+    },
+    release: () => unsubscribe(),
+  }
+}
 
 // Effect UI writes the attributes and attaches the events to each element, so
 // every element of a part with no key, like a dialog's close buttons, gets
@@ -334,6 +565,7 @@ const BindPart = Mount.makeStream(
           const el = node as HTMLElement
           let current = ref(args.part, host)
           let unlisten = listen(args.part, el)
+          const attrs = keepAttrs(el, args.part, args.shown)
           guardDisabled(el)
           // A kept child's nodes mount before they're back in the page, and a
           // browser shows a popover only once it's there, so binding waits.
@@ -368,11 +600,13 @@ const BindPart = Mount.makeStream(
             released = true
             cancelAnimationFrame(waiting)
             unlisten()
+            attrs.release()
             if (placed) {
               current(null)
             }
           }
-          return (next: Part) => {
+          return (next: Part, shown: Shown) => {
+            attrs.rendered(next, shown)
             const bind = ref(next, host)
             if (bind !== current) {
               unlisten()
@@ -389,8 +623,8 @@ const BindPart = Mount.makeStream(
         }).pipe(
           Effect.tap((rebind) =>
             Effect.forkScoped(
-              Stream.runForEach(changes, ({ part }) =>
-                Effect.sync(() => rebind(part))
+              Stream.runForEach(changes, ({ part, shown }) =>
+                Effect.sync(() => rebind(part, shown))
               )
             )
           )
@@ -576,12 +810,31 @@ type Parts<
     slot: S,
     props?: PropsOf<P, S>
   ) => StateOf<P, S>
+  /**
+   * What `fn` builds from `h`, these parts and `args`, built again only when
+   * an argument changes, compared with `===`, or what it rendered or read of
+   * a part does, like `h.lazy`. The first argument tells calls apart, like
+   * an item's value. Declare `fn` outside the view.
+   */
+  lazy: <H, A extends ReadonlyArray<unknown>, Msg>(
+    h: H,
+    fn: (h: H, parts: Parts<P, Tags>, ...args: A) => View.Content<Msg, never>,
+    ...args: A
+  ) => View.Node<Msg, never>
 } & {
   readonly [S in keyof Tags & SlotName<P> as Camel<S & string>]: View.Part<
     string,
     PartArgs<PropsOf<P, S>>
   >
 }
+
+/**
+ * The parts a component's `view` gets, like `PartsOf<typeof Slider>`, for a
+ * function that builds some of them, as `lazy` takes.
+ * @stable
+ */
+type PartsOf<C> =
+  C extends PartsComponent<infer P, infer Tags> ? Parts<P, Tags> : never
 
 /**
  * The headless component `createParts` makes: its props are the primitive's
@@ -927,6 +1180,7 @@ function createParts<
         }
         const before = placed.get(slot) ?? 0
         placed.set(slot, before + 1)
+        model.core.recording?.placed.push(slot)
         return before === 0 ? undefined : `~${before}`
       }
 
@@ -944,11 +1198,10 @@ function createParts<
         (slot: string, props?: Record<string, unknown>) => {
           const part = partOf(slot, asked(slot, props))
           const answer = present ? isPresent(part) : partState(part)
-          watchPart(model.core, part).asks.push({
-            props: part.props,
-            present,
-            last: answer,
-          })
+          const ask = { props: part.props, present, last: answer }
+          const watch = watchPart(model.core, part)
+          watch.asks.push(ask)
+          record(model.core, part, watch, { ask })
           return answer
         }
       const parts: Record<string, unknown> = {
@@ -961,30 +1214,109 @@ function createParts<
           if (!core.whole) {
             core.whole = core.emit ? listenWhole(core, instance) : true
           }
+          if (core.recording) {
+            core.recording.version = renderVersion(instance)
+          }
           return instance.get()
         },
         present: read(true),
         stateOf: read(false),
+        lazy: (
+          h: unknown,
+          fn: (h: unknown, parts: unknown, ...args: unknown[]) => unknown,
+          ...args: unknown[]
+        ) => {
+          const core = model.core
+          const key = args.length === 0 ? fn : args[0]
+          const before = core.lazies.get(key)
+          if (
+            before &&
+            before.round !== core.round &&
+            before.fn === fn &&
+            before.args.length === args.length &&
+            before.args.every((arg, index) => arg === args[index]) &&
+            (before.used.version === undefined ||
+              before.used.version === renderVersion(instance)) &&
+            [...before.used.parts].every(
+              ([part, use]) =>
+                core.watched.get(part) === use.watch &&
+                use.watch.stamp === use.stamp
+            )
+          ) {
+            // Nothing it used changed: the render uses it as it was.
+            const used = before.used
+            for (const [part, use] of used.parts) {
+              const watch = watchPart(core, part)
+              watch.rendered ||= use.rendered
+              watch.asks.push(...use.asks)
+            }
+            for (const [renderKey, props] of used.rendered) {
+              rendered.set(renderKey, props)
+            }
+            for (const slot of used.placed) {
+              placed.set(slot, (placed.get(slot) ?? 0) + 1)
+            }
+            before.round = core.round
+            if (core.recording) {
+              addRecording(core.recording, used)
+            }
+            return before.node
+          }
+          const outer = core.recording
+          const used: Recording = {
+            parts: new Map(),
+            rendered: [],
+            placed: [],
+            version: undefined,
+          }
+          core.recording = used
+          let node: unknown
+          try {
+            node = View.toNode(fn(h, parts, ...args) as View.Content<never>)
+          } finally {
+            core.recording = outer
+          }
+          if (outer) {
+            addRecording(outer, used)
+          }
+          if (!before || before.round !== core.round) {
+            core.lazies.set(key, { fn, args, node, round: core.round, used })
+          }
+          return node
+        },
       }
       for (const slot in tags) {
         parts[camel(slot)] = p.part(
           (builder, props?: Record<string, unknown>) => {
             rendered.set(renderedKey(slot, props), props)
+            model.core.recording?.rendered.push([
+              renderedKey(slot, props),
+              props,
+            ])
             const part = partOf(slot, props, placeOf(slot, props))
-            watchPart(model.core, part).rendered = true
+            const watch = watchPart(model.core, part)
+            watch.rendered = true
+            record(model.core, part, watch, { rendered: true })
             // Elements that share a part, like a rating's stars, each keep
             // the props they rendered with.
             const own = part.props
             const native = options.native?.[slot]
             const content = options.serverContent?.[slot]
+            const shown = {} as Shown
             return builder
               .forward((node) => {
                 const author = node.elementAttrs
                 takeOwnId(part, author.id)
+                const given =
+                  native && nativeAttrs(author, native(own, p.props))
                 const attrs = {
-                  ...(native && nativeAttrs(author, native(own, p.props))),
+                  ...given,
                   ...mergeAttrs(author, partAttrs(part, own)),
                 }
+                shown.author = author
+                shown.native = given
+                shown.props = own
+                shown.attrs = { ...author, ...attrs }
                 if (!content) {
                   return node.attrs(attrs)
                 }
@@ -997,7 +1329,7 @@ function createParts<
                 keepServed(attrs.id)
                 return node.attrs(attrs)
               })
-              .onMount(BindPart({ part }))
+              .onMount(BindPart({ part, shown }))
           }
         )
       }
@@ -1218,13 +1550,19 @@ function createConnected<
             rendered.set(renderedKey(slot, props), props)
             const part = partOf(slot, props)
             const own = part.props
+            const shown = {} as Shown
             return builder
               .forward((node) => {
                 const author = node.elementAttrs
                 takeOwnId(part, author.id)
-                return node.attrs(mergeAttrs(author, partAttrs(part, own)))
+                const attrs = mergeAttrs(author, partAttrs(part, own))
+                shown.author = author
+                shown.native = undefined
+                shown.props = own
+                shown.attrs = { ...author, ...attrs }
+                return node.attrs(attrs)
               })
-              .onMount(BindPart({ part }))
+              .onMount(BindPart({ part, shown }))
           }
         )
       }
@@ -1270,6 +1608,7 @@ export {
   createConnected,
   createParts,
   type Parts,
+  type PartsOf,
   type PartsComponent,
   type PartsEvents,
   type PartsOptions,
