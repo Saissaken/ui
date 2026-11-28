@@ -150,6 +150,33 @@ function listen(part: Part, el: HTMLElement) {
   }
 }
 
+// Elements bound to a part. Effect UI hands a click to the author's handler
+// from its container's capture listener, before a part's own refusal on the
+// element can stop it. A click on a part that says it's disabled stops before
+// then, as it never reaches an author's onClick in the other frameworks.
+const bound = new WeakSet<Element>()
+const guarded = new WeakSet<Window>()
+function guardDisabled(el: HTMLElement) {
+  bound.add(el)
+  const view = el.ownerDocument.defaultView
+  if (!view || guarded.has(view)) {
+    return
+  }
+  guarded.add(view)
+  view.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target as Element | null
+      const disabled = target?.closest?.('[aria-disabled="true"]')
+      if (disabled && bound.has(disabled)) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      }
+    },
+    true
+  )
+}
+
 /**
  * Binds a part to its element while it's in the page. A part keyed anew, like
  * an item given another value, binds in its place.
@@ -167,6 +194,7 @@ const BindPart = Mount.makeStream(
           const el = node as HTMLElement
           let current = ref(args.part, host)
           let unlisten = listen(args.part, el)
+          guardDisabled(el)
           current(el)
           state.release = () => {
             unlisten()

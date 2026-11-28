@@ -1,5 +1,8 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
+import { Menu } from "@ui-sdk/effect/menu"
+import { NumberInput } from "@ui-sdk/effect/number-input"
+import { contents } from "@ui-sdk/effect/primitive"
 import { Toggle, ToggleGroup } from "@ui-sdk/effect/toggle"
 import { createToolbarController, Toolbar } from "@ui-sdk/effect/toolbar"
 import { Schema } from "effect"
@@ -71,10 +74,9 @@ function group(
 
 // The fixture's toolbar has three items that are another component rendered
 // through a toolbar part: the Font menu trigger, the Font size number field
-// and, with ?rendered-toggle, the Spellcheck toggle. An element takes one part
-// here, so Font and Font size are the toolbar's own button and input, which
-// keep their place in the arrow keys' order, and Spellcheck is a toggle that
-// joins the toolbar, as it is without ?rendered-toggle.
+// and, with ?rendered-toggle, the Spellcheck toggle. Font and Font size take
+// both parts on one element. Spellcheck is a toggle that joins the toolbar,
+// as it is without ?rendered-toggle.
 function fixture() {
   const controller = createToolbarController()
   const options = toolbarOptions()
@@ -120,12 +122,49 @@ function fixture() {
                 toolbar.separator(h.div.key("separator-1")),
                 group(h, toolbar, f.alignment, false, false),
                 toolbar.separator(h.div.key("separator-2")),
-                toolbar
-                  .button(h.button.key("font"), { id: id("font") })
-                  .children(f.font.trigger),
-                toolbar.input(h.input.key("size"), { id: id("size") }).attrs({
-                  "aria-label": f.size.label,
-                  value: String(f.size.defaultValue),
+                Menu(h, {
+                  key: "font",
+                  onEmit: (event) =>
+                    event._tag === "Action"
+                      ? FixtureMessage.Acted({
+                          action: `font: ${String(event.args[0])}`,
+                        })
+                      : undefined,
+                  view: (menu) =>
+                    contents(h).children(
+                      menu
+                        .trigger(
+                          toolbar.button(h.button, { id: id("font") })
+                        )
+                        .children(f.font.trigger),
+                      menu.present("content")
+                        ? menu
+                            .content(h.div)
+                            .class("popup")
+                            .children(
+                              ...f.font.items.map((item) =>
+                                menu
+                                  .item(h.div.key(item), { value: item })
+                                  .class("item")
+                                  .children(item)
+                              )
+                            )
+                        : null
+                    ),
+                }),
+                NumberInput(h, {
+                  key: "size",
+                  props: { defaultValue: f.size.defaultValue },
+                  onEmit: (event) =>
+                    event._tag === "ValueChange"
+                      ? FixtureMessage.Acted({
+                          action: `size: ${String(event.args[0])}`,
+                        })
+                      : undefined,
+                  view: (size) =>
+                    size
+                      .control(toolbar.input(h.input, { id: id("size") }))
+                      .attr("aria-label", f.size.label),
                 }),
                 toolbar
                   .input(h.input.key("comment"), { id: id("comment") })
