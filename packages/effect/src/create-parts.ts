@@ -216,10 +216,13 @@ function hear(part: Part, listener: (liveOnly: boolean) => void) {
   }
   const joined = hub
   joined.listeners.add(listener)
+  // A hub made again for the part keeps its listeners, so the last to leave
+  // ends whichever hub is current.
   return () => {
     joined.listeners.delete(listener)
-    if (joined.listeners.size === 0 && hubs.get(part) === joined) {
-      joined.off()
+    const now = hubs.get(part)
+    if (joined.listeners.size === 0 && now?.listeners === joined.listeners) {
+      now.off()
       hubs.delete(part)
     }
   }
@@ -483,8 +486,28 @@ const attrsNow = (part: Part, shown: Shown) => ({
   ...mergeAttrs(shown.author, partAttrs(part, shown.props), shown.yielded),
 })
 
-const unsafeUrl = /^[\s\u0000-\u001f]*(javascript|vbscript):/i
-const urlNames = new Set(["href", "src", "action", "formaction", "xlink:href"])
+// A URL's scheme as Effect UI's renderer reads it, ignoring ASCII controls and
+// spaces anywhere in it, as browsers do.
+// oxlint-disable-next-line no-control-regex
+const ignoredInScheme = /[\u0000-\u0020]/g
+const schemeName = /^[a-zA-Z][a-zA-Z0-9+.-]*$/
+function scriptUrl(url: string) {
+  const colon = url.indexOf(":")
+  const found =
+    colon === -1 ? "" : url.slice(0, colon).replace(ignoredInScheme, "")
+  return (
+    schemeName.test(found) &&
+    ["javascript", "vbscript"].includes(found.toLowerCase())
+  )
+}
+const urlNames = new Set([
+  "href",
+  "src",
+  "action",
+  "formaction",
+  "xlink:href",
+  "data",
+])
 
 let scratch: CSSStyleDeclaration | undefined
 
@@ -498,7 +521,7 @@ function writeAttr(
 ) {
   const text = value === undefined || value === null ? undefined : String(value)
   const safe =
-    text !== undefined && urlNames.has(name) && unsafeUrl.test(text)
+    text !== undefined && urlNames.has(name) && scriptUrl(text)
       ? undefined
       : text
   if (name !== "style" || el.style === undefined || el.style.length === 0) {
@@ -678,6 +701,7 @@ function listen(part: Part, el: HTMLElement) {
 // listener, before a part can refuse it, so a click on a disabled part stops
 // at the window first, as it never reaches onClick in the other frameworks.
 const bound = new WeakSet<Element>()
+const ownControl = "a[href], button, input, select, textarea, [tabindex]"
 const guarded = new WeakSet<Window>()
 function guardDisabled(el: HTMLElement) {
   bound.add(el)
@@ -689,9 +713,17 @@ function guardDisabled(el: HTMLElement) {
   view.addEventListener(
     "click",
     (event) => {
-      const target = event.target as Element | null
-      const disabled = target?.closest?.('[aria-disabled="true"]')
-      if (disabled && bound.has(disabled)) {
+      // Only the part clicked refuses it: a disabled group still lets the
+      // author's own buttons and links inside it work.
+      let node = event.target as Element | null
+      while (node && !bound.has(node) && !node.matches(ownControl)) {
+        node = node.parentElement
+      }
+      if (
+        node &&
+        bound.has(node) &&
+        node.getAttribute("aria-disabled") === "true"
+      ) {
         event.preventDefault()
         event.stopImmediatePropagation()
       }

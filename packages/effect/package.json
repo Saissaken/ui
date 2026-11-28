@@ -383,7 +383,8 @@
       "./waterfall": {
         "types": "./dist/waterfall.d.ts",
         "default": "./dist/waterfall.js"
-      }
+      },
+      "./package.json": "./package.json"
     }
   },
   "scripts": {

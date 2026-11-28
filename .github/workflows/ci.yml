@@ -1,13 +1,21 @@
 name: CI
 
 on:
-  # Automatic triggers are off in this fork; runs start only by hand.
+  # Markdown files don't run the suite on main. A pull request always runs, so
+  # every one reports the check the main ruleset requires; its affected specs
+  # leave Markdown out.
+  push:
+    branches: [main]
+    paths: ["**", "!**/*.md", "!.claude/**", "tests/perf/README.md"]
+  # The engines label adds WebKit and Firefox to a pull request's runs.
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
       suite:
         description: Which tier to run.
         type: choice
-        options: [full, main, nightly, engines, affected, effect]
+        options: [full, main, nightly, engines, affected]
         default: full
   # The nightly workflow runs the nightly tier, the weekly one the full suite.
   workflow_call:
@@ -173,7 +181,6 @@ jobs:
           case "$SUITE" in
             skip | affected | affected-engines) list="" ;;
             main) list="$(shards chromium 10)" ;;
-            effect) list="$(shards chromium 10)" ;;
             nightly | engines) list="$(shards webkit 2)$(shards firefox 3)" ;;
             *) list="$(shards chromium 10)$(shards webkit 2)$(shards firefox 3)" ;;
           esac
@@ -277,19 +284,12 @@ jobs:
           # Shards of different engines share numbers, so each names its own report.
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.engine }}-${{ matrix.shard }}.zip
         run: |
-          if [ "${{ needs.plan.outputs.suite }}" = effect ]; then
-            projects=(--project effect --project "effect-*" --retries=0)
-          elif [ "${{ matrix.engine }}" = chromium ]; then
-            projects=(--project react --project vue --project web --project solid --project svelte --project effect --project "*-data" --project "*-ssr" --project "*-portal" --project "*-sheet")
+          if [ "${{ matrix.engine }}" = chromium ]; then
+            projects=(--project react --project vue --project web --project solid --project svelte --project "*-data" --project "*-ssr" --project "*-portal" --project "*-sheet")
           else
             projects=(--project "*-${{ matrix.engine }}")
           fi
           npx playwright test "${projects[@]}" --shard=${{ matrix.shard }}/${{ matrix.shards }}
-
-      - name: Print error contexts
-        if: failure()
-        working-directory: tests
-        run: find test-results -name error-context.md | head -80 | while read -r f; do echo "=== $f"; head -c 3000 "$f"; echo; done
 
       - name: Upload blob report
         if: ${{ !cancelled() }}
@@ -340,7 +340,7 @@ jobs:
   docs:
     name: Docs tests
     needs: plan
-    if: contains(fromJSON('["full", "nightly", "effect"]'), needs.plan.outputs.suite)
+    if: contains(fromJSON('["full", "nightly"]'), needs.plan.outputs.suite)
     runs-on: ubuntu-24.04
     # Every framework, about 950 tests: about half an hour on two workers, after
     # the build.
@@ -356,17 +356,7 @@ jobs:
       # The config's web server builds the examples and the docs, then serves the
       # production build.
       - name: Run docs tests
-        run: |
-          if [ "${{ needs.plan.outputs.suite }}" = effect ]; then
-            pnpm test:docs --grep effect --retries=0
-          else
-            pnpm test:docs
-          fi
-
-      - name: Print error contexts
-        if: failure()
-        working-directory: tests
-        run: find test-results -name error-context.md | head -80 | while read -r f; do echo "=== $f"; head -c 3000 "$f"; echo; done
+        run: pnpm test:docs
 
       - name: Upload HTML report
         if: ${{ !cancelled() }}

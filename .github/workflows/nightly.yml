@@ -1,7 +1,10 @@
 name: Nightly
 
 on:
-  # Automatic triggers are off in this fork; runs start only by hand.
+  schedule:
+    # Monday to Saturday at 03:00 UTC, on the default branch. The weekly run
+    # covers Sunday with the full suite.
+    - cron: "0 3 * * 1-6"
   workflow_dispatch:
 
 # A manual run replaces one in progress. The CI workflow it calls has its own group.
