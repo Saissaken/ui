@@ -1,13 +1,35 @@
 import { Html } from "@effect/ui/html"
 import { Combobox } from "@ui-sdk/effect/combobox"
-import { contents } from "@ui-sdk/effect/primitive"
+import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { countRender, perfItems, perfSize } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
-// A long combobox for the counts specs. Every other option reads
-// `highlighted` as it renders, so specs can tell plain options' renders from
-// watched ones. Each counts a render every time the combobox's view builds it.
+// A long combobox for the counts specs. Every other option reads `highlighted`,
+// so specs can tell plain options' renders from watched ones. Each is built
+// lazily, again only when what it read of its part changed.
+type ComboboxParts = PartsOf<typeof Combobox>
+
+const optionView = (
+  h: Html.H<never>,
+  combobox: ComboboxParts,
+  value: string,
+  label: string,
+  index: number
+) => {
+  const props = { value, label }
+  const option = combobox.item(h.div.key(value), props).class("item")
+  if (index % 2) {
+    countRender("watched")
+    return option.children(
+      combobox.stateOf("item", props).highlighted ? "→ " : "",
+      label
+    )
+  }
+  countRender("plain")
+  return option.children(label)
+}
+
 function fixture() {
   const items = perfItems(perfSize())
   return Html.component({
@@ -32,25 +54,19 @@ function fixture() {
                     .content(h.div)
                     .class("popup list-popup")
                     .children(
-                      combobox.list(h.div).children(
-                        ...items.map((item, index) => {
-                          const props = { value: item.value, label: item.label }
-                          const option = combobox
-                            .item(h.div.key(item.value), props)
-                            .class("item")
-                          if (index % 2) {
-                            countRender("watched")
-                            return option.children(
-                              combobox.stateOf("item", props).highlighted
-                                ? "→ "
-                                : "",
-                              item.label
+                      combobox
+                        .list(h.div)
+                        .children(
+                          ...items.map((item, index) =>
+                            combobox.lazy(
+                              h,
+                              optionView,
+                              item.value,
+                              item.label,
+                              index
                             )
-                          }
-                          countRender("plain")
-                          return option.children(item.label)
-                        })
-                      )
+                          )
+                        )
                     )
                 : null,
               combobox.formInput(h.textarea)

@@ -80,6 +80,12 @@ type Recording = {
   rendered: Array<[string, Record<string, unknown> | undefined]>
   placed: Array<string>
   version: number | undefined
+  // The `lazy` pieces built inside it, and the nodes they gave.
+  inner: Array<{
+    fn: Function
+    args: ReadonlyArray<unknown>
+    node: unknown
+  }>
 }
 type Lazy = {
   fn: Function
@@ -208,20 +214,28 @@ function startRender(core: Core) {
   core.pending = false
 }
 
-// A `lazy` inside another: the outer one used what the inner one did.
-function addRecording(outer: Recording, inner: Recording) {
-  for (const [part, use] of inner.parts) {
-    const into = outer.parts.get(part)
-    if (into) {
-      into.rendered ||= use.rendered
-      into.asks.push(...use.asks)
-    } else {
-      outer.parts.set(part, { ...use, asks: [...use.asks] })
+// `node` with `now` in place of `was`, copying the elements between them, or
+// undefined when `was` isn't among its children.
+function swapNode(node: unknown, was: unknown, now: unknown): unknown {
+  if (node === was) {
+    return now
+  }
+  const children =
+    node && typeof node === "object"
+      ? (node as { children?: unknown }).children
+      : undefined
+  if (!Array.isArray(children)) {
+    return undefined
+  }
+  for (let index = 0; index < children.length; index++) {
+    const swapped = swapNode(children[index], was, now)
+    if (swapped !== undefined) {
+      const copy = children.slice()
+      copy[index] = swapped
+      return { ...(node as object), children: copy }
     }
   }
-  outer.rendered.push(...inner.rendered)
-  outer.placed.push(...inner.placed)
-  outer.version ??= inner.version
+  return undefined
 }
 
 // Notes what a `lazy` build used of a part.
@@ -381,6 +395,8 @@ const attrsNow = (part: Part, shown: Shown) => ({
 const unsafeUrl = /^[\s\u0000-\u001f]*(javascript|vbscript):/i
 const urlNames = new Set(["href", "src", "action", "formaction", "xlink:href"])
 
+let scratch: CSSStyleDeclaration | undefined
+
 // Writes one attribute as Effect UI's renderer would. A style keeps the
 // properties others set on the element since `previous`, like an animation's.
 function writeAttr(
@@ -403,7 +419,7 @@ function writeAttr(
     return
   }
   const style = el.style
-  const before = document.createElement("div").style
+  const before = (scratch ??= document.createElement("div").style)
   before.cssText = previous === undefined ? "" : String(previous)
   const kept: Array<string> = []
   for (let index = 0; index < style.length; index++) {
@@ -1204,6 +1220,103 @@ function createParts<
           record(model.core, part, watch, { ask })
           return answer
         }
+      // Builds a `lazy` piece again only when what it read changed. When only
+      // the pieces inside it did, it takes their new nodes without running.
+      const lazyNode = (
+        core: Core,
+        key: unknown,
+        h: unknown,
+        fn: (h: unknown, parts: unknown, ...args: unknown[]) => unknown,
+        args: ReadonlyArray<unknown>
+      ): unknown => {
+        const before = core.lazies.get(key)
+        // A piece whose pieces' nodes it couldn't find builds again.
+        let refreshing = false
+        if (
+          before &&
+          before.round !== core.round &&
+          before.fn === fn &&
+          before.args.length === args.length &&
+          before.args.every((arg, index) => arg === args[index]) &&
+          (before.used.version === undefined ||
+            before.used.version === renderVersion(instance)) &&
+          [...before.used.parts].every(
+            ([part, use]) =>
+              core.watched.get(part) === use.watch &&
+              use.watch.stamp === use.stamp
+          )
+        ) {
+          const used = before.used
+          for (const [part, use] of used.parts) {
+            const watch = watchPart(core, part)
+            watch.rendered ||= use.rendered
+            watch.asks.push(...use.asks)
+          }
+          for (const [renderKey, props] of used.rendered) {
+            rendered.set(renderKey, props)
+          }
+          for (const slot of used.placed) {
+            placed.set(slot, (placed.get(slot) ?? 0) + 1)
+          }
+          before.round = core.round
+          const outer = core.recording
+          const inner: Recording["inner"] = []
+          core.recording = { ...used, inner }
+          try {
+            for (const piece of used.inner) {
+              inner.push({
+                ...piece,
+                node: lazyNode(
+                  core,
+                  piece.args.length === 0 ? piece.fn : piece.args[0],
+                  h,
+                  piece.fn as never,
+                  piece.args
+                ),
+              })
+            }
+          } finally {
+            core.recording = outer
+          }
+          let node = before.node
+          for (let index = 0; index < inner.length; index++) {
+            const was = used.inner[index]!.node
+            const now = inner[index]!.node
+            if (was !== now) {
+              node = node === undefined ? undefined : swapNode(node, was, now)
+            }
+          }
+          if (node !== undefined) {
+            before.node = node
+            before.used = { ...used, inner }
+            return node
+          }
+          // The build below takes its places again.
+          for (const slot of used.placed) {
+            placed.set(slot, placed.get(slot)! - 1)
+          }
+          refreshing = true
+        }
+        const outer = core.recording
+        const used: Recording = {
+          parts: new Map(),
+          rendered: [],
+          placed: [],
+          version: undefined,
+          inner: [],
+        }
+        core.recording = used
+        let node: unknown
+        try {
+          node = View.toNode(fn(h, parts, ...args) as View.Content<never>)
+        } finally {
+          core.recording = outer
+        }
+        if (!before || before.round !== core.round || refreshing) {
+          core.lazies.set(key, { fn, args, node, round: core.round, used })
+        }
+        return node
+      }
       const parts: Record<string, unknown> = {
         instance,
         get api() {
@@ -1228,60 +1341,9 @@ function createParts<
         ) => {
           const core = model.core
           const key = args.length === 0 ? fn : args[0]
-          const before = core.lazies.get(key)
-          if (
-            before &&
-            before.round !== core.round &&
-            before.fn === fn &&
-            before.args.length === args.length &&
-            before.args.every((arg, index) => arg === args[index]) &&
-            (before.used.version === undefined ||
-              before.used.version === renderVersion(instance)) &&
-            [...before.used.parts].every(
-              ([part, use]) =>
-                core.watched.get(part) === use.watch &&
-                use.watch.stamp === use.stamp
-            )
-          ) {
-            // Nothing it used changed: the render uses it as it was.
-            const used = before.used
-            for (const [part, use] of used.parts) {
-              const watch = watchPart(core, part)
-              watch.rendered ||= use.rendered
-              watch.asks.push(...use.asks)
-            }
-            for (const [renderKey, props] of used.rendered) {
-              rendered.set(renderKey, props)
-            }
-            for (const slot of used.placed) {
-              placed.set(slot, (placed.get(slot) ?? 0) + 1)
-            }
-            before.round = core.round
-            if (core.recording) {
-              addRecording(core.recording, used)
-            }
-            return before.node
-          }
           const outer = core.recording
-          const used: Recording = {
-            parts: new Map(),
-            rendered: [],
-            placed: [],
-            version: undefined,
-          }
-          core.recording = used
-          let node: unknown
-          try {
-            node = View.toNode(fn(h, parts, ...args) as View.Content<never>)
-          } finally {
-            core.recording = outer
-          }
-          if (outer) {
-            addRecording(outer, used)
-          }
-          if (!before || before.round !== core.round) {
-            core.lazies.set(key, { fn, args, node, round: core.round, used })
-          }
+          const node = lazyNode(core, key, h, fn, args)
+          outer?.inner.push({ fn, args, node })
           return node
         },
       }

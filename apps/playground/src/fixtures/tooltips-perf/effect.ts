@@ -1,13 +1,23 @@
 import { Html } from "@effect/ui/html"
-import { contents } from "@ui-sdk/effect/primitive"
+import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Tooltip } from "@ui-sdk/effect/tooltip"
 import { Schema } from "effect"
 import { countRender, mountWhenAsked, perfSize } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
 // N tooltip triggers in a row for the counts specs; focus opens each at once,
-// so Tab shows each in turn. Triggers and contents count their renders, each
-// time their tooltip's view runs.
+// so Tab shows each in turn. Triggers and contents count their renders. A
+// trigger is built lazily, again only when what it read of its part changed.
+type TooltipParts = PartsOf<typeof Tooltip>
+
+const triggerView = (h: Html.H<never>, tooltip: TooltipParts, tip: number) => {
+  countRender("trigger")
+  return tooltip
+    .trigger(h.button)
+    .class("tooltip-trigger")
+    .children(`Tip ${tip}`)
+}
+
 function fixture() {
   const tips = Array.from({ length: perfSize() }, (_, index) => index + 1)
   return Html.component({
@@ -32,16 +42,12 @@ function fixture() {
                   key: String(tip),
                   props: { delay: 0 },
                   view: (tooltip) => {
-                    countRender("trigger")
                     const shown = tooltip.present("content")
                     if (shown) {
                       countRender("tooltip")
                     }
                     return contents(h).children(
-                      tooltip
-                        .trigger(h.button)
-                        .class("tooltip-trigger")
-                        .children(`Tip ${tip}`),
+                      tooltip.lazy(h, triggerView, tip),
                       shown
                         ? tooltip
                             .content(h.div)

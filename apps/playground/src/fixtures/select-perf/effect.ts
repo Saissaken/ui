@@ -1,5 +1,5 @@
 import { Html } from "@effect/ui/html"
-import { contents } from "@ui-sdk/effect/primitive"
+import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Select } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
 import {
@@ -11,8 +11,30 @@ import {
 import { mountEffect } from "../../effect/mount"
 
 // A long select for the counts specs. Every other option reads `highlighted`,
-// so specs can tell plain options' renders from watched ones. The select's
-// view builds every option, so each counts every time that view runs.
+// so specs can tell plain options' renders from watched ones. Each option is
+// built lazily, again only when what it read of its part changed.
+type SelectParts = PartsOf<typeof Select>
+
+const optionView = (
+  h: Html.H<never>,
+  select: SelectParts,
+  value: string,
+  label: string,
+  index: number
+) => {
+  const props = { value, label }
+  const option = select.item(h.div.key(value), props).class("item")
+  if (!(index % 2)) {
+    countRender("plain")
+    return option.children(label)
+  }
+  countRender("watched")
+  return option.children(
+    select.stateOf("item", props).highlighted ? "→ " : "",
+    label
+  )
+}
+
 function fixture() {
   const items = perfItems(perfSize())
   return Html.component({
@@ -34,21 +56,9 @@ function fixture() {
                   .content(h.div)
                   .class("popup list-popup")
                   .children(
-                    ...items.map((item, index) => {
-                      const props = { value: item.value, label: item.label }
-                      const option = select
-                        .item(h.div.key(item.value), props)
-                        .class("item")
-                      if (!(index % 2)) {
-                        countRender("plain")
-                        return option.children(item.label)
-                      }
-                      countRender("watched")
-                      return option.children(
-                        select.stateOf("item", props).highlighted ? "→ " : "",
-                        item.label
-                      )
-                    })
+                    ...items.map((item, index) =>
+                      select.lazy(h, optionView, item.value, item.label, index)
+                    )
                   )
               : null
             return contents(h).children(
