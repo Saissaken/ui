@@ -554,6 +554,25 @@ function caretAtEnd(el: HTMLElement) {
   }
 }
 
+// A field shows its `value` attribute only until someone types in it. The
+// other frameworks write the property, so a field that still shows the value
+// it was given, like a search emptied as its list closes, shows the new one.
+function followValue(el: HTMLElement, value: unknown, previous: unknown) {
+  const field = el as HTMLInputElement
+  if (
+    (el.localName !== "input" && el.localName !== "select") ||
+    field.type === "file" ||
+    previous === undefined ||
+    field.value !== String(previous)
+  ) {
+    return
+  }
+  const text = value === undefined || value === null ? "" : String(value)
+  if (field.value !== text) {
+    field.value = text
+  }
+}
+
 // A server renders a textarea's `value` as its text, which a form sends before
 // the page runs. Once bound, core writes the live value.
 function withText<B extends View.ElementBuilder<any, any, any, any>>(
@@ -590,6 +609,9 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
         continue
       }
       writeAttr(el, name, value, onElement[name])
+      if (name === "value") {
+        followValue(el, value, onElement[name])
+      }
     }
     onElement = now
   }
@@ -610,6 +632,9 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
         ...Object.keys(next.attrs),
       ])) {
         if (!Object.is(before[name], next.attrs[name])) {
+          if (name === "value") {
+            followValue(el, next.attrs[name], onElement[name])
+          }
           onElement[name] = next.attrs[name]
         }
       }
