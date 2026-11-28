@@ -34,7 +34,10 @@ const Select = createParts(
     "value-icon": "span",
     "select-all": "div",
   },
-  { features: [selectItemIcons, selectSelectAll] }
+  {
+    ownKey: ["viewport"],
+    features: [selectItemIcons, selectSelectAll],
+  }
 )
 
 /**

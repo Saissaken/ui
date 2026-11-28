@@ -56,6 +56,7 @@ const Combobox = createParts(
     // A chip, and its remove button, keyed by its value's key, since a value
     // may be an object.
     keyBy: { chip: chipKey, "chip-remove": chipKey },
+    ownKey: ["viewport"],
     features: [
       comboboxChips,
       comboboxCreate,

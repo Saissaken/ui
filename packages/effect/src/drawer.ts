@@ -6,18 +6,22 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `title`, `description`, `close`, `shortcut`, `backdrop`, `viewport`, `content`, `handle` and `outlet`.
  * @stable
  */
-const Drawer = createParts(drawer, {
-  trigger: "button",
-  title: "h2",
-  description: "p",
-  close: "button",
-  shortcut: "kbd",
-  backdrop: "div",
-  viewport: "div",
-  content: "div",
-  handle: "button",
-  outlet: "div",
-})
+const Drawer = createParts(
+  drawer,
+  {
+    trigger: "button",
+    title: "h2",
+    description: "p",
+    close: "button",
+    shortcut: "kbd",
+    backdrop: "div",
+    viewport: "div",
+    content: "div",
+    handle: "button",
+    outlet: "div",
+  },
+  { ownKey: ["viewport"] }
+)
 
 /**
  * A trigger and an outlet outside the drawer, and the shortcut inside it,

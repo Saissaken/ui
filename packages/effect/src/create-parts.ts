@@ -1058,6 +1058,12 @@ type PartsOptions = {
    */
   readonly madeValue?: ReadonlyArray<string>
   /**
+   * Slots keyed by their name unless the author keys them, like a popup's
+   * sheet viewport, so content a render moves into it leaves its old element
+   * instead of having it made over into the viewport.
+   */
+  readonly ownKey?: ReadonlyArray<string>
+  /**
    * Native attributes a slot's element takes from its props or the
    * component's, like a field control's `name`, which the other adapters
    * put on the element themselves. The author's own attributes win.
@@ -1149,6 +1155,7 @@ function createParts<
   )
   const callbacks = callbacksOf(schema.options)
   const madeValue = new Set(options.madeValue ?? [])
+  const ownKey = new Set(options.ownKey ?? [])
   const onlyGiven = new Set(options.given ?? [])
   // Each slot's callback props, which emit `<Slot><Name>` after they run.
   const slotCallbacks = Object.fromEntries(
@@ -1600,11 +1607,17 @@ function createParts<
                   ...mergeAttrs(author, partAttrs(part, own), yielded),
                 }
                 const value = text ? p.props.value : undefined
-                if (text && value === undefined && author.value == null) {
-                  attrs.value = p.props.defaultValue as string | undefined
+                const start =
+                  text && value === undefined && author.value == null
+                    ? (p.props.defaultValue as string | undefined)
+                    : undefined
+                if (start !== undefined) {
+                  attrs.value = start
                 }
                 shown.author = author
-                shown.native = given
+                // The value it starts from stays its default as its part changes.
+                shown.native =
+                  start === undefined ? given : { ...given, value: start }
                 shown.props = own
                 shown.yielded = yielded
                 shown.attrs = { ...author, ...attrs }
@@ -1623,6 +1636,7 @@ function createParts<
                 keepServed(attrs.id)
                 return node.attrs(attrs)
               })
+              .forward((node) => (ownKey.has(slot) ? node.key(slot) : node))
               .onMount(BindPart({ part, shown }))
           }
         )

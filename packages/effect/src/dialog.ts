@@ -6,16 +6,20 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `backdrop`, `content`, `title`, `description`, `close`, `shortcut` and `viewport`.
  * @stable
  */
-const Dialog = createParts(dialog, {
-  trigger: "button",
-  backdrop: "div",
-  content: "div",
-  title: "h2",
-  description: "p",
-  close: "button",
-  shortcut: "kbd",
-  viewport: "div",
-})
+const Dialog = createParts(
+  dialog,
+  {
+    trigger: "button",
+    backdrop: "div",
+    content: "div",
+    title: "h2",
+    description: "p",
+    close: "button",
+    shortcut: "kbd",
+    viewport: "div",
+  },
+  { ownKey: ["viewport"] }
+)
 
 /**
  * A trigger outside the dialog, and the shortcut inside it, connected

@@ -6,25 +6,29 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `label`, `input`, `trigger`, `clear`, `content`, `viewport`, `header`, `list`, `item`, `itemText`, `itemIcon`, `group`, `groupLabel`, `separator`, `empty`, `status` and `arrow`.
  * @stable
  */
-const Autocomplete = createParts(autocomplete, {
-  label: "label",
-  input: "input",
-  trigger: "button",
-  clear: "button",
-  content: "div",
-  viewport: "div",
-  header: "div",
-  list: "div",
-  item: "div",
-  "item-text": "span",
-  "item-icon": "span",
-  group: "div",
-  "group-label": "div",
-  separator: "div",
-  empty: "div",
-  status: "div",
-  arrow: "div",
-})
+const Autocomplete = createParts(
+  autocomplete,
+  {
+    label: "label",
+    input: "input",
+    trigger: "button",
+    clear: "button",
+    content: "div",
+    viewport: "div",
+    header: "div",
+    list: "div",
+    item: "div",
+    "item-text": "span",
+    "item-icon": "span",
+    group: "div",
+    "group-label": "div",
+    separator: "div",
+    empty: "div",
+    status: "div",
+    arrow: "div",
+  },
+  { ownKey: ["viewport"] }
+)
 
 export { createAutocompleteController } from "@ui-sdk/core/autocomplete"
 export type {

@@ -35,7 +35,10 @@ const Menu = createParts(
     separator: "div",
     shortcut: "span",
   },
-  { features: [menuContextTrigger, menuCheckable, menuItemIcons] }
+  {
+    ownKey: ["viewport"],
+    features: [menuContextTrigger, menuCheckable, menuItemIcons],
+  }
 )
 
 /**

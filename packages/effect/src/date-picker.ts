@@ -37,6 +37,7 @@ const DatePicker = createParts(
       grid: "offset",
       preset: (props) => JSON.stringify(props.value),
     },
+    ownKey: ["viewport"],
   }
 )
 

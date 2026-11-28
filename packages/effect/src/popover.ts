@@ -8,16 +8,20 @@ import { createConnected, createParts } from "./create-parts"
  * inside the `viewport` part while `present("viewport")`, when it shows as a sheet.
  * @stable
  */
-const Popover = createParts(popover, {
-  trigger: "button",
-  content: "div",
-  viewport: "div",
-  title: "h2",
-  description: "p",
-  close: "button",
-  arrow: "div",
-  shortcut: "span",
-})
+const Popover = createParts(
+  popover,
+  {
+    trigger: "button",
+    content: "div",
+    viewport: "div",
+    title: "h2",
+    description: "p",
+    close: "button",
+    arrow: "div",
+    shortcut: "span",
+  },
+  { ownKey: ["viewport"] }
+)
 
 /**
  * A trigger outside the popover, and the shortcut inside it, connected
