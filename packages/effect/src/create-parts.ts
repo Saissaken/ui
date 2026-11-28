@@ -299,6 +299,18 @@ function guardDisabled(el: HTMLElement) {
   )
 }
 
+// The server's content of an element the core fills once bound, taken out
+// before hydration matches the element and put back for the core to read.
+const served = new WeakMap<Element, ReadonlyArray<Node>>()
+const bindings = new WeakSet<Element>()
+function keepServed(id: string | undefined) {
+  const el = id ? document.getElementById(id) : null
+  if (el && !bindings.has(el) && !served.has(el)) {
+    served.set(el, [...el.childNodes])
+    el.replaceChildren()
+  }
+}
+
 /**
  * Binds a part to its element while it's in the page. A part keyed anew, like
  * an item given another value, binds in its place.
@@ -319,6 +331,12 @@ const BindPart = Mount.makeStream(
           guardDisabled(el)
           // A kept child's nodes mount before they're back in the page, and a
           // browser shows a popover only once it's there, so binding waits.
+          const kept = served.get(el)
+          served.delete(el)
+          bindings.add(el)
+          if (kept) {
+            el.replaceChildren(...kept)
+          }
           let placed = false
           let released = false
           let waiting = 0
@@ -334,7 +352,8 @@ const BindPart = Mount.makeStream(
               waiting = requestAnimationFrame(place)
             }
           }
-          if (el.isConnected) {
+          // The core takes over server content after hydration has matched.
+          if (el.isConnected && !kept) {
             place()
           } else {
             queueMicrotask(place)
@@ -597,6 +616,16 @@ type PartsOptions = {
       props: Record<string, unknown>,
       options: Record<string, unknown>
     ) => Record<string, string | undefined>
+  }
+  /**
+   * What a slot's element holds in a server render, for one the core fills
+   * once bound, like a token input's editor. The client keeps that markup
+   * for the core to read.
+   */
+  readonly serverContent?: {
+    readonly [slot: string]: (
+      instance: PrimitiveInstance
+    ) => View.Content<never>
   }
 }
 
@@ -922,14 +951,26 @@ function createParts<
             // the props they rendered with.
             const own = part.props
             const native = options.native?.[slot]
+            const content = options.serverContent?.[slot]
             return builder
               .forward((node) => {
                 const author = node.elementAttrs
                 takeOwnId(part, author.id)
-                return node.attrs({
+                const attrs = {
                   ...(native && nativeAttrs(author, native(own, p.props))),
                   ...mergeAttrs(author, partAttrs(part, own)),
-                })
+                }
+                if (!content) {
+                  return node.attrs(attrs)
+                }
+                if (typeof document === "undefined") {
+                  const filled = node.attrs(attrs) as unknown as {
+                    children: (content: View.Content<never>) => typeof node
+                  }
+                  return filled.children(content(instance))
+                }
+                keepServed(attrs.id)
+                return node.attrs(attrs)
               })
               .onMount(BindPart({ part }))
           }

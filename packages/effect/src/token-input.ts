@@ -1,12 +1,63 @@
 import { Mount, type View } from "@effect/ui"
 import { BrowserHost, Html } from "@effect/ui/html"
-import { type Token, tokenInput } from "@ui-sdk/core/token-input"
+import { renderStaticHtml } from "@ui-sdk/core/renderer"
+import {
+  type Token,
+  tokenInput,
+  type TokenInputValue,
+} from "@ui-sdk/core/token-input"
 import { Effect, Exit, Schema, Scope, Stream } from "effect"
 import {
   type ConnectedParts,
   createConnected,
   createParts,
 } from "./create-parts"
+
+type Built = {
+  attrs: (a: object) => Built
+  children: (...c: unknown[]) => Built
+}
+
+// The core's server markup for a value, its text, line breaks and token
+// hosts, as elements, since Effect UI renders no markup strings.
+function elementsOf(markup: string): View.Content<never> {
+  const unescape = (text: string) =>
+    text.replace(/&#(\d+);/g, (_, code: string) =>
+      String.fromCharCode(Number(code))
+    )
+  const attrsOf = (source: string) =>
+    Object.fromEntries(
+      [...source.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [
+        name,
+        unescape(value!),
+      ])
+    )
+  const tag = (name: string) =>
+    (Html.tags as unknown as Record<string, Built>)[name]!
+  const open: Array<{ name: string; attrs: object; children: unknown[] }> = [
+    { name: "", attrs: {}, children: [] },
+  ]
+  for (const [, close, name, attrs, text] of markup.matchAll(
+    /<(\/?)(\w+)([^>]*)>|([^<]+)/g
+  )) {
+    const into = open.at(-1)!.children
+    if (text !== undefined) {
+      into.push(unescape(text))
+    } else if (close) {
+      const done = open.pop()!
+      open.at(-1)!.children.push(
+        tag(done.name)
+          .attrs(done.attrs)
+          .children(...done.children)
+      )
+    } else if (name === "br") {
+      into.push(tag(name).attrs(attrsOf(attrs!)))
+    } else {
+      open.push({ name: name!, attrs: attrsOf(attrs!), children: [] })
+    }
+  }
+  return open[0]!.children as unknown as View.Content<never>
+}
 
 /**
  * A text field with atomic tokens. A TriggerMenu inside it suggests into it.
@@ -22,8 +73,23 @@ const TokenInput = createParts(
     "token-remove": "button",
     "form-input": "input",
   },
-  // Enter submits only when the consumer handles it.
-  { given: ["onSubmit"] }
+  {
+    // Enter submits only when the consumer handles it.
+    given: ["onSubmit"],
+    // The value as markup, so a server render shows it. The core renders it
+    // itself once the editor binds.
+    serverContent: {
+      editor: (instance) => {
+        const input = instance as unknown as {
+          get: () => { value: TokenInputValue }
+          api: { internal: { describe: (token: Token) => string } }
+        }
+        return elementsOf(
+          renderStaticHtml(input.get().value, input.api.internal.describe)
+        )
+      },
+    },
+  }
 )
 
 const tokenTags = { token: {}, "token-remove": {} } as const
@@ -104,6 +170,8 @@ const TokenView = Html.component({
  * input.editor(h.div).onMount(TokenInputTokens({ input: input.instance, render }))
  * @stable
  */
+let inputs = 0
+
 const TokenInputTokens = Mount.makeStream(
   "UiSdk.TokenInputTokens",
   { args: { input: Schema.Any, render: Schema.Any } },
@@ -115,6 +183,8 @@ const TokenInputTokens = Mount.makeStream(
           const render = args.render as TokenInputRenderToken
           const internal = instance.api.internal
           const shown = new Map<string, { host: Element; close: () => void }>()
+          // Each token's root, keyed apart from the others in the page.
+          const prefix = `token-input-${++inputs}`
           const sync = () => {
             const live = new Set<string>()
             for (const { id, host } of internal.hosts()) {
@@ -128,7 +198,8 @@ const TokenInputTokens = Mount.makeStream(
                 BrowserHost.mountEffect(
                   TokenView,
                   { instance, id, render },
-                  host
+                  host,
+                  { key: `${prefix}-${id}` }
                 ).pipe(Scope.provide(scope)) as Effect.Effect<unknown>
               )
               shown.set(id, {
