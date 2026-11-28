@@ -504,30 +504,29 @@ type Pascal<Name extends string> = Name extends `${infer Head}-${infer Tail}`
 // "tab-icon" is `tabIcon`.
 type Camel<Name extends string> = Uncapitalize<Pascal<Name>>
 
-// The options that are callbacks.
+// The options that are callbacks, and a button's `action`.
 type CallbackKeys<Options> = {
-  [Key in keyof Options & `on${string}`]-?: NonNullable<Options[Key]> extends (
-    ...args: never[]
-  ) => unknown
+  [Key in keyof Options & (`on${string}` | "action")]-?: NonNullable<
+    Options[Key]
+  > extends (...args: never[]) => unknown
     ? Key
     : never
-}[keyof Options & `on${string}`]
+}[keyof Options & (`on${string}` | "action")]
 type CallbackArgs<Options, Key extends keyof Options> = Parameters<
   Extract<NonNullable<Options[Key]>, (...args: never[]) => unknown>
 >
 
 /**
- * A component's events: `<Name>` for each `on<Name>` option, with the
- * arguments it was called with, sent once nothing canceled the change.
+ * A component's events: `<Name>` for each `on<Name>` option, and `Action` for
+ * an `action`, with the arguments it was called with, sent once nothing
+ * canceled the change.
  * @stable
  */
 type PartsEvents<Options> = {
-  [Key in CallbackKeys<Options>]: Key extends `on${infer Name}`
-    ? {
-        readonly _tag: Name
-        readonly args: Readonly<CallbackArgs<Options, Key>>
-      }
-    : never
+  [Key in CallbackKeys<Options>]: {
+    readonly _tag: Key extends `on${infer Name}` ? Name : "Action"
+    readonly args: Readonly<CallbackArgs<Options, Key>>
+  }
 }[CallbackKeys<Options>]
 
 // A part's events: `<Slot><Name>` for each `on<Name>` prop of a slot, like

@@ -3,8 +3,8 @@ import { createParts } from "./create-parts"
 
 /**
  * A date typed segment by segment, with the hidden input its ISO value submits
- * with. `state.segments` lists the segments to render, each with the `segment`
- * part.
+ * with. `stateOf("root").segments` lists the segments to render, each with the
+ * `segment` part.
  * Its `view` gets the parts: `root`, `segment` and `hiddenInput`.
  * @stable
  */

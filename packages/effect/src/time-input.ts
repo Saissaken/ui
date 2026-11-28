@@ -3,7 +3,8 @@ import { createParts } from "./create-parts"
 
 /**
  * A time typed segment by segment, with the hidden input the time submits with.
- * `state.segments` lists the segments to render, each with the `segment` part.
+ * `stateOf("root").segments` lists the segments to render, each with the
+ * `segment` part.
  * Its `view` gets the parts: `root`, `segment` and `hiddenInput`.
  * @stable
  */
