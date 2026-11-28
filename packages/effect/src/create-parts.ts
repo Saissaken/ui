@@ -317,19 +317,48 @@ const BindPart = Mount.makeStream(
           let current = ref(args.part, host)
           let unlisten = listen(args.part, el)
           guardDisabled(el)
-          current(el)
+          // A kept child's nodes mount before they're back in the page, and a
+          // browser shows a popover only once it's there, so binding waits.
+          let placed = false
+          let released = false
+          let waiting = 0
+          const place = () => {
+            waiting = 0
+            if (released) {
+              return
+            }
+            if (el.isConnected) {
+              placed = true
+              current(el)
+            } else {
+              waiting = requestAnimationFrame(place)
+            }
+          }
+          if (el.isConnected) {
+            place()
+          } else {
+            queueMicrotask(place)
+          }
           state.release = () => {
+            released = true
+            cancelAnimationFrame(waiting)
             unlisten()
-            current(null)
+            if (placed) {
+              current(null)
+            }
           }
           return (next: Part) => {
             const bind = ref(next, host)
             if (bind !== current) {
               unlisten()
-              current(null)
+              if (placed) {
+                current(null)
+              }
               current = bind
               unlisten = listen(next, el)
-              current(el)
+              if (placed) {
+                current(el)
+              }
             }
           }
         }).pipe(
