@@ -110,9 +110,11 @@ function fixture() {
             // A Field without a control part finds its control inside its
             // root: here the checkbox.
             Field(h, {
+              key: "field-1",
               view: (field) =>
                 field.root(h.div).children(
                   Checkbox(h, {
+                    key: "checkbox-2",
                     props: {
                       name: f.terms.name,
                       value: f.terms.value,
@@ -161,6 +163,7 @@ function fixture() {
             }),
 
             CheckboxGroup(h, {
+              key: "checkbox-group-1",
               props: {
                 name: f.toppings.name,
                 defaultValue: f.toppings.defaultValue,
@@ -232,10 +235,12 @@ function fixture() {
             ),
 
             Field(h, {
+              key: "field-2",
               view: (field) =>
                 field.root(h.div).children(
                   field.label(h.label).children(f.plan.label),
                   RadioGroup(h, {
+                    key: "radio-group-1",
                     props: {
                       name: f.plan.name,
                       required: true,
@@ -285,6 +290,7 @@ function fixture() {
             }),
 
             Field(h, {
+              key: "field-3",
               props: { invalid: options.invalid },
               view: (field) =>
                 field.root(h.div).children(

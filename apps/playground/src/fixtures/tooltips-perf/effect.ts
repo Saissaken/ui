@@ -31,6 +31,7 @@ function fixture() {
               .class("tooltip-row")
               .children(
                 Tooltip(h, {
+                  key: String(tip),
                   props: { delay: 0 },
                   view: (tooltip) => {
                     countRender("trigger")

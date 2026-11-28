@@ -125,10 +125,12 @@ function fixture() {
             // The field finds the trigger itself, since no part ties it to
             // the field.
             Field(h, {
+              key: "field-1",
               view: (field) =>
                 field.root(h.div).children(
                   field.label(h.label).children(f.field.label),
                   FileInput(h, {
+                    key: "file-input-1",
                     props: {
                       name: options.name,
                       accept: f.attachments.accept,
@@ -213,6 +215,7 @@ function fixture() {
               )
           ),
         FileInput(h, {
+          key: "file-input-2",
           props: {
             accept: f.avatar.accept,
             capture: f.avatar.capture,
@@ -227,6 +230,7 @@ function fixture() {
               ),
         }),
         FileInput(h, {
+          key: "file-input-3",
           props: { directory: true, ...callbacks("folder") },
           view: (input) =>
             input
@@ -238,6 +242,7 @@ function fixture() {
         }),
         options.page
           ? FileInput(h, {
+              key: "file-input-4",
               props: { multiple: true, ...callbacks("page") },
               view: (input) =>
                 input

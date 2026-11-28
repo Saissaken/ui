@@ -73,6 +73,7 @@ function fixture() {
             )
             .children(
               Listbox(h, {
+                key: picker.label,
                 props: {
                   orientation: picker.orientation,
                   keepInView: false,

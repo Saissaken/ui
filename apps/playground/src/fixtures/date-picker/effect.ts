@@ -113,10 +113,10 @@ function hiddenInputs<Msg>(
 ) {
   return [
     names.start
-      ? picker.hiddenInput(h.input.key("start"), { id: "start" })
+      ? picker.hiddenInput(h.input.key("hidden-start"), { id: "start" })
       : null,
     names.end
-      ? picker.hiddenInput(h.input.key("end"), { end: true, id: "end" })
+      ? picker.hiddenInput(h.input.key("hidden-end"), { end: true, id: "end" })
       : null,
   ]
 }

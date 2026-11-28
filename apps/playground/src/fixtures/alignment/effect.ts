@@ -107,6 +107,7 @@ function fixture() {
             h.li.key(row).children(
               `Row ${row}`,
               ConnectedMenu(h, {
+                key: row,
                 props: { controller: rowMenu },
                 view: (remote) =>
                   remote
@@ -118,6 +119,7 @@ function fixture() {
           )
         ),
         Menu(h, {
+          key: "menu-1",
           props: { controller: rowMenu },
           onEmit: (event) => {
             if (event._tag === "Action") {
@@ -160,6 +162,7 @@ function fixture() {
         }),
 
         Popover(h, {
+          key: "popover-1",
           props: { controller: details, modal: "trap-focus" },
           view: (popover) =>
             popover.present("content")
@@ -190,6 +193,7 @@ function fixture() {
           .children("Show details"),
 
         Menu(h, {
+          key: "menu-2",
           onEmit: (event) =>
             event._tag === "Action"
               ? FixtureMessage.Acted({ action: event.args[0] })
@@ -221,6 +225,7 @@ function fixture() {
         }),
 
         Menu(h, {
+          key: "menu-3",
           props: { items: dataItems },
           onEmit: (event) => {
             if (event._tag === "CheckedChange") {
@@ -304,6 +309,7 @@ function fixture() {
         }),
 
         Menu(h, {
+          key: "menu-4",
           view: (menu) =>
             contents(h).children(
               menu.trigger(h.button).children("View"),
@@ -337,6 +343,7 @@ function fixture() {
         }),
 
         Tabs(h, {
+          key: "tabs-1",
           props: { controller: sections, hiddenUntilFound: true },
           onEmit: (event) =>
             event._tag === "ValueChange"

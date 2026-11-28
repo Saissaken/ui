@@ -41,6 +41,7 @@ function fixture() {
           .class("row")
           .children(
             ConnectedNumberInput(h, {
+              key: "connected-number-input-1",
               props: { controller },
               view: (remote) =>
                 remote
@@ -53,6 +54,7 @@ function fixture() {
           h.thead.children(
             h.tr.children(
               ConnectedNumberInput(h, {
+                key: "connected-number-input-2",
                 props: { controller },
                 view: (remote) =>
                   remote
@@ -64,6 +66,7 @@ function fixture() {
           )
         ),
         NumberInput(h, {
+          key: "number-input-1",
           props: {
             controller,
             defaultValue: f.defaultValue,

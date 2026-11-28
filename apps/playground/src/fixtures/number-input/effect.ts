@@ -95,10 +95,12 @@ function fixture() {
             // part ties it to the field. The number input takes the name,
             // which the field would otherwise write on that text input too.
             Field(h, {
+              key: "field-1",
               view: (field) =>
                 field.root(h.div).children(
                   field.label(h.label).children(f.quantity.label),
                   NumberInput(h, {
+                    key: "number-input-1",
                     props: {
                       ...shared,
                       name: f.quantity.name,
@@ -138,10 +140,12 @@ function fixture() {
                 ),
             }),
             Field(h, {
+              key: "field-2",
               view: (field) =>
                 field.root(h.div).children(
                   field.label(h.label).children(f.amount.label),
                   NumberInput(h, {
+                    key: "number-input-2",
                     props: {
                       ...shared,
                       name: f.amount.name,

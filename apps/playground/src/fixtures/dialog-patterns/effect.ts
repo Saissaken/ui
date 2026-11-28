@@ -76,6 +76,7 @@ function fixture() {
       h.div.class("fixture").children(
         h.button("Before"),
         Menu(h, {
+          key: "menu-1",
           view: (menu) =>
             contents(h).children(
               menu
@@ -100,6 +101,7 @@ function fixture() {
             ),
         }),
         Dialog(h, {
+          key: "dialog-1",
           props: {
             controller: rename,
             dismissible: !model.dirty,
@@ -154,6 +156,7 @@ function fixture() {
           },
         }),
         AlertDialog(h, {
+          key: "alert-dialog-1",
           props: {
             onOpenChange: (open, details) =>
               recordOpenChange("delete", open, details),
@@ -191,6 +194,7 @@ function fixture() {
           .on("click", () => FixtureMessage.Acted({ action: "chat" }))
           .children(f.chat),
         Popover(h, {
+          key: "popover-1",
           props: { container: popoverRoot },
           view: (popover) =>
             contents(h).children(
@@ -204,6 +208,7 @@ function fixture() {
                     .children(
                       popover.title(h.h2).children(f.share.title),
                       Menu(h, {
+                        key: "menu-2",
                         view: (menu) =>
                           contents(h).children(
                             menu.trigger(h.button).children(f.share.menu),
@@ -222,6 +227,7 @@ function fixture() {
                           ),
                       }),
                       Dialog(h, {
+                        key: "dialog-2",
                         view: (d) =>
                           contents(h).children(
                             d.trigger(h.button).children(f.share.dialog),
@@ -244,6 +250,7 @@ function fixture() {
             ),
         }),
         Menu(h, {
+          key: "menu-3",
           onEmit: (event) =>
             event._tag === "Action" && event.args[0] === "details"
               ? FixtureMessage.SetDetails({ open: true })
@@ -264,6 +271,7 @@ function fixture() {
             ),
         }),
         Dialog(h, {
+          key: "dialog-3",
           props: { open: model.details },
           onEmit: (event) =>
             event._tag === "OpenChange"

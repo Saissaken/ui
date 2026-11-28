@@ -43,6 +43,7 @@ function fixture() {
           )
           .children(
             OTPInput(h, {
+              key: "o-t-p-input-1",
               props: {
                 name: code.name,
                 maxLength: code.length,
@@ -102,6 +103,7 @@ function fixture() {
             h.button.attr("type", "reset").children(form.reset)
           ),
         OTPInput(h, {
+          key: "o-t-p-input-2",
           props: { maxLength: recovery.length, pattern: "alphanumeric" },
           view: (otp) =>
             otp

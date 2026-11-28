@@ -130,6 +130,7 @@ function fixture() {
           )
           .children(
             Field(h, {
+              key: "volume",
               view: (field) =>
                 field.root(h.div).children(
                   field.label(h.label).children(f.volume.label),
@@ -150,6 +151,7 @@ function fixture() {
                 ),
             }),
             Field(h, {
+              key: "price",
               view: (field) =>
                 field.root(h.div).children(
                   field.label(h.label).children(f.price.label),

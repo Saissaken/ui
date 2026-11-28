@@ -27,7 +27,7 @@ function fixture() {
 
   const row = (h: Html.H<Msg>, label: string) => [
     Menu(h, {
-      key: "menu",
+      key: `menu-${label}`,
       view: (menu) =>
         contents(h).children(
           (countRender("trigger"), menu.trigger(h.button)).children(
@@ -50,7 +50,7 @@ function fixture() {
         ),
     }),
     Select(h, {
-      key: "select",
+      key: `select-${label}`,
       props: { defaultValue: options[0].value },
       view: (select) => {
         const value = select.stateOf("value")
@@ -94,7 +94,7 @@ function fixture() {
       },
     }),
     Tooltip(h, {
-      key: "tooltip",
+      key: `tooltip-${label}`,
       view: (tooltip) => {
         countRender("trigger")
         const shown = tooltip.present("content")

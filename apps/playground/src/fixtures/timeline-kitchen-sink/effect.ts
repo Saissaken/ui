@@ -68,6 +68,7 @@ function fixture(variant: Variant, env: Env) {
                       : null,
                     variant.details
                       ? Collapsible(h, {
+                          key: event.value,
                           view: (collapsible) =>
                             collapsible
                               .root(h.div)

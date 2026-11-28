@@ -30,6 +30,7 @@ function card(h: H, { name, title, description }: Card, ready: boolean) {
     .class("choice-card")
     .children(
       Field(h, {
+        key: name,
         view: (field) =>
           field.root(h.div).children(
             ready

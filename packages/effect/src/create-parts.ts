@@ -682,11 +682,14 @@ function createParts<
           (builder, props?: Record<string, unknown>) => {
             rendered.set(renderedKey(slot, props), props)
             const part = partOf(slot, props, placeOf(slot, props))
+            // Elements that share a part, like a rating's stars, each keep
+            // the props they rendered with.
+            const own = part.props
             return builder
               .forward((node) => {
                 const author = node.elementAttrs
                 takeOwnId(part, author.id)
-                return node.attrs(mergeAttrs(author, partAttrs(part)))
+                return node.attrs(mergeAttrs(author, partAttrs(part, own)))
               })
               .onMount(BindPart({ part }))
           }
@@ -886,11 +889,12 @@ function createConnected<
             }
             rendered.set(renderedKey(slot, props), props)
             const part = partOf(slot, props)
+            const own = part.props
             return builder
               .forward((node) => {
                 const author = node.elementAttrs
                 takeOwnId(part, author.id)
-                return node.attrs(mergeAttrs(author, partAttrs(part)))
+                return node.attrs(mergeAttrs(author, partAttrs(part, own)))
               })
               .onMount(BindPart({ part }))
           }

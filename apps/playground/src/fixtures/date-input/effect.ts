@@ -82,6 +82,7 @@ function fixture() {
           )
           .children(
             Field(h, {
+              key: "field-1",
               view: (field) =>
                 field
                   .root(h.div)
@@ -89,6 +90,7 @@ function fixture() {
                   .children(
                     field.label(h.label).children(f.date.label),
                     DateInput(h, {
+                      key: "date-input-1",
                       props: {
                         ...date,
                         ...shared,
@@ -117,6 +119,7 @@ function fixture() {
                   ),
             }),
             Field(h, {
+              key: "field-2",
               view: (field) =>
                 field
                   .root(h.div)
@@ -124,6 +127,7 @@ function fixture() {
                   .children(
                     field.label(h.label).children(f.time.label),
                     TimeInput(h, {
+                      key: "time-input-1",
                       props: { ...time, ...shared, name: f.time.name },
                       onEmit: (event) =>
                         event._tag === "ValueChange"

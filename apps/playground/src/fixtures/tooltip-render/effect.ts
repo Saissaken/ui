@@ -17,6 +17,7 @@ function fixture() {
       h.div.class("fixture tooltip-page").children(
         h.button("Before"),
         Tooltip(h, {
+          key: "tooltip-1",
           props: { delay: 100 },
           view: (tip) =>
             contents(h).children(
@@ -27,6 +28,7 @@ function fixture() {
             ),
         }),
         Tooltip(h, {
+          key: "tooltip-2",
           props: { delay: 100 },
           view: (tip) => {
             const open = tip.stateOf("trigger").open

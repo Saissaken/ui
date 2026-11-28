@@ -41,6 +41,7 @@ function fixture() {
           .on("submit", () => undefined)
           .children(
             Checkbox(h, {
+              key: "checkbox-1",
               onEmit: (event) =>
                 event._tag === "CheckedChange"
                   ? FixtureMessage.Acted({ action: `span:${event.args[0]}` })
@@ -60,6 +61,7 @@ function fixture() {
                 ),
             }),
             Checkbox(h, {
+              key: "checkbox-2",
               view: (box) =>
                 contents(h).children(
                   box
@@ -70,6 +72,7 @@ function fixture() {
                 ),
             }),
             Checkbox(h, {
+              key: "checkbox-3",
               view: (box) =>
                 contents(h).children(
                   box
@@ -82,6 +85,7 @@ function fixture() {
                 ),
             }),
             Switch(h, {
+              key: "switch-1",
               props: { defaultChecked: true },
               view: (control) =>
                 h.label.children(
@@ -98,6 +102,7 @@ function fixture() {
                 ),
             }),
             RadioGroup(h, {
+              key: "radio-group-1",
               props: { defaultValue: "small" },
               onEmit: (event) =>
                 event._tag === "ValueChange"
@@ -120,6 +125,7 @@ function fixture() {
                   ),
             }),
             Field(h, {
+              key: "field-1",
               view: (field) =>
                 field.root(h.div).children(
                   field.label(h.label).children("Nickname"),

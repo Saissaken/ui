@@ -24,6 +24,7 @@ function fixture() {
       h.div.class("fixture").children(
         h.button("Before"),
         FieldSet(h, {
+          key: "field-set-1",
           view: (set) =>
             set
               .set(h.fieldset)
@@ -31,10 +32,12 @@ function fixture() {
               .children(
                 set.legend(h.div).children("Legend as a div"),
                 Field(h, {
+                  key: "field-1",
                   view: (field) =>
                     field.root(h.div).children(
                       field.label(h.label).children("Render function"),
                       Input(h, {
+                        key: "input-1",
                         view: (input) =>
                           input
                             .root(field.control(h.input))
@@ -47,10 +50,12 @@ function fixture() {
                     ),
                 }),
                 Field(h, {
+                  key: "field-2",
                   view: (field) =>
                     field.root(h.div).children(
                       field.label(h.label).children("Class from state"),
                       Textarea(h, {
+                        key: "textarea-1",
                         props: { autoResize: true },
                         view: (textarea) =>
                           textarea
@@ -62,12 +67,14 @@ function fixture() {
                     ),
                 }),
                 InputGroup(h, {
+                  key: "input-group-1",
                   view: (group) =>
                     group
                       .group(h.div)
                       .class("input-group")
                       .children(
                         Input(h, {
+                          key: "input-2",
                           view: (input) =>
                             input
                               .root(h.input)

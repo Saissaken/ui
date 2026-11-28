@@ -155,6 +155,7 @@ function fixture() {
           .on("reset", () => FixtureMessage.Reset())
           .children(
             FieldSet(h, {
+              key: "field-set-1",
               props: { disabled: options.disabled || undefined },
               view: (set) =>
                 set
@@ -164,6 +165,7 @@ function fixture() {
                     set.legend(h.legend).children(f.profile.legend),
                     set.description(h.p).children(f.profile.description),
                     Field(h, {
+                      key: "field-1",
                       props: {
                         name: f.username.name,
                         invalid: invalidOf(errors, f.username.name),
@@ -175,6 +177,7 @@ function fixture() {
                             .class("label")
                             .children(f.username.label),
                           Input(h, {
+                            key: "input-1",
                             props: {
                               ...(options.controlled && {
                                 value: model.username,
@@ -211,6 +214,7 @@ function fixture() {
                         ),
                     }),
                     Field(h, {
+                      key: "field-2",
                       props: {
                         name: f.bio.name,
                         invalid: invalidOf(errors, f.bio.name),
@@ -222,6 +226,7 @@ function fixture() {
                             .class("label")
                             .children(f.bio.label),
                           Textarea(h, {
+                            key: "textarea-1",
                             props: {
                               autoResize: true,
                               submitShortcut: options.submitShortcut,
@@ -240,6 +245,7 @@ function fixture() {
                   ),
             }),
             FieldSet(h, {
+              key: "field-set-2",
               props: { disabled: model.contactDisabled || undefined },
               view: (set) =>
                 set
@@ -248,6 +254,7 @@ function fixture() {
                   .children(
                     set.legend(h.legend).children(f.contact.legend),
                     Field(h, {
+                      key: "field-3",
                       props: {
                         name: f.email.name,
                         invalid: invalidOf(errors, f.email.name),
@@ -259,6 +266,7 @@ function fixture() {
                             .class("label")
                             .children(f.email.label),
                           Input(h, {
+                            key: "input-2",
                             props: { defaultValue: f.email.defaultValue },
                             onEmit: (event) =>
                               event._tag === "ValueChange"
@@ -279,6 +287,7 @@ function fixture() {
                         ),
                     }),
                     Field(h, {
+                      key: "field-4",
                       props: { name: f.website.name },
                       view: (field) =>
                         field.root(h.div).children(
@@ -287,6 +296,7 @@ function fixture() {
                             .class("label")
                             .children(f.website.label),
                           InputGroup(h, {
+                            key: "input-group-1",
                             view: (group) =>
                               group
                                 .group(h.div)
@@ -294,6 +304,7 @@ function fixture() {
                                 .children(
                                   h.span.children(f.website.prefix),
                                   Input(h, {
+                                    key: "input-3",
                                     onEmit: (event) =>
                                       event._tag === "ValueChange"
                                         ? FixtureMessage.Acted({
