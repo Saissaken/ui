@@ -8,9 +8,6 @@ import { menuFixture, type MenuFixtureItem } from "tests/fixtures/menu.ts"
 import { menuOptions } from "tests/fixtures/page.ts"
 import { mountEffect } from "../../effect/mount"
 
-const controller = createMenuController()
-const options = menuOptions()
-
 const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },
 })
@@ -109,53 +106,59 @@ function items(
   })
 }
 
-const Fixture = Html.component({
-  name: "Fixture",
-  model: Schema.String,
-  message: FixtureMessage,
-}).make({
-  init: () => "",
-  update: (_$, message) =>
-    FixtureMessage.match(message, { Acted: ({ action }) => action }),
-  view: (h, action) =>
-    h.div.class("fixture").children(
-      h.button("Before"),
-      Menu(h, {
-        props: { ...options, controller },
-        onEmit: (event) =>
-          event._tag === "Action"
-            ? FixtureMessage.Acted({ action: event.args[0] })
-            : undefined,
-        view: (menu) => {
-          const content = menu
-            .content(h.div)
-            .class("popup")
-            .children(...items(h, menu, menuFixture.items))
-          return contents(h).children(
-            menu.trigger(h.button).children(menuFixture.trigger),
-            menu.present("content")
-              ? menu.present("viewport")
-                ? menu.viewport(h.div).children(content)
-                : content
-              : null
-          )
-        },
-      }),
-      h.button("After"),
-      h.output
-        .attrs({ role: "status", "aria-label": "Last action" })
-        .children(action),
-      h.button
-        .on("click", () => {
-          void controller.open({ focus: "first" })
-          return undefined
-        })
-        .children("Open with controller")
-    ),
-})
+// Everything read from the URL, and the controller, belong to one render.
+function fixture() {
+  const controller = createMenuController()
+  const options = menuOptions()
 
-function mount(root: HTMLElement) {
-  return mountEffect(Fixture, root)
+  return Html.component({
+    name: "Fixture",
+    model: Schema.String,
+    message: FixtureMessage,
+  }).make({
+    init: () => "",
+    update: (_$, message) =>
+      FixtureMessage.match(message, { Acted: ({ action }) => action }),
+    view: (h, action) =>
+      h.div.class("fixture").children(
+        h.button("Before"),
+        Menu(h, {
+          props: { ...options, controller },
+          onEmit: (event) =>
+            event._tag === "Action"
+              ? FixtureMessage.Acted({ action: event.args[0] })
+              : undefined,
+          view: (menu) => {
+            const content = menu
+              .content(h.div)
+              .class("popup")
+              .children(...items(h, menu, menuFixture.items))
+            return contents(h).children(
+              menu.trigger(h.button).children(menuFixture.trigger),
+              menu.present("content")
+                ? menu.present("viewport")
+                  ? menu.viewport(h.div).children(content)
+                  : content
+                : null
+            )
+          },
+        }),
+        h.button("After"),
+        h.output
+          .attrs({ role: "status", "aria-label": "Last action" })
+          .children(action),
+        h.button
+          .on("click", () => {
+            void controller.open({ focus: "first" })
+            return undefined
+          })
+          .children("Open with controller")
+      ),
+  })
 }
 
-export { mount }
+function mount(root: HTMLElement) {
+  return mountEffect(fixture(), root)
+}
+
+export { fixture, mount }
