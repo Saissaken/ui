@@ -266,8 +266,8 @@ const callbacksOf = (schema: Record<string, PropSpec>) =>
 const eventOf = (key: string) =>
   /^on[A-Z]/.test(key) ? key.slice(2) : pascal(key)
 
-// A callback, whose presence changes nothing, against an action, whose
-// return value matters and which runs only when the consumer passes one.
+// An action's return value matters, so a part's action runs only when the
+// consumer passes one. A component's own actions always emit their event.
 const isAction = (spec: PropSpec) => kindOf(spec) === "action"
 
 // What stands in for a callback the consumer didn't pass.
@@ -479,7 +479,7 @@ function createParts<
     const options: Record<string, unknown> = { ...core.props, id: core.id }
     for (const key of callbacks) {
       if (
-        (onlyGiven.has(key) || isAction(schema.options[key]!)) &&
+        onlyGiven.has(key) &&
         typeof core.props?.[key] !== "function"
       ) {
         delete options[key]
@@ -704,6 +704,8 @@ function createParts<
 // runs in a page, since a controller finds its instance only there.
 class Connection {
   controller: object | undefined = undefined
+  // An instance given directly, as a token input gives its tokens' parts.
+  instance: PrimitiveInstance | undefined = undefined
   mounted = false
 }
 
@@ -817,6 +819,19 @@ function createConnected<
         model.connection,
         (_context, { emit }) => {
           const connection = model.connection
+          const given = connection.instance
+          if (given) {
+            let version = 0
+            connection.mounted = true
+            const unsubscribe = given.subscribe(() =>
+              emit(ConnectionMessage.Rendered({ version: ++version }))
+            )
+            emit(ConnectionMessage.Rendered({ version: ++version }))
+            return () => {
+              connection.mounted = false
+              unsubscribe()
+            }
+          }
           const controller = connection.controller
           if (!controller) {
             return () => {}
@@ -844,11 +859,18 @@ function createConnected<
     ],
     parts: (p, model) => {
       const connection = model.connection
-      connection.controller = (p.props as { controller?: object }).controller
-      const instance =
-        connection.mounted && connection.controller
-          ? controlled.get(connection.controller)?.instance
-          : undefined
+      const given = p.props as {
+        controller?: object
+        instance?: PrimitiveInstance
+      }
+      connection.controller = given.controller
+      connection.instance = given.instance
+      const instance = !connection.mounted
+        ? undefined
+        : (given.instance ??
+          (connection.controller
+            ? controlled.get(connection.controller)?.instance
+            : undefined))
       const partOf = (slot: string, given?: Record<string, unknown>) => {
         const props: Record<string, unknown> = { ...given }
         for (const prop of ids[slot] ?? []) {

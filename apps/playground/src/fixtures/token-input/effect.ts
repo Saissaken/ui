@@ -4,6 +4,8 @@ import { contents } from "@ui-sdk/effect/primitive"
 import {
   fromText,
   TokenInput,
+  type TokenInputRenderToken,
+  TokenInputTokens,
   type TokenInputValue,
   toText,
 } from "@ui-sdk/effect/token-input"
@@ -25,8 +27,13 @@ const FixtureMessage = UiSchema.TaggedEnum({
   Submitted: { submitted: Schema.String },
 })
 
-// The adapter can't render a token's content into its host in the editor,
-// which the editor owns, so tokens show their label, as without `renderToken`.
+// Each token's chip: its label and a remove button.
+const renderToken: TokenInputRenderToken = (h, token, { label }) =>
+  token
+    .token(h.span)
+    .class("token")
+    .children(label, token.tokenRemove(h.span).children(" ×"))
+
 function fixture() {
   const { value, pending, fail, form, otherForm, controlled, ...options } =
     tokenInputOptions()
@@ -91,7 +98,10 @@ function fixture() {
                   input
                     .editor(h.div, { placeholder: f.placeholder })
                     .class("editor")
-                    .attr("aria-labelledby", "prompt-label"),
+                    .attr("aria-labelledby", "prompt-label")
+                    .onMount(
+                      TokenInputTokens({ input: input.instance, render: renderToken })
+                    ),
                   TriggerMenu(h, {
                     props: {
                       triggers,
