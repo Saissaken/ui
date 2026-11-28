@@ -23,6 +23,8 @@ import {
   ref,
   renderVersion,
   schemaOf,
+  selectedKeys,
+  subscribe,
   takeOwnId,
   unwatched,
   yieldToAuthor,
@@ -49,6 +51,127 @@ class Core {
     string,
     WeakMap<object, (...args: unknown[]) => unknown>
   >()
+  // The parts the latest render made or read, each subscribed once while
+  // the instance runs in a page, and the render they were last used in.
+  watched = new Map<Part, Watch>()
+  round = 0
+  // The view read `state` whole, which hears every change that renders.
+  whole: (() => void) | boolean = false
+  // Renders asked for since the last one, at most one at a time.
+  changes = 0
+  pending = false
+}
+
+// What a render did with a part: rendered it, whose attributes then follow
+// changes other than to live keys alone, and the presence and state it read.
+type Watch = {
+  round: number
+  rendered: boolean
+  asks: Array<{
+    props: Record<string, unknown>
+    present: boolean
+    last: unknown
+  }>
+  selected: string
+  unsubscribe: (() => void) | undefined
+}
+
+// Asks for a render once a change reaches what the view showed.
+function changed(core: Core) {
+  if (core.applying || core.pending || !core.emit) {
+    return
+  }
+  core.pending = true
+  core.emit(CoreMessage.Rendered({ version: ++core.changes }))
+}
+
+function sameState(a: unknown, b: unknown) {
+  if (Object.is(a, b)) {
+    return true
+  }
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") {
+    return false
+  }
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  const keys = Object.keys(left)
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => Object.is(left[key], right[key]))
+  )
+}
+
+// Subscribes a part the view used, again when what it selects on changes.
+function follow(core: Core, part: Part, watch: Watch) {
+  const selected = selectedKeys(part)
+  if (watch.unsubscribe && watch.selected === selected) {
+    return
+  }
+  watch.unsubscribe?.()
+  watch.selected = selected
+  watch.unsubscribe = subscribe(part, (liveOnly) => {
+    if (core.pending) {
+      return
+    }
+    if (watch.rendered && !liveOnly) {
+      return changed(core)
+    }
+    for (const ask of watch.asks) {
+      const now = ask.present
+        ? isPresent(part, ask.props)
+        : partState(part, ask.props)
+      if (!sameState(now, ask.last)) {
+        return changed(core)
+      }
+    }
+  })
+}
+
+// Notes a part a render used, and subscribes it once the instance runs.
+function watchPart(core: Core, part: Part) {
+  let found = core.watched.get(part)
+  if (!found) {
+    core.watched.set(
+      part,
+      (found = {
+        round: core.round,
+        rendered: false,
+        asks: [],
+        selected: "",
+        unsubscribe: undefined,
+      })
+    )
+  } else if (found.round !== core.round) {
+    found.round = core.round
+    found.rendered = false
+    found.asks = []
+  }
+  if (core.emit) {
+    follow(core, part, found)
+  }
+  return found
+}
+
+// Hears every change that renders, for a view that reads `state` whole.
+function listenWhole(core: Core, instance: PrimitiveInstance) {
+  let version = renderVersion(instance)
+  return instance.subscribe(() => {
+    if (version !== (version = renderVersion(instance))) {
+      changed(core)
+    }
+  })
+}
+
+// Starts a render: drops the parts the one before didn't use.
+function startRender(core: Core) {
+  for (const [part, found] of core.watched) {
+    if (found.round !== core.round) {
+      found.unsubscribe?.()
+      core.watched.delete(part)
+    }
+  }
+  core.round++
+  core.pending = false
 }
 
 // Instances driven by a controller, so parts outside the component, like a
@@ -666,13 +789,21 @@ function createParts<
           // once it runs in a page, since a server never stops it.
           keep(instance)
           const unregister = register(core.props?.controller, instance)
-          const unsubscribe = instance.subscribe(() => {
-            if (!core.applying) {
-              emit(CoreMessage.Rendered({ version: renderVersion(instance) }))
-            }
-          })
+          for (const [part, found] of core.watched) {
+            follow(core, part, found)
+          }
+          if (core.whole === true) {
+            core.whole = listenWhole(core, instance)
+          }
           return () => {
-            unsubscribe()
+            for (const found of core.watched.values()) {
+              found.unsubscribe?.()
+              found.unsubscribe = undefined
+            }
+            if (typeof core.whole === "function") {
+              core.whole()
+              core.whole = true
+            }
             unregister()
             core.emit = undefined
             // Leaving the page settles a pending controller `open()` and detaches the controller.
@@ -682,6 +813,7 @@ function createParts<
       ),
     ],
     parts: (p, model) => {
+      startRender(model.core)
       const instance = instanceOf(
         model.core,
         p.props,
@@ -724,24 +856,39 @@ function createParts<
         return before ? { ...before, ...props } : props
       }
 
+      const read =
+        (present: boolean) =>
+        (slot: string, props?: Record<string, unknown>) => {
+          const part = partOf(slot, asked(slot, props))
+          const answer = present ? isPresent(part) : partState(part)
+          watchPart(model.core, part).asks.push({
+            props: part.props,
+            present,
+            last: answer,
+          })
+          return answer
+        }
       const parts: Record<string, unknown> = {
         instance,
         get api() {
           return instance.api
         },
         get state() {
+          const core = model.core
+          if (!core.whole) {
+            core.whole = core.emit ? listenWhole(core, instance) : true
+          }
           return instance.get()
         },
-        present: (slot: string, props?: Record<string, unknown>) =>
-          isPresent(partOf(slot, asked(slot, props))),
-        stateOf: (slot: string, props?: Record<string, unknown>) =>
-          partState(partOf(slot, asked(slot, props))),
+        present: read(true),
+        stateOf: read(false),
       }
       for (const slot in tags) {
         parts[camel(slot)] = p.part(
           (builder, props?: Record<string, unknown>) => {
             rendered.set(renderedKey(slot, props), props)
             const part = partOf(slot, props, placeOf(slot, props))
+            watchPart(model.core, part).rendered = true
             // Elements that share a part, like a rating's stars, each keep
             // the props they rendered with.
             const own = part.props
