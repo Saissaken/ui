@@ -1,6 +1,6 @@
 # Releasing
 
-The six `@ui-sdk/*` packages go to npm together, always at the same version. `@ui-sdk/react@0.3.0` goes with `@ui-sdk/core@0.3.0`, so nobody has to work out which versions match.
+The seven `@ui-sdk/*` packages go to npm together, always at the same version. `@ui-sdk/react@0.3.0` goes with `@ui-sdk/core@0.3.0`, so nobody has to work out which versions match.
 
 ## Add a changeset
 
@@ -35,7 +35,7 @@ npm sets up a trusted publisher only for a package that exists, so the first ver
    pnpm install && pnpm build && pnpm docs:packages && pnpm check:packages && pnpm changeset publish && git push --follow-tags
    ```
 
-5. On npmjs.com, add a trusted publisher to each of the six packages: GitHub Actions, repository `vercel-labs/ui`, workflow `release.yml`.
+5. On npmjs.com, add a trusted publisher to each of the seven packages: GitHub Actions, repository `vercel-labs/ui`, workflow `release.yml`.
 6. In the repo's settings, set the Actions variable `NPM_PUBLISH` to `true`.
 
 From then on, merging a version pull request is the whole release.

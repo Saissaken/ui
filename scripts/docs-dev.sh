@@ -14,7 +14,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 docs="$root/apps/docs"
 examples="$root/examples"
 stamp="$docs/public/examples/.built"
-frameworks="react vue svelte solid web"
+frameworks="react vue svelte solid web effect"
 
 # Builds the named frameworks' examples, or every framework's. A failed build
 # leaves the stamp alone, so the next check tries again.
@@ -46,6 +46,7 @@ stale_frameworks() {
         examples/*/svelte/* | examples/components/*/svelte/* | examples/mount/svelte.ts | packages/svelte/*) echo svelte ;;
         examples/*/solid/* | examples/components/*/solid/* | examples/mount/solid.ts | packages/solid/*) echo solid ;;
         examples/*/web/* | examples/components/*/web/* | examples/mount/web.ts | packages/web/*) echo web ;;
+        examples/*/effect/* | examples/components/*/effect/* | examples/mount/effect.ts | packages/effect/*) echo effect ;;
         *) echo "$frameworks" ;;
       esac
     done | tr ' ' '\n' | sort -u | tr '\n' ' '
