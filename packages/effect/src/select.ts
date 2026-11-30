@@ -1,7 +1,10 @@
 import { select } from "@ui-sdk/core/select"
 import { createConnected, createParts } from "./create-parts"
 
-export { selectItemIcons, selectSelectAll } from "@ui-sdk/core/renderer"
+import {
+  selectItemIcons as coreSelectItemIcons,
+  selectSelectAll as coreSelectSelectAll,
+} from "@ui-sdk/core/renderer"
 
 /**
  * Picks one value, or several with `multiple`, from a list in a popup.
@@ -9,7 +12,7 @@ export { selectItemIcons, selectSelectAll } from "@ui-sdk/core/renderer"
  * `Select.with(...)` adds the parts of optional features, so a select
  * without them ships none of their code: `selectItemIcons` adds `itemIcon`
  * and `valueIcon`, and `selectSelectAll` adds `selectAll`.
- * @stable
+ * @experimental
  */
 const Select = /* @__PURE__ */ createParts(
   select,
@@ -48,12 +51,24 @@ const Select = /* @__PURE__ */ createParts(
 /**
  * A trigger outside the select, and the value inside it, connected
  * through the select's `controller`. Until the select mounts, the trigger is a plain button that shows the placeholder.
- * @stable
+ * @experimental
  */
 const ConnectedSelect = /* @__PURE__ */ createConnected(select, {
   trigger: { type: "button" },
   value: {},
 })
+
+/**
+ * Adds the `itemIcon` and `valueIcon` parts, through `Select.with(selectItemIcons)`.
+ * @experimental
+ */
+const selectItemIcons = coreSelectItemIcons
+
+/**
+ * Adds the `selectAll` part, through `Select.with(selectSelectAll)`.
+ * @experimental
+ */
+const selectSelectAll = coreSelectSelectAll
 
 export { createSelectController } from "@ui-sdk/core/select"
 export type {
@@ -97,5 +112,5 @@ export type {
   SelectValueState,
 } from "@ui-sdk/core/select"
 
-export { ConnectedSelect, Select }
+export { ConnectedSelect, Select, selectItemIcons, selectSelectAll }
 export { formInputs } from "./form-inputs"

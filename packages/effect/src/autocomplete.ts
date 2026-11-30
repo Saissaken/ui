@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A text field that suggests as you type. The text is the value. Renders no element of its own.
  * Its `view` gets the parts: `label`, `input`, `trigger`, `clear`, `content`, `viewport`, `header`, `list`, `item`, `itemText`, `itemIcon`, `group`, `groupLabel`, `separator`, `empty`, `status` and `arrow`.
- * @stable
+ * @experimental
  */
 const Autocomplete = /* @__PURE__ */ createParts(
   autocomplete,

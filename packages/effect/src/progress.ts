@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * The root, which is the progressbar.
  * Its `view` gets the parts: `root`, `track`, `indicator`, `label` and `value`.
- * @stable
+ * @experimental
  */
 const Progress = /* @__PURE__ */ createParts(progress, {
   root: "div",

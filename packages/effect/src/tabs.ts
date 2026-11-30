@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * Layered sections of content, one shown at a time. Its `view` gets the parts:
  * `root`, `list`, `tab`, `tabIcon`, `indicator` and `panel`.
- * @stable
+ * @experimental
  */
 const Tabs = /* @__PURE__ */ createParts(tabs, {
   root: "div",

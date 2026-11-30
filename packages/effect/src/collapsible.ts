@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A panel of content that a button shows and hides.
  * Its `view` gets the parts: `root`, `trigger` and `panel`.
- * @stable
+ * @experimental
  */
 const Collapsible = /* @__PURE__ */ createParts(collapsible, {
   root: "div",

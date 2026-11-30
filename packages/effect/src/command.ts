@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A search field over an always-open list of commands. Renders a `div` around them.
  * Its `view` gets the parts: `root`, `input`, `list`, `item`, `itemText`, `itemIcon`, `group`, `groupLabel`, `separator`, `empty`, `status`, `page` and `shortcut`.
- * @stable
+ * @experimental
  */
 const Command = /* @__PURE__ */ createParts(command, {
   root: "div",

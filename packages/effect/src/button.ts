@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * A button, or any element that acts as one: apply its `root` part to the
  * element.
  * Its `view` gets the parts: `root`.
- * @stable
+ * @experimental
  */
 const Button = /* @__PURE__ */ createParts(button, {
   root: "button",

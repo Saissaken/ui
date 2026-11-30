@@ -5,7 +5,7 @@ import { createConnected, createParts } from "./create-parts"
  * Picks files by button, drop or paste. Its `input` part is the hidden file
  * input that opens the picker and submits the files.
  * Its `view` gets the parts: `root`, `input`, `trigger`, `dropzone`, `list`, `item` and `itemRemove`.
- * @stable
+ * @experimental
  */
 const FileInput = /* @__PURE__ */ createParts(fileInput, {
   root: "div",
@@ -20,7 +20,7 @@ const FileInput = /* @__PURE__ */ createParts(fileInput, {
 /**
  * A trigger outside the file input, connected through the file input's
  * `controller`. Until the file input mounts, the trigger is a plain button.
- * @stable
+ * @experimental
  */
 const ConnectedFileInput = /* @__PURE__ */ createConnected(fileInput, {
   trigger: { type: "button" },

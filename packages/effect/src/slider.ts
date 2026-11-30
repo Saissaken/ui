@@ -13,7 +13,7 @@ const sliderInField = slider as WithOptions<
  * Its `view` gets the parts: `root`, `control`, `track`, `indicator`, `thumb`, `thumbInput`, `value` and `input`.
  * In a Field, pass `thumbInputId: fieldControlId(field)` so the label names
  * its first thumb's input.
- * @stable
+ * @experimental
  */
 const Slider = /* @__PURE__ */ createParts(
   sliderInField,

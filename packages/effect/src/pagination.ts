@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A navigation landmark around the page links. Name it with `aria-label`.
  * Its `view` gets the parts: `root`, `list`, `item`, `link`, `previous`, `next`, `first`, `last` and `ellipsis`.
- * @stable
+ * @experimental
  */
 const Pagination = /* @__PURE__ */ createParts(
   pagination,

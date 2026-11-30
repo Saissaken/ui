@@ -1,10 +1,10 @@
 import { menu } from "@ui-sdk/core/menu"
 import { createConnected, createParts } from "./create-parts"
 
-export {
-  menuCheckable,
-  menuContextTrigger,
-  menuItemIcons,
+import {
+  menuCheckable as coreMenuCheckable,
+  menuContextTrigger as coreMenuContextTrigger,
+  menuItemIcons as coreMenuItemIcons,
 } from "@ui-sdk/core/renderer"
 
 /**
@@ -19,7 +19,7 @@ export {
  * content, given the menu's `api` as its `parent`: its `trigger` is the item
  * that opens it. A group's label takes the group's `id` as its `group`, and a
  * radio item its radio group's `name`.
- * @stable
+ * @experimental
  */
 const Menu = /* @__PURE__ */ createParts(
   menu,
@@ -49,11 +49,29 @@ const Menu = /* @__PURE__ */ createParts(
 /**
  * A trigger outside the menu, connected through the menu's `controller`.
  * Until the menu mounts, the trigger is a plain button.
- * @stable
+ * @experimental
  */
 const ConnectedMenu = /* @__PURE__ */ createConnected(menu, {
   trigger: { type: "button" },
 })
+
+/**
+ * Adds the `checkboxItem`, `radioGroup`, `radioItem` and `itemIndicator` parts, through `Menu.with(menuCheckable)`.
+ * @experimental
+ */
+const menuCheckable = coreMenuCheckable
+
+/**
+ * Adds the `contextTrigger` part, which opens the menu on a right-click, through `Menu.with(menuContextTrigger)`.
+ * @experimental
+ */
+const menuContextTrigger = coreMenuContextTrigger
+
+/**
+ * Adds the `itemIcon` part, through `Menu.with(menuItemIcons)`.
+ * @experimental
+ */
+const menuItemIcons = coreMenuItemIcons
 
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
@@ -94,4 +112,4 @@ export type {
   MenuValueChangeReason,
 } from "@ui-sdk/core/menu"
 
-export { ConnectedMenu, Menu }
+export { ConnectedMenu, Menu, menuCheckable, menuContextTrigger, menuItemIcons }

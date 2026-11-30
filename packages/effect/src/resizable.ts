@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * Panels laid out along an orientation, resized by dragging or moving their
  * handles with keys. The `layout` option and `onLayoutChange` control it.
  * Its `view` gets the parts: `root`, `panel` and `handle`.
- * @stable
+ * @experimental
  */
 const Resizable = /* @__PURE__ */ createParts(resizable, {
   root: "div",

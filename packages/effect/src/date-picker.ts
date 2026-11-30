@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * The root, and the hidden inputs that submit ISO dates. Without content it
  * renders an input, or two in range mode, the trigger and the popup.
  * Its `view` gets the parts: `root`, `input`, `hiddenInput`, `trigger`, `content`, `viewport`, `hint`, `clear`, `preset`, `heading`, `previous`, `next`, `monthSelect`, `yearSelect`, `grid`, `weekdays`, `weekday`, `week` and `day`.
- * @stable
+ * @experimental
  */
 const DatePicker = /* @__PURE__ */ createParts(
   datePicker,

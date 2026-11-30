@@ -4,7 +4,7 @@ import { createConnected, createParts } from "./create-parts"
 /**
  * A short label or hint that appears when the pointer rests on its trigger or keyboard focus reaches it.
  * Its `view` gets the parts: `trigger`, `content`, `arrow` and `shortcut`.
- * @stable
+ * @experimental
  */
 const Tooltip = /* @__PURE__ */ createParts(tooltip, {
   trigger: "button",
@@ -16,7 +16,7 @@ const Tooltip = /* @__PURE__ */ createParts(tooltip, {
 /**
  * A trigger outside the tooltip, and the shortcut inside it, connected
  * through the tooltip's `controller`. Until the tooltip mounts, the trigger is a plain button.
- * @stable
+ * @experimental
  */
 const ConnectedTooltip = /* @__PURE__ */ createConnected(tooltip, {
   trigger: { type: "button" },

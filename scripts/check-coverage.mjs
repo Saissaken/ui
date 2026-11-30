@@ -21,13 +21,6 @@ const docsFrameworks = [
   "web-components",
   "effect",
 ]
-// Effect pages land component by component, so they're their own kind, with
-// exemptions, until every component has one.
-const landingFrameworks = ["effect"]
-const hasDocsPage = (framework, name) =>
-  existsSync(
-    at("apps/docs/content/docs", framework, "components", `${name}.mdx`)
-  )
 const fixtureFrameworks = ["react", "vue", "web", "solid", "svelte", "effect"]
 
 const hasSpec = (name, kind) =>
@@ -53,10 +46,11 @@ const kinds = {
       new RegExp(`^${name}(-.+)?\\.test\\.ts$`).test(file)
     ),
   docs: (name) =>
-    docsFrameworks
-      .filter((framework) => !landingFrameworks.includes(framework))
-      .every((framework) => hasDocsPage(framework, name)),
-  "effect-docs": (name) => hasDocsPage("effect", name),
+    docsFrameworks.every((framework) =>
+      existsSync(
+        at("apps/docs/content/docs", framework, "components", `${name}.mdx`)
+      )
+    ),
   "docs-spec": (name) => docsSpecs.has(`${name}.spec.ts`),
 }
 

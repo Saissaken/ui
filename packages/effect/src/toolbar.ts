@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * A row of buttons, links and fields with one tab stop, moved through with the
  * arrow keys.
  * Its `view` gets the parts: `root`, `button`, `link`, `input`, `group` and `separator`.
- * @stable
+ * @experimental
  */
 const Toolbar = /* @__PURE__ */ createParts(toolbar, {
   root: "div",

@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * An always-visible list to choose one option from, or several with `multiple`.
  * Its `view` gets the parts: `root`, `item`, `itemIndicator`, `itemIcon`, `group`, `groupLabel`, `separator`, `formInput` and `valueInput`.
- * @stable
+ * @experimental
  */
 const Listbox = /* @__PURE__ */ createParts(listbox, {
   root: "div",

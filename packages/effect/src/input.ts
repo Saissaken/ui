@@ -4,7 +4,7 @@ import { controlAttrs, createParts } from "./create-parts"
 /**
  * A text input.
  * Its `view` gets the parts: `root`.
- * @stable
+ * @experimental
  */
 const Input = /* @__PURE__ */ createParts(
   input,
@@ -18,7 +18,7 @@ const Input = /* @__PURE__ */ createParts(
  * Holds an Input or Textarea with icons, text and buttons around it. Presses
  * on its text and icons focus the field.
  * Its `view` gets the parts: `group` and `clear`.
- * @stable
+ * @experimental
  */
 const InputGroup = /* @__PURE__ */ createParts(
   inputGroup,

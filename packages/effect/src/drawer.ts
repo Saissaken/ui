@@ -4,7 +4,7 @@ import { createConnected, createParts } from "./create-parts"
 /**
  * A dialog presented as a sheet that slides in from an edge.
  * Its `view` gets the parts: `trigger`, `title`, `description`, `close`, `shortcut`, `backdrop`, `viewport`, `content`, `handle` and `outlet`.
- * @stable
+ * @experimental
  */
 const Drawer = /* @__PURE__ */ createParts(
   drawer,
@@ -27,7 +27,7 @@ const Drawer = /* @__PURE__ */ createParts(
  * A trigger and an outlet outside the drawer, and the shortcut inside it,
  * connected through the drawer's `controller`. Until the drawer mounts, the
  * trigger is a plain button.
- * @stable
+ * @experimental
  */
 const ConnectedDrawer = /* @__PURE__ */ createConnected(drawer, {
   trigger: { type: "button" },

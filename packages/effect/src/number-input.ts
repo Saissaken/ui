@@ -12,7 +12,7 @@ const numberInField = numberInput as WithOptions<
  * `hiddenInput` part submits the number as is.
  * Its `view` gets the parts: `root`, `group`, `control`, `increment`, `decrement`, `scrubArea`, `scrubAreaCursor` and `hiddenInput`.
  * In a Field, pass `controlId: fieldControlId(field)` so the label names it.
- * @stable
+ * @experimental
  */
 const NumberInput = /* @__PURE__ */ createParts(numberInField, {
   root: "div",
@@ -29,7 +29,7 @@ const NumberInput = /* @__PURE__ */ createParts(numberInField, {
  * A scrub area outside the number input, like an icon in a toolbar, and the
  * cursor inside it, connected through its `controller`. Until the number input mounts, it's a
  * plain element.
- * @stable
+ * @experimental
  */
 const ConnectedNumberInput = /* @__PURE__ */ createConnected(numberInput, {
   "scrub-area": {},

@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * Radios that share one value, with one tab stop and arrow keys between them.
  * Its `view` gets the parts: `group`, `root`, `input` and `indicator`.
- * @stable
+ * @experimental
  */
 const RadioGroup = /* @__PURE__ */ createParts(
   radioGroup,

@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * Site navigation whose triggers open content panels. Its `root` part goes on a
  * <nav> landmark.
  * Its `view` gets the parts: `root`, `list`, `item`, `trigger`, `content`, `link`, `linkIcon`, `viewport` and `indicator`.
- * @stable
+ * @experimental
  */
 const NavigationMenu = /* @__PURE__ */ createParts(navigationMenu, {
   root: "div",

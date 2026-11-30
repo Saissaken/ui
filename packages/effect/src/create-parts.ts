@@ -980,7 +980,7 @@ type CallbackArgs<Options, Key extends keyof Options> = Parameters<
  * A component's events: `<Name>` for each `on<Name>` option, and `Action` for
  * an `action`, with the arguments it was called with, sent once nothing
  * canceled the change.
- * @stable
+ * @experimental
  */
 type PartsEvents<Options> = {
   [Key in CallbackKeys<Options>]: {
@@ -1011,7 +1011,7 @@ type PartArgs<Props> = {} extends Props ? [props?: Props] : [props: Props]
  * What the `view` closure of a component `createParts` made gets: the
  * instance's state and api, whether a slot's element should exist, a slot's
  * state, and a part for each slot named in `tags`, in camel case.
- * @stable
+ * @experimental
  */
 type Parts<
   P extends Primitive,
@@ -1051,7 +1051,7 @@ type Parts<
 /**
  * The parts a component's `view` gets, like `PartsOf<typeof Slider>`, for a
  * function that builds some of them, as `lazy` takes.
- * @stable
+ * @experimental
  */
 type PartsOf<C> =
   C extends PartsComponent<infer P, infer Tags> ? Parts<P, Tags> : never
@@ -1059,7 +1059,7 @@ type PartsOf<C> =
 /**
  * The headless component `createParts` makes: its props are the primitive's
  * options, and its events are their callbacks and its parts'.
- * @stable
+ * @experimental
  */
 type PartsComponent<
   P extends Primitive,
@@ -1081,7 +1081,7 @@ type FeatureSlot<F> =
  * A component `createParts` made, which `with` makes again with features,
  * each adding a part for each of its slots that `optional` names, like
  * `Select.with(selectSelectAll)` for a select with a "Select all" item.
- * @stable
+ * @experimental
  */
 type PartsComponentWith<
   P extends Primitive,
@@ -1114,7 +1114,7 @@ type WithOptions<P extends Primitive, Extra extends object> = ((
 /**
  * How `createParts` builds a component: its name, and the features whose
  * slots it adds, like a menu's checkbox items.
- * @stable
+ * @experimental
  */
 type PartsOptions = {
   /** The component's name, the primitive's in Pascal case unless given. */
@@ -1209,8 +1209,9 @@ type PartsOptions = {
  *
  * @example
  * const Tabs = createParts(tabs, { list: "div", tab: "button", panel: "div" })
- * @stable
+ * @experimental
  */
+// check-code: allow return-type recursive, since `with` makes the component again.
 function createParts<
   P extends Primitive,
   const Tags extends { [S in SlotName<P>]?: string },
@@ -1424,11 +1425,10 @@ function createParts<
         more.some((feature) => slot in feature.slots)
       )
     )
-    const component = createParts(
-      primitive,
-      { ...tags, ...added } as Tags,
-      { ...options, features: [...features, ...more] }
-    )
+    const component = createParts(primitive, { ...tags, ...added } as Tags, {
+      ...options,
+      features: [...features, ...more],
+    })
     made.push([more, component])
     return component
   }
@@ -1809,7 +1809,7 @@ type ConnectionMessage = typeof ConnectionMessage.Type
  * instance its controller drives, once it runs in the page, and a part for
  * each slot named in `tags`, bound to that instance. Until then, each part
  * renders the element's own attributes, `fallback`, like a plain button.
- * @stable
+ * @experimental
  */
 type ConnectedParts<
   P extends Primitive,
@@ -1831,7 +1831,7 @@ type ConnectedParts<
 
 /**
  * The headless component `createConnected` makes: its prop is the controller.
- * @stable
+ * @experimental
  */
 type ConnectedComponent<
   P extends Primitive,
@@ -1855,7 +1855,7 @@ type ConnectedComponent<
  *
  * @example
  * const PopoverConnected = createConnected(popover, { trigger: { type: "button" } })
- * @stable
+ * @experimental
  */
 function createConnected<
   P extends Primitive,
@@ -2019,7 +2019,7 @@ function createConnected<
  *     ),
  * })
  * ```
- * @stable
+ * @experimental
  */
 function contents<
   Div extends { style(style: { readonly display: string }): Div },

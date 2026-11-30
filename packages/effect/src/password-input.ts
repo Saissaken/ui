@@ -11,7 +11,7 @@ const passwordInField = passwordInput as WithOptions<
  * Holds the field and its toggle. Presses on its own text and icons focus the field.
  * Its `view` gets the parts: `root`, `control` and `toggle`.
  * In a Field, pass `controlId: fieldControlId(field)` so the label names it.
- * @stable
+ * @experimental
  */
 const PasswordInput = /* @__PURE__ */ createParts(
   passwordInField,

@@ -2,11 +2,11 @@ import type { PrimitiveInstance } from "@ui-sdk/core"
 import { combobox } from "@ui-sdk/core/combobox"
 import { createParts } from "./create-parts"
 
-export {
-  comboboxChips,
-  comboboxCreate,
-  comboboxItemIcons,
-  comboboxSelectAll,
+import {
+  comboboxChips as coreComboboxChips,
+  comboboxCreate as coreComboboxCreate,
+  comboboxItemIcons as coreComboboxItemIcons,
+  comboboxSelectAll as coreComboboxSelectAll,
 } from "@ui-sdk/core/renderer"
 
 // A chip's key: its value's, since a value may be an object.
@@ -23,7 +23,7 @@ const chipKey = (props: Record<string, unknown>, instance: PrimitiveInstance) =>
  * `chipRemove` and `chipsOverflow`, `comboboxCreate` adds `create`,
  * `comboboxItemIcons` adds `itemIcon` and `valueIcon`, and `comboboxSelectAll`
  * adds `selectAll`.
- * @stable
+ * @experimental
  */
 const Combobox = /* @__PURE__ */ createParts(
   combobox,
@@ -67,6 +67,30 @@ const Combobox = /* @__PURE__ */ createParts(
     },
   }
 )
+
+/**
+ * Adds the `chips`, `chip`, `chipRemove` and `chipsOverflow` parts, through `Combobox.with(comboboxChips)`.
+ * @experimental
+ */
+const comboboxChips = coreComboboxChips
+
+/**
+ * Adds the `create` part, which offers the typed text as a new item, through `Combobox.with(comboboxCreate)`.
+ * @experimental
+ */
+const comboboxCreate = coreComboboxCreate
+
+/**
+ * Adds the `itemIcon` and `valueIcon` parts, through `Combobox.with(comboboxItemIcons)`.
+ * @experimental
+ */
+const comboboxItemIcons = coreComboboxItemIcons
+
+/**
+ * Adds the `selectAll` part, through `Combobox.with(comboboxSelectAll)`.
+ * @experimental
+ */
+const comboboxSelectAll = coreComboboxSelectAll
 
 export { createComboboxController } from "@ui-sdk/core/combobox"
 export type {
@@ -114,5 +138,11 @@ export type {
   MatchSegment,
 } from "@ui-sdk/core/combobox"
 
-export { Combobox }
+export {
+  Combobox,
+  comboboxChips,
+  comboboxCreate,
+  comboboxItemIcons,
+  comboboxSelectAll,
+}
 export { formInputs } from "./form-inputs"

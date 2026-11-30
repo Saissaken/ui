@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * Months of days with one tab stop. Without content it renders Previous, the
  * heading and Next, and a grid for each month.
  * Its `view` gets the parts: `root`, `heading`, `previous`, `next`, `monthSelect`, `yearSelect`, `grid`, `weekdays`, `weekday`, `week` and `day`.
- * @stable
+ * @experimental
  */
 const Calendar = /* @__PURE__ */ createParts(
   calendar,

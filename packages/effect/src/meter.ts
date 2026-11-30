@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * The root, which is the meter.
  * Its `view` gets the parts: `root`, `track`, `indicator`, `label` and `value`.
- * @stable
+ * @experimental
  */
 const Meter = /* @__PURE__ */ createParts(meter, {
   root: "div",

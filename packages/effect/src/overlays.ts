@@ -16,7 +16,7 @@ import { type ToastContent, ToastRegion, type ToastRegionParts } from "./toast"
 /**
  * Props for the toast regions the overlay host renders: the region's
  * options, like `side`, and attributes for its element, like `class`.
- * @stable
+ * @experimental
  */
 type OverlayHostToastProps = {
   side?: "top" | "bottom"
@@ -30,7 +30,7 @@ type OverlayHostToastProps = {
 /**
  * What the overlay host hands `renderToast` for each toast: the toast, and
  * its item in the region.
- * @stable
+ * @experimental
  */
 type OverlayHostToast = {
   readonly toast: ToastItem<ToastContent>["toast"]
@@ -40,7 +40,7 @@ type OverlayHostToast = {
 /**
  * Renders one toast of a region the overlay host renders, like a
  * `ToastRegion`'s view renders each: its `root` part and the parts inside it.
- * @stable
+ * @experimental
  */
 type OverlayHostRenderToast = (
   h: Html.H<never>,
@@ -50,7 +50,7 @@ type OverlayHostRenderToast = (
 
 /**
  * The overlay host's props.
- * @stable
+ * @experimental
  */
 type OverlayHostProps = {
   /**
@@ -188,7 +188,7 @@ function splitToastProps(props: OverlayHostToastProps | undefined) {
  * Renders what `toast()` and `confirm()` open, from anywhere in the app.
  * Mount it once, near the root. A `ToastRegion` you place yourself takes
  * over its toaster.
- * @stable
+ * @experimental
  */
 const OverlayHost = Html.component({
   name: "OverlayHost",

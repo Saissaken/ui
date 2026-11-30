@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * A control that's checked, unchecked or indeterminate. Its `input` part is the
  * hidden native input that takes part in the form.
  * Its `view` gets the parts: `root`, `input` and `indicator`.
- * @stable
+ * @experimental
  */
 const Checkbox = /* @__PURE__ */ createParts(checkbox, {
   root: "button",
@@ -17,7 +17,7 @@ const Checkbox = /* @__PURE__ */ createParts(checkbox, {
  * Checkboxes that share a name and a list of checked values. The group, not
  * each checkbox, sits in a field.
  * Its `view` gets the parts: `group` and `groupInput`.
- * @stable
+ * @experimental
  */
 const CheckboxGroup = /* @__PURE__ */ createParts(
   checkboxGroup,

@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A line between groups of content, announced as a separator unless it's `decorative`.
  * Its `view` gets the parts: `root`.
- * @stable
+ * @experimental
  */
 const Separator = /* @__PURE__ */ createParts(separator, {
   root: "div",

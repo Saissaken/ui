@@ -10,7 +10,7 @@
  * ```ts
  * contents(h).children(select.trigger(h.button), ...formInputs(h, select))
  * ```
- * @stable
+ * @experimental
  */
 function formInputs<Textarea, Input, FormInput, ValueInput>(
   h: {

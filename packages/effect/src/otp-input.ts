@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * A one-time code entered one character per slot, over one real input, the
  * `control` part.
  * Its `view` gets the parts: `root`, `control`, `group`, `slot` and `separator`.
- * @stable
+ * @experimental
  */
 const OTPInput = /* @__PURE__ */ createParts(
   otpInput,

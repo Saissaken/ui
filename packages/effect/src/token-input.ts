@@ -62,7 +62,7 @@ function elementsOf(markup: string) {
 /**
  * A text field with atomic tokens. A TriggerMenu inside it suggests into it.
  * Its `view` gets the parts: `root`, `editor`, `token`, `tokenRemove` and `formInput`.
- * @stable
+ * @experimental
  */
 const TokenInput = /* @__PURE__ */ createParts(
   tokenInput,
@@ -99,7 +99,7 @@ type Connected = ConnectedParts<typeof tokenInput, typeof tokenTags>
 /**
  * A token's parts, for `TokenInputTokens`: `token`, its chip, and
  * `tokenRemove`, which removes it when pressed. Both know their token.
- * @stable
+ * @experimental
  */
 type TokenInputTokenParts = Omit<Connected, "token" | "tokenRemove"> & {
   readonly token: View.Part<string, []>
@@ -108,7 +108,7 @@ type TokenInputTokenParts = Omit<Connected, "token" | "tokenRemove"> & {
 
 /**
  * Renders one token's content inside its host in the editor.
- * @stable
+ * @experimental
  */
 type TokenInputRenderToken = (
   h: Html.H<never>,
@@ -171,7 +171,7 @@ let inputs = 0
  *
  * @example
  * input.editor(h.div).onMount(TokenInputTokens({ input: input.instance, render }))
- * @stable
+ * @experimental
  */
 
 const TokenInputTokens = Mount.makeStream(

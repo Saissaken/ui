@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * The root: a box for the image and its fallback.
  * Its `view` gets the parts: `root`, `image` and `fallback`.
- * @stable
+ * @experimental
  */
 const Avatar = /* @__PURE__ */ createParts(avatar, {
   root: "span",

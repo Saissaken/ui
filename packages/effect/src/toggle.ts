@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A button that stays pressed. Inside a ToggleGroup, the group decides whether it's pressed.
  * Its `view` gets the parts: `root` and `icon`.
- * @stable
+ * @experimental
  */
 const Toggle = /* @__PURE__ */ createParts(toggle, {
   root: "button",
@@ -14,7 +14,7 @@ const Toggle = /* @__PURE__ */ createParts(toggle, {
 /**
  * Toggles that share one value, with one tab stop and arrow keys between them.
  * Its `view` gets the parts: `group`.
- * @stable
+ * @experimental
  */
 const ToggleGroup = /* @__PURE__ */ createParts(
   toggleGroup,

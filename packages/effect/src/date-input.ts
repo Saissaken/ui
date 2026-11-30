@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * with. `stateOf("root").segments` lists the segments to render, each with the
  * `segment` part.
  * Its `view` gets the parts: `root`, `segment` and `hiddenInput`.
- * @stable
+ * @experimental
  */
 const DateInput = /* @__PURE__ */ createParts(dateInput, {
   root: "div",

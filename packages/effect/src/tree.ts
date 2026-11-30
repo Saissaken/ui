@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A tree of items that expand and collapse, with one tab stop and arrow keys between its items.
  * Its `view` gets the parts: `root`, `item`, `label`, `indicator`, `checkbox` and `group`.
- * @stable
+ * @experimental
  */
 const Tree = /* @__PURE__ */ createParts(tree, {
   root: "div",

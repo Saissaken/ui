@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * A stack of items that each open a section of content. One item is open at a time unless `multiple` is set.
  * Its `view` gets the parts: `root`, `item`, `header`, `trigger` and `panel`.
- * @stable
+ * @experimental
  */
 const Accordion = /* @__PURE__ */ createParts(accordion, {
   root: "div",

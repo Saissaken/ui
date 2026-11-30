@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * A control that turns a setting on or off. Its `input` part is the hidden
  * native input that takes part in the form.
  * Its `view` gets the parts: `root`, `input` and `thumb`.
- * @stable
+ * @experimental
  */
 const Switch = /* @__PURE__ */ createParts(switchPrimitive, {
   root: "button",

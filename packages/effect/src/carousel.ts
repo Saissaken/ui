@@ -4,7 +4,7 @@ import { createConnected, createParts } from "./create-parts"
 /**
  * A region of slides that scroll a page at a time. Name it with `aria-label`.
  * Its `view` gets the parts: `root`, `viewport`, `content`, `item`, `previous`, `next`, `indicatorGroup`, `indicator` and `playToggle`.
- * @stable
+ * @experimental
  */
 const Carousel = /* @__PURE__ */ createParts(carousel, {
   root: "div",
@@ -22,7 +22,7 @@ const Carousel = /* @__PURE__ */ createParts(carousel, {
  * Controls outside the carousel, connected through its `controller`: the
  * `previous` and `next` buttons, the indicators and the play toggle. Until
  * the carousel mounts, they're plain elements.
- * @stable
+ * @experimental
  */
 const ConnectedCarousel = /* @__PURE__ */ createConnected(carousel, {
   previous: { type: "button" },

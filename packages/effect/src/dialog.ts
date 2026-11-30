@@ -4,7 +4,7 @@ import { createConnected, createParts } from "./create-parts"
 /**
  * A window over the page that asks for the user's attention.
  * Its `view` gets the parts: `trigger`, `backdrop`, `content`, `title`, `description`, `close`, `shortcut` and `viewport`.
- * @stable
+ * @experimental
  */
 const Dialog = /* @__PURE__ */ createParts(
   dialog,
@@ -24,7 +24,7 @@ const Dialog = /* @__PURE__ */ createParts(
 /**
  * A trigger outside the dialog, and the shortcut inside it, connected
  * through the dialog's `controller`. Until the dialog mounts, the trigger is a plain button.
- * @stable
+ * @experimental
  */
 const ConnectedDialog = /* @__PURE__ */ createConnected(dialog, {
   trigger: { type: "button" },

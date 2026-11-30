@@ -4,7 +4,7 @@ import { controlAttrs, createParts } from "./create-parts"
 /**
  * A multiline text input that can grow with its text.
  * Its `view` gets the parts: `root`.
- * @stable
+ * @experimental
  */
 const Textarea = /* @__PURE__ */ createParts(
   textarea,

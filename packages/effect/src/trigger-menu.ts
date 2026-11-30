@@ -5,7 +5,7 @@ import { createParts } from "./create-parts"
  * Suggestions opened by a trigger like `@` or `/` in text. Inside a TokenInput
  * it uses that editor; otherwise render a TriggerMenuInput, or pass `editor`.
  * Its `view` gets the parts: `input`, `content`, `list`, `item`, `itemIcon`, `group`, `groupLabel`, `separator`, `empty`, `status` and `hint`.
- * @stable
+ * @experimental
  */
 const TriggerMenu = /* @__PURE__ */ createParts(triggerMenu, {
   input: "textarea",

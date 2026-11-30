@@ -4,7 +4,7 @@ import { createParts } from "./create-parts"
 /**
  * Groups the parts. The scrollbars are placed against it.
  * Its `view` gets the parts: `root`, `viewport`, `content`, `scrollbar`, `thumb`, `corner` and `scrollToEnd`.
- * @stable
+ * @experimental
  */
 const ScrollArea = /* @__PURE__ */ createParts(scrollArea, {
   root: "div",

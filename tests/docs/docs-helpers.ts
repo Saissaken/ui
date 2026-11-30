@@ -17,14 +17,6 @@ const folders = ["react", "vue", "web", "svelte", "solid", "effect"]
 const docsFolder = (framework: string, section: string) =>
   section === "utilities" && framework === "react" ? "hooks" : section
 
-// Effect pages land component by component. Until a page has its Effect copy,
-// its Effect test skips and its effect examples folder isn't compared.
-const docsRoot = path.join(import.meta.dirname, "../../apps/docs/content/docs")
-const hasEffectPage = (section: string, page: string) =>
-  existsSync(
-    path.join(docsRoot, "effect", docsFolder("effect", section), `${page}.mdx`)
-  )
-
 type Check = (preview: Locator, framework: string) => Promise<void>
 
 // Types into a text field and checks it kept the value.
@@ -79,9 +71,7 @@ function testExamples(
     readdirSync(path.join(root, folder), { withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => entry.name.replace(/\.\w+$/, ""))
-  const has = (folder: string) =>
-    existsSync(path.join(root, folder)) &&
-    (folder !== "effect" || hasEffectPage(section, component))
+  const has = (folder: string) => existsSync(path.join(root, folder))
 
   for (const framework of frameworks) {
     test(`every ${component} example works in ${framework}`, async ({
@@ -92,10 +82,6 @@ function testExamples(
       test.skip(
         framework === "svelte" && !has("svelte"),
         `${component} has no Svelte examples yet`
-      )
-      test.skip(
-        framework === "effect" && !hasEffectPage(section, component),
-        `${component} has no Effect page yet`
       )
       const errors: string[] = []
       page.on("pageerror", (error) => errors.push(error.message))
@@ -140,7 +126,6 @@ export {
   docsFolder,
   fill,
   frameworks,
-  hasEffectPage,
   onPage,
   search,
   shows,

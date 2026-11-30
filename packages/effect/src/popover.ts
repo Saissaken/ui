@@ -6,7 +6,7 @@ import { createConnected, createParts } from "./create-parts"
  * parts: `trigger`, `content`, `viewport`, `title`, `description`, `close`,
  * `arrow` and `shortcut`. Render the content while `present("content")`,
  * inside the `viewport` part while `present("viewport")`, when it shows as a sheet.
- * @stable
+ * @experimental
  */
 const Popover = /* @__PURE__ */ createParts(
   popover,
@@ -27,7 +27,7 @@ const Popover = /* @__PURE__ */ createParts(
  * A trigger outside the popover, and the shortcut inside it, connected
  * through the popover's `controller`. Until the popover mounts, the trigger
  * is a plain button.
- * @stable
+ * @experimental
  */
 const ConnectedPopover = /* @__PURE__ */ createConnected(popover, {
   trigger: { type: "button" },

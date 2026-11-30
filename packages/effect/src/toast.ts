@@ -4,7 +4,7 @@ import { createParts, type Parts } from "./create-parts"
 /**
  * What a toast's title, description and button labels can be. A view renders
  * them as text.
- * @stable
+ * @experimental
  */
 type ToastContent = string
 
@@ -20,7 +20,7 @@ const tags = {
 
 /**
  * The parts a `ToastRegion`'s `view` gets.
- * @stable
+ * @experimental
  */
 type ToastRegionParts = Parts<typeof toastRegion, typeof tags>
 
@@ -28,7 +28,7 @@ type ToastRegionParts = Parts<typeof toastRegion, typeof tags>
  * Shows a toaster's toasts: a landmark region with a list, and the `root`,
  * `title`, `description`, `action` and `close` parts of each toast.
  * Its `view` gets the parts: `region`, `list`, `root`, `title`, `description`, `action` and `close`.
- * @stable
+ * @experimental
  */
 const ToastRegion = /* @__PURE__ */ createParts(toastRegion, tags, { name: "ToastRegion" })
 

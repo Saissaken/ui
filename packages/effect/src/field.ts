@@ -14,7 +14,7 @@ const formTags = new Set(["input", "select", "textarea"])
 /**
  * Ties a form control to its label, description and error messages.
  * Its `view` gets the parts: `root`, `label`, `description`, `error` and `control`.
- * @stable
+ * @experimental
  */
 const Field = /* @__PURE__ */ createParts(
   field,
@@ -44,7 +44,7 @@ const Field = /* @__PURE__ */ createParts(
 /**
  * Lays fields out. It has no role: a FieldSet is what names and disables a group.
  * Its `view` gets the parts: `group`.
- * @stable
+ * @experimental
  */
 const FieldGroup = /* @__PURE__ */ createParts(
   fieldGroup,
@@ -58,7 +58,7 @@ const FieldGroup = /* @__PURE__ */ createParts(
  * A group of fields under a legend. On a native <fieldset>, `disabled` disables
  * every control inside it.
  * Its `view` gets the parts: `set`, `legend` and `description`.
- * @stable
+ * @experimental
  */
 const FieldSet = /* @__PURE__ */ createParts(
   fieldSet,
@@ -110,7 +110,7 @@ type OutsideElement = {
  *   Field(h, { props: { name: "plan" }, view: (f) => ... })
  * )
  * ```
- * @stable
+ * @experimental
  */
 function fieldOutside<E>(element: E, slot: FieldOutsideSlot) {
   return (element as OutsideElement & E)
@@ -126,7 +126,7 @@ function fieldOutside<E>(element: E, slot: FieldOutsideSlot) {
  * ```ts
  * NumberInput(h, { props: { controlId: fieldControlId(field) }, view })
  * ```
- * @stable
+ * @experimental
  */
 function fieldControlId(field: { readonly api: { readonly id: string } }) {
   return controlIdOf(field.api.id)
