@@ -224,7 +224,7 @@ const code = [
   },
   {
     value: "effect",
-    label: "Effect",
+    label: "Effect UI",
     parts: {
       name: "user-picker.ts",
       code: 'import { createParts } from "@ui-sdk/effect/primitive"\n\nconst UserPicker = createParts(userPicker, {\n  trigger: "button",\n  content: "div",\n  option: "div",\n})',

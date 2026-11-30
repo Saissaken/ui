@@ -112,7 +112,7 @@ const stacks = [
   },
   {
     id: "effect",
-    name: "Effect",
+    name: "Effect UI",
     pkg: "effect",
     needs:
       "It needs Effect 4: effect 4.1.4 or newer, and @effect/ui. If @effect/ui isn't installed, stop and ask me which version to use.",
