@@ -217,6 +217,48 @@ customElements.define("app-sidebar", AppSidebar)
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts title="sidebar.ts"
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { preferenceSubscription } from "@ui-sdk/effect/preferences"
+import { Schema } from "effect"
+import { sidebarPreference } from "./sidebar-preference"
+
+const State = Schema.Literals(["open", "closed"])
+
+const Message = UiSchema.TaggedEnum({
+  ChangedSidebar: { value: State },
+})
+
+const Sidebar = Html.component({
+  name: "Sidebar",
+  model: State,
+  message: Message,
+}).make({
+  init: () => sidebarPreference.initialState.value,
+  update: ($, message) =>
+    Message.match(message, {
+      ChangedSidebar: ({ value }) => $.set(value),
+    }),
+  subscriptions: () => [
+    preferenceSubscription(sidebarPreference, ({ value }) =>
+      Message.ChangedSidebar({ value })
+    ),
+  ],
+  view: (h, value) =>
+    h.aside
+      .attr("hidden", value === "closed" ? "" : undefined)
+      .children("Sidebar content"),
+})
+
+export { Sidebar }
+```
+
+`preferenceSubscription` sends a message with the preference's state when the page runs and on every change.
+
+</FrameworkContent>
 
 Call `sidebarPreference.set("closed")` from your toggle to close the sidebar, or `sidebarPreference.set("open")` to open it. The component updates when the preference changes, and the choice is saved for the next visit.
 
@@ -297,6 +339,30 @@ function App(props: { children: JSX.Element }) {
 
   document.querySelector("ui-preferences").preferences = [skinTone]
 </script>
+```
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts
+import { Html } from "@effect/ui/html"
+import { Preferences } from "@ui-sdk/effect/preferences"
+import { Schema } from "effect"
+import { Home } from "./home"
+import { skinTone } from "./preferences"
+
+const App = Html.component({
+  name: "App",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Preferences(h, { preferences: [skinTone] }).children(Home(h, {})),
+})
+
+export { App }
 ```
 
 </FrameworkContent>
@@ -383,6 +449,41 @@ function CurrentTone() {
 <FrameworkContent value="web-components">
 
 Use `get()` and `subscribe()` to read the value and keep your element current, as shown in [Follow Changes](#follow-changes).
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { preferenceSubscription } from "@ui-sdk/effect/preferences"
+import { Schema } from "effect"
+import { skinTone } from "./preferences"
+
+const Message = UiSchema.TaggedEnum({
+  ChangedTone: { value: Schema.String },
+})
+
+const CurrentTone = Html.component({
+  name: "CurrentTone",
+  model: Schema.String,
+  message: Message,
+}).make({
+  init: () => skinTone.initialState.value,
+  update: ($, message) =>
+    Message.match(message, {
+      ChangedTone: ({ value }) => $.set(value),
+    }),
+  subscriptions: () => [
+    preferenceSubscription(skinTone, ({ value }) =>
+      Message.ChangedTone({ value })
+    ),
+  ],
+  view: (h, tone) => h.span(`Selected tone: ${tone}`),
+})
+```
+
+Start the Model from `initialState`, so the server and the first render in the browser agree.
 
 </FrameworkContent>
 

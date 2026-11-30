@@ -73,7 +73,7 @@ export { Example }
 
 ## Forms
 
-An ordinary form can save a value and then close the popover. Focus starts on the first field and returns to the trigger when the task finishes. A form with `method="dialog"` closes on submission and returns its submit button's value, and its `submit` handler can read which button it was from the button's `name`; the [row editor](#triggers-outside-the-popover) shows that version. Inside another form, pass `container` so the popover's form doesn't nest in it.
+An ordinary form can save a value and then close the popover. Focus starts on the first field and returns to the trigger when the task finishes. A form with `method="dialog"` closes on submission and returns its submit button's value, and its `submit` handler can read which button it was from the button's `name`; the [row editor](#triggers-outside-the-popover) shows that version. Inside another form, render the popover outside it so the popover's form doesn't nest in it.
 
 <ComponentExample
   name="popover/form"
@@ -209,14 +209,7 @@ A sheet renders its content inside the `viewport` part while `present("viewport"
 
 ## Container
 
-Popovers render in place by default and use the browser's top layer. `container` moves their DOM to another element while keyboard order still follows the trigger. See [popups](../popups#mounting-and-containers) for the shared container behavior.
-
-```ts
-Popover(h, {
-  props: { container: document.getElementById("overlays") },
-  view: (popover) => /* The trigger and content, as in Usage. */,
-})
-```
+Popovers render in place and use the browser's top layer. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. See [popups](../popups#mounting-and-containers).
 
 ## In Place
 

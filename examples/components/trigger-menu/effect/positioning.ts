@@ -45,7 +45,6 @@ const Example = Html.component({
           alignOffset: -5,
           collisionPadding: 16,
           anchor: mounted ? field : undefined,
-          container: mounted ? field : undefined,
           keepMounted: true,
         } as const
         return contents(h).children(

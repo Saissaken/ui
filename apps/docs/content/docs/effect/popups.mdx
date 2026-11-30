@@ -103,7 +103,7 @@ Menus, selects, and comboboxes handle focus within their own lists, and tooltips
 
 Closed content leaves the page after its exit animation: `present("content")` turns false, and your view stops rendering it. `keepMounted: true` on the content part keeps it in the page, hidden, and `present()` stays true. The `OpenChangeComplete` event comes when opening or closing finishes, including animations.
 
-Use `container` to render into another element, a shadow root, or an element in an iframe. Focus, Escape, and scroll locking then work in the document and shadow root the content renders in. Keep a dialog containing a form outside any surrounding form, or move its content with `container`, to avoid nested forms.
+Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet: render a popup in the element, shadow root or iframe where its DOM should live, and focus, Escape, and scroll locking work there. Keep a dialog containing a form outside any surrounding form, to avoid nested forms.
 
 A popup that opens with its sheet presentation renders its content inside a `viewport` part while `present("viewport")` is true. Render the content there too, so it works in both presentations.
 

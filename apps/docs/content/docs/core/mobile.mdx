@@ -159,6 +159,41 @@ const { hover } = pointerKind.get()
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+A pointer kind has no attribute, so follow it with a Subscription of your own:
+
+```ts
+import { Subscription } from "@effect/ui"
+import { createPointerKind } from "@ui-sdk/core"
+import { Effect, Queue, Stream } from "effect"
+
+const pointerKind = createPointerKind()
+
+const pointer = Subscription.make(
+  "pointer-kind",
+  Stream.callback<typeof Message.Type>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const send = () => {
+          Queue.offerUnsafe(
+            queue,
+            Message.ReadPointer({ hover: pointerKind.get().hover })
+          )
+        }
+        send()
+        return pointerKind.subscribe(send)
+      }),
+      (stop) => Effect.sync(stop)
+    )
+  )
+)
+// hover: "hover" with a mouse, "none" on a phone, "unknown" on the server
+```
+
+Return it from the component's `subscriptions`, and start the Model from `pointerKind.initialState`.
+
+</FrameworkContent>
 
 It's for behavior and content, like opening on tap where nothing can hover. Style with the media queries themselves, `@media (hover: hover)` or Tailwind's `pointer-coarse:`, which are right from the first paint.
 

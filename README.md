@@ -63,7 +63,7 @@ const searchField = definePrimitive({
 export { searchField }
 ```
 
-Then render it in your framework with `createParts`. The parts are the same in all five.
+Then render it in your framework with `createParts`. The parts are the same in all six.
 
 ### React
 
@@ -177,6 +177,41 @@ Then use them in your HTML:
   <search-field-input><input placeholder="Search" /></search-field-input>
   <search-field-clear><button>Clear</button></search-field-clear>
 </search-field>
+```
+
+### Effect UI
+
+```ts
+import { Html } from "@effect/ui/html"
+import { contents, createParts } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+import { searchField } from "./search-field"
+
+const SearchField = createParts(searchField, {
+  input: "input",
+  clear: "button",
+})
+
+const Search = Html.component({
+  name: "Search",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    SearchField(h, {
+      view: (search) =>
+        contents(h).children(
+          search.input(h.input).attr("placeholder", "Search"),
+          search.present("clear")
+            ? search.clear(h.button).children("Clear")
+            : null
+        ),
+    }),
+})
+
+export { Search }
 ```
 
 ## Contributing

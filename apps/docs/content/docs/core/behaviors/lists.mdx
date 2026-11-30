@@ -279,6 +279,35 @@ const off = [
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+Effect UI elements have no ref, so give each one a Mount. It calls `findableText` with the element and runs what it returns once the element leaves:
+
+```ts
+import { Component, Mount } from "@effect/ui"
+import { Effect, Schema, Stream } from "effect"
+
+const FindableText = Mount.make(
+  "FindableText",
+  { args: { index: Schema.Number, part: Schema.Number } },
+  (el: HTMLElement, _args, changes) => {
+    let off = () => {}
+    return Stream.runForEach(changes, ({ index, part }) =>
+      Effect.sync(() => {
+        off()
+        off = virtual.findableText(index, el, part)
+      })
+    ).pipe(Effect.ensuring(Effect.sync(() => off())), Effect.as(Component.noop))
+  }
+)
+```
+
+```ts
+h.span.onMount(FindableText({ index: item.index, part: 0 })),
+h.span.onMount(FindableText({ index: item.index, part: 1 })),
+```
+
+</FrameworkContent>
 
 A row that leaves `items()` gives its text back on its own, so frameworks that call a ref with `null` instead of running what it returned work the same.
 
@@ -464,6 +493,43 @@ onSettled(() =>
 const listbox = document.querySelector("ui-listbox")!
 const unbind = bindScrollPicker(listbox, {
   onSelect: (index) => (listbox.value = hours[index]),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+Bind it from a Mount on the listbox's root. The picker selects through a [controller](/docs/controllers), so the listbox's `ValueChange` event still reaches your `update`:
+
+```ts
+const hour = createListboxController<string>()
+
+const ScrollPicker = Mount.make(
+  "ScrollPicker",
+  { args: {} },
+  (list: HTMLElement, _args, changes) => {
+    let unbind = () => {}
+    return Stream.runForEach(changes, () =>
+      Effect.sync(() => {
+        unbind()
+        unbind = bindScrollPicker(list, {
+          onSelect: (index) => hour.setValue(hours[index]),
+        })
+      })
+    ).pipe(
+      Effect.ensuring(Effect.sync(() => unbind())),
+      Effect.as(Component.noop)
+    )
+  }
+)
+
+Listbox(h, {
+  props: { controller: hour, keepInView: false, value },
+  onEmit: (event) =>
+    event._tag === "ValueChange"
+      ? Message.ChangedHour({ hour: event.args[0] })
+      : undefined,
+  view: (listbox) => listbox.root(h.div).onMount(ScrollPicker({})).children(…),
 })
 ```
 

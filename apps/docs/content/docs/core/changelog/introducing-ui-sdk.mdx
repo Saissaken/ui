@@ -135,6 +135,18 @@ createParts(share, {
 ```
 
 </FrameworkTab>
+<FrameworkTab value="effect">
+
+```ts title="components/ui/share.ts"
+import { createParts } from "@ui-sdk/effect/primitive"
+import { share } from "@/lib/share"
+
+const Share = createParts(share, { trigger: "button", content: "div" })
+
+export { Share }
+```
+
+</FrameworkTab>
 </FrameworkTabs>
 
 Then use it like any other component:
@@ -213,6 +225,35 @@ function Example() {
   <share-trigger><button>Share</button></share-trigger>
   <share-content>Anyone with the link can view.</share-content>
 </share-popover>
+```
+
+</FrameworkTab>
+<FrameworkTab value="effect">
+
+```ts title="pages/index.ts"
+import { Html } from "@effect/ui/html"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+import { Share } from "@/components/ui/share"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Share(h, {
+      view: (share) =>
+        contents(h).children(
+          share.trigger(h.button).children("Share"),
+          share.present("content")
+            ? share.content(h.div).children("Anyone with the link can view.")
+            : null
+        ),
+    }),
+})
 ```
 
 </FrameworkTab>
@@ -358,6 +399,54 @@ function Example() {
     <ui-select-item value="editor">Editor</ui-select-item>
   </ui-select-content>
 </ui-select>
+```
+
+</FrameworkTab>
+<FrameworkTab value="effect">
+
+```ts
+import { Html } from "@effect/ui/html"
+import { contents } from "@ui-sdk/effect/primitive"
+import { Select } from "@ui-sdk/effect/select"
+import { Schema } from "effect"
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Select(h, {
+      props: { placeholder: "Select a role" },
+      view: (select) => {
+        const value = select.stateOf("value")
+        return contents(h).children(
+          select.label(h.div).children("Role"),
+          select
+            .trigger(h.button)
+            .children(
+              select
+                .value(h.span)
+                .children(value.placeholder ? "Select a role" : value.label)
+            ),
+          select.present("content")
+            ? select
+                .content(h.div)
+                .children(
+                  select
+                    .item(h.div.key("viewer"), { value: "viewer" })
+                    .children("Viewer"),
+                  select
+                    .item(h.div.key("editor"), { value: "editor" })
+                    .children("Editor")
+                )
+            : null
+        )
+      },
+    }),
+})
 ```
 
 </FrameworkTab>

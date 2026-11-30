@@ -270,6 +270,30 @@ rating.addEventListener("valuechange", (event) => {
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+An event reaches you after the change, so it can't refuse one. Pass the callback itself in `props` instead:
+
+```ts
+Rating(h, {
+  props: {
+    onValueChange: (value, details) => {
+      if (saving) {
+        details.cancel()
+      }
+    },
+  },
+  view: (parts) =>
+    parts
+      .root(h.div)
+      .attr("aria-label", "Rating")
+      .children(...stars.map((star) => ratingStar(h, parts, star))),
+})
+```
+
+`ratingStar` is the star from [Custom Parts](/docs/custom-parts#write-a-part).
+
+</FrameworkContent>
 
 It refuses a press, an arrow key and a number key alike, since they all ask through `change`. To refuse only some of them, check `details.reason`: the rating reports `item-press` and `list-navigation`. [What a Change Reports](./kernel/handle-changes#what-a-change-reports) lists everything a callback gets.
 
@@ -364,6 +388,24 @@ rating.addEventListener(
 ```
 
 Listen in the capture phase, on the rating or anything around it. The star's own listener is on its button, so a plain listener added to that button later runs after it.
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts
+parts
+  .star(h.button.key("3"), { value: "3" })
+  .on(
+    "keydown",
+    ({ key }) =>
+      key === "ArrowUp" || key === "ArrowDown"
+        ? Message.MovedRow({ key })
+        : undefined,
+    { preventDefault: true }
+  )
+```
+
+With `{ preventDefault: true }`, a handler that returns a message cancels the event, and the part skips its own handler. Returning `undefined` leaves the key to the rating.
 
 </FrameworkContent>
 

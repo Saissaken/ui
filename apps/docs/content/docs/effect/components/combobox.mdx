@@ -32,6 +32,23 @@ contents(h)
 
 Name the input, give each option a unique value, and put the options in a list inside the popup. Wrap the parts in `contents(h)` from `@ui-sdk/effect/primitive`, render the content only while `present("content")` is true, and key each item by its value. The label names the input; choosing an option puts its label in the input.
 
+### Optional Parts
+
+A few parts come with a feature. Make the combobox with the feature you need, with `Combobox.with(...)`, and call it like `Combobox`. A page that never renders those parts doesn't ship their code:
+
+```ts
+import { Combobox, comboboxChips } from "@ui-sdk/effect/combobox"
+
+const ComboboxWithChips = Combobox.with(comboboxChips)
+```
+
+- `comboboxChips` adds `chips`, `chip`, `chipRemove` and `chipsOverflow`, for a [multiple](#multiple) selection shown as chips.
+- `comboboxCreate` adds `create`, which offers the query as a new option. See [Create Option](#create-option).
+- `comboboxItemIcons` adds `itemIcon` and `valueIcon`, for an icon in each item and beside the input. See [Icons](#icons).
+- `comboboxSelectAll` adds `selectAll`, which toggles every matching option. See [Select All](#select-all).
+
+Pass more than one to add several, like `Combobox.with(comboboxChips, comboboxSelectAll)`.
+
 ## Usage
 
 Call `Combobox` in your view and put its parts together:
@@ -205,7 +222,7 @@ Use the `group` and `groupLabel` parts to name groups. Give the group an `id`, t
 
 ## Icons
 
-`combobox.itemIcon` keeps decorative icons out of accessible names, filtering, and match marks. Give it `{ id, item }`, with the item's value as `item`. `combobox.valueIcon`, rendered while `present("value-icon")` is true, projects the selected item’s icon next to the input; it takes no children and is only for a single selection.
+`combobox.itemIcon` keeps decorative icons out of accessible names, filtering, and match marks. It comes with `comboboxItemIcons`: make the combobox with `Combobox.with(comboboxItemIcons)`. Give it `{ id, item }`, with the item's value as `item`. `combobox.valueIcon`, rendered while `present("value-icon")` is true, projects the selected item’s icon next to the input; it takes no children and is only for a single selection.
 
 Wrap the input and icon together, then pass that wrapper as `anchor` to the content and to `present("content", props)`. Add `mirror` for directional icons. An icon-only option still needs an `aria-label`.
 
@@ -294,7 +311,7 @@ const props = {
 
 ## Multiple
 
-Add `multiple: true` to make the value an array. Choosing an option toggles it, keeps the list open, and clears the query. Put the input inside `combobox.chips`, then render each value from `stateOf("value")` as a `combobox.chip` with a `combobox.chipRemove` button, both given `{ value }`. The value state's `labels` hold each chip's text.
+Add `multiple: true` to make the value an array. Choosing an option toggles it, keeps the list open, and clears the query. Make the combobox with `Combobox.with(comboboxChips)`, put the input inside `combobox.chips`, then render each value from `stateOf("value")` as a `combobox.chip` with a `combobox.chipRemove` button, both given `{ value }`. The value state's `labels` hold each chip's text.
 
 Backspace in an empty input removes the last chip in one press. Unlike [Token Input](./token-input#deleting-tokens), there is no `tokenDeletion` option to select it first. Arrow keys move between chips. Supply `itemToLabel` when starting with values whose labels are not yet known from rendered items.
 
@@ -307,7 +324,7 @@ Add `keepQuery: true` to choose several matches without retyping the query.
 
 ## Select All
 
-`combobox.selectAll` toggles every matching, enabled option. Give it an `id` from `selectAllKey()`, or `selectAllKey(group)` inside a group, where it affects only that group. It joins keyboard navigation and reports a mixed state while some of its options are selected.
+`combobox.selectAll` toggles every matching, enabled option. It comes with `comboboxSelectAll`: make the combobox with `Combobox.with(comboboxSelectAll)`. Give it an `id` from `selectAllKey()`, or `selectAllKey(group)` inside a group, where it affects only that group. It joins keyboard navigation and reports a mixed state while some of its options are selected.
 
 <ComponentExample
   name="combobox/select-all"
@@ -316,7 +333,7 @@ Add `keepQuery: true` to choose several matches without retyping the query.
 
 ## Chips That Collapse
 
-Add `combobox.chipsOverflow` inside the chips to keep them on one line. It measures which chips fit, hides the rest, and `stateOf("chips-overflow")` exposes their `count` and `labels`. Separately, `stateOf("value", { maxLabels: 2 })` gives a short text summary of the selection as its `label`; `getMoreLabel` writes the count of the rest.
+Add `combobox.chipsOverflow`, which comes with `comboboxChips`, inside the chips to keep them on one line. It measures which chips fit, hides the rest, and `stateOf("chips-overflow")` exposes their `count` and `labels`. Separately, `stateOf("value", { maxLabels: 2 })` gives a short text summary of the selection as its `label`; `getMoreLabel` writes the count of the rest.
 
 <ComponentExample
   name="combobox/chips-overflow"
@@ -334,7 +351,7 @@ Add `combobox.chipsOverflow` inside the chips to keep them on one line. It measu
 
 ## Create Option
 
-`combobox.create` offers the query when no label matches it exactly and it meets `minLength`. Render it while `present("create", props)` is true. Pass `onCreate` in its props to save it; return a promise for asynchronous work. The `CreateCreate` event arrives once `onCreate` returns, before its promise settles. Creation does not change the selection itself: add the new item and select it after saving.
+`combobox.create` offers the query when no label matches it exactly and it meets `minLength`. It comes with `comboboxCreate`: make the combobox with `Combobox.with(comboboxCreate)`. Render it while `present("create", props)` is true. Pass `onCreate` in its props to save it; return a promise for asynchronous work. The `CreateCreate` event arrives once `onCreate` returns, before its promise settles. Creation does not change the selection itself: add the new item and select it after saving.
 
 While saving, the option reports `data-pending`, `aria-busy` and `aria-disabled`. A rejected promise is available through its error state.
 
@@ -426,7 +443,7 @@ Pass a controller from `createComboboxController()`, from `@ui-sdk/effect/combob
 
 `side` and `align`, passed to `combobox.content` and to `present("content", props)`, place the popup around the input or chips. `anchor` can use a different element, and `combobox.arrow` follows the side chosen after collision handling. [Popups](../popups#place-the-content) covers offsets and available space.
 
-The page stays usable by default. `modal: "pointer"` makes an outside press only dismiss the list; `modal: true` also locks scrolling and makes the rest of the page inert. The popup uses the top layer and renders in place; pass `container` in `props` when its DOM belongs elsewhere, such as a shadow root.
+The page stays usable by default. `modal: "pointer"` makes an outside press only dismiss the list; `modal: true` also locks scrolling and makes the rest of the page inert. The popup uses the top layer and renders in place. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live.
 
 <ComponentExample
   name="combobox/positioning"

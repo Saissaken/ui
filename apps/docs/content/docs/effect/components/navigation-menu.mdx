@@ -344,14 +344,7 @@ NavigationMenu(h, {
 
 ## Container
 
-Panels render in place and show in the top layer, so no ancestor clips or covers them. `container` renders the viewport, or each content without one, somewhere else, for iframes, shadow roots or a specific stacking context. Set it in the menu's props, or on the viewport or a content.
-
-```ts
-NavigationMenu(h, {
-  props: { container },
-  view: (menu) => menu.root(h.nav).attr("aria-label", "Main").children(/* … */),
-})
-```
+Panels render in place and show in the top layer, so no ancestor clips or covers them. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live.
 
 ## Custom Rendering
 

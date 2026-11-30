@@ -44,6 +44,13 @@ npm add @ui-sdk/web
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```bash
+npm add @ui-sdk/effect
+```
+
+</FrameworkContent>
 
 ## Create the Parts
 
@@ -113,6 +120,20 @@ createParts(copyButton, {
 `createParts` registers a custom element for each slot you map. `wrappedButton` puts the root's behavior and attributes on a native button inside the element. Import this file from your app's browser entry point.
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts title="copy-button-parts.ts"
+import { createParts } from "@ui-sdk/effect/primitive"
+import { copyButton } from "./copy-button"
+
+const CopyButton = createParts(copyButton, { root: "button" })
+
+export { CopyButton }
+```
+
+In Effect UI, `createParts` returns one component. It creates the primitive's instance, and its `view` gets a part for each slot you map, in camel case, so a `star` slot becomes `star`. You choose each part's element when you render it.
+
+</FrameworkContent>
 
 `Root` creates the primitive's instance and shares it with the parts inside. Every other slot you map becomes a part named in Pascal case, so a `star` slot becomes `Star`.
 
@@ -170,6 +191,21 @@ A callback option becomes an event, so `onCopy` is `@copy`.
 A `"string"` option reads from its attribute, and a callback option fires as an event on the element.
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts
+CopyButton(h, {
+  props: { text: "npm add @ui-sdk/core" },
+  onEmit: {
+    Copy: ({ args: [text] }) => Message.Copied({ text }),
+  },
+  view: (button) => button.root(h.button).children("Copy"),
+})
+```
+
+A callback option becomes an event, so `onCopy` is `Copy`. `onEmit` turns it into a message for your `update`.
+
+</FrameworkContent>
 
 ## Read the State
 
@@ -214,6 +250,19 @@ The root's slot returns `copied` from its `state`, so the button's content can f
 <FrameworkContent value="web-components">
 
 On web components, the content is your own HTML. Show state through the attributes the part sets, as [Style a Component](./style-a-component) shows.
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts
+CopyButton(h, {
+  props: { text: "npm add @ui-sdk/core" },
+  view: (button) =>
+    button
+      .root(h.button)
+      .children(button.stateOf("root").copied ? "Copied" : "Copy"),
+})
+```
 
 </FrameworkContent>
 

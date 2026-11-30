@@ -160,15 +160,7 @@ A card can have links of its own. Tab from a link with an open card moves into t
 
 ## Container
 
-Cards render in place and show in the top layer, so no ancestor clips or covers them. `container` renders the card somewhere else, for iframes, shadow roots or a specific stacking context. See the shared [popup guide](../popups).
-
-```ts
-const content = { container: shadowRoot }
-
-card.present("content", content)
-  ? card.content(h.div, content).children(/* ... */)
-  : null
-```
+Cards render in place and show in the top layer, so no ancestor clips or covers them. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. See the [popup guide](../popups).
 
 ## Animation
 

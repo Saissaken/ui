@@ -247,6 +247,69 @@ if (button && icon && label) {
 The adapter reads `muted="false"` as the boolean `false`. Each event updates the value, icon and label together.
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts title="pages/index.ts"
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
+import { MuteButton } from "@/components/ui/mute-button"
+
+const Message = UiSchema.TaggedEnum({
+  ChangedMuted: { muted: Schema.Boolean },
+})
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Boolean,
+  message: Message,
+}).make({
+  init: () => false,
+  update: ($, message) =>
+    Message.match(message, {
+      ChangedMuted: ({ muted }) => $.set(muted),
+    }),
+  view: (h, muted) =>
+    MuteButton(h, {
+      props: { muted },
+      onEmit: {
+        MutedChange: ({ args: [next] }) =>
+          Message.ChangedMuted({ muted: next }),
+      },
+      view: (button) =>
+        button.root(h.button).children(
+          h.svg
+            .attrs({
+              "aria-hidden": "true",
+              width: "16",
+              height: "16",
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              "stroke-width": "2",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            })
+            .children(
+              h.path.attr("d", "m11 5-6 4H2v6h3l6 4z"),
+              h.path.attr(
+                "d",
+                muted
+                  ? "m16 9 6 6m0-6-6 6"
+                  : "M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"
+              )
+            ),
+          muted ? "Unmute" : "Mute"
+        ),
+    }),
+})
+
+export { Example }
+```
+
+`props` passes the value from the Model, and `onEmit` turns `MutedChange` into a message for `update`.
+
+</FrameworkContent>
 
 <ComponentExample
   name="core/mute-button-controlled"

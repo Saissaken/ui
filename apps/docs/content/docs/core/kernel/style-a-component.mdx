@@ -88,6 +88,19 @@ With Tailwind, use the attribute as a variant:
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts
+CopyButton(h, {
+  view: (button) =>
+    button
+      .root(h.button)
+      .class("data-copied:bg-neutral-900 data-copied:text-white")
+      .children("Copy"),
+})
+```
+
+</FrameworkContent>
 
 ARIA attributes work as style hooks too, like the mute button's `aria-pressed` in [Build a Component](../build-a-component#style-the-component). For open and checked states, `openAttrs` and `checkedAttrs` return the usual attribute names, as [Naming](./define-a-primitive#naming) shows.
 

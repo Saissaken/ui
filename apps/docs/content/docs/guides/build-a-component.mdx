@@ -54,6 +54,13 @@ npm add @ui-sdk/core @ui-sdk/web
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```bash
+npm add @ui-sdk/core @ui-sdk/effect
+```
+
+</FrameworkContent>
 
 ## Define the Primitive
 
@@ -229,6 +236,54 @@ Then use the elements in your HTML:
   </my-reaction>
 </my-reactions>
 ```
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts title="components/message-reactions.ts"
+import { Html } from "@effect/ui/html"
+import { createParts } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+import { reactions } from "@/lib/reactions"
+
+const Reactions = createParts(reactions, {
+  root: "div",
+  reaction: "button",
+})
+
+const emoji = [
+  { value: "thumbs-up", emoji: "👍" },
+  { value: "heart", emoji: "❤️" },
+  { value: "laugh", emoji: "😂" },
+  { value: "celebrate", emoji: "🎉" },
+]
+
+const MessageReactions = Html.component({
+  name: "MessageReactions",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Reactions(h, {
+      view: (bar) =>
+        bar.root(h.div).children(
+          ...emoji.map((reaction) =>
+            bar
+              .reaction(h.button.key(reaction.value), {
+                value: reaction.value,
+              })
+              .children(reaction.emoji)
+          )
+        ),
+    }),
+})
+
+export { MessageReactions }
+```
+
+In Effect UI, `Reactions` is one component, and its `view` gets a part for each slot. You choose each part's element when you render it, and key each reaction by its value.
 
 </FrameworkContent>
 
@@ -537,6 +592,56 @@ export { MessageReactions }
     <button aria-label="Celebrate">🎉</button>
   </my-reaction>
 </my-reactions>
+```
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts title="components/message-reactions.ts" {12-15,30,37}
+import { Html } from "@effect/ui/html"
+import { createParts } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+import { reactions } from "@/lib/reactions"
+
+const Reactions = createParts(reactions, {
+  root: "div",
+  reaction: "button",
+})
+
+const emoji = [
+  { value: "thumbs-up", label: "Thumbs up", emoji: "👍" },
+  { value: "heart", label: "Heart", emoji: "❤️" },
+  { value: "laugh", label: "Laugh", emoji: "😂" },
+  { value: "celebrate", label: "Celebrate", emoji: "🎉" },
+]
+
+const MessageReactions = Html.component({
+  name: "MessageReactions",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Reactions(h, {
+      view: (bar) =>
+        bar
+          .root(h.div)
+          .attr("aria-label", "Reactions")
+          .children(
+            ...emoji.map((reaction) =>
+              bar
+                .reaction(h.button.key(reaction.value), {
+                  value: reaction.value,
+                })
+                .attr("aria-label", reaction.label)
+                .children(reaction.emoji)
+            )
+          ),
+    }),
+})
+
+export { MessageReactions }
 ```
 
 </FrameworkContent>

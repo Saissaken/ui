@@ -54,6 +54,13 @@ npm add @ui-sdk/core @ui-sdk/web
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```bash
+npm add @ui-sdk/core @ui-sdk/effect
+```
+
+</FrameworkContent>
 
 ## Create the Color Scheme
 
@@ -163,6 +170,30 @@ import "@ui-sdk/web/preferences"
 import { colorScheme } from "./lib/color-scheme"
 
 document.querySelector("ui-preferences")!.preferences = [colorScheme]
+```
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts title="src/app.ts"
+import { Html } from "@effect/ui/html"
+import { Preferences } from "@ui-sdk/effect/preferences"
+import { Schema } from "effect"
+import { colorScheme } from "./lib/color-scheme"
+import { Home } from "./pages/home"
+
+const App = Html.component({
+  name: "App",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Preferences(h, { preferences: [colorScheme] }).children(Home(h, {})),
+})
+
+export { App }
 ```
 
 </FrameworkContent>
@@ -415,6 +446,86 @@ switcher.addEventListener("valuechange", (event) => {
 show()
 colorScheme.subscribe(show)
 ```
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+Effect UI has no `usePreference`. Keep the choice in the Model instead, and follow it with `preferenceSubscription`, which sends a message when the page runs and on every change:
+
+```ts title="components/color-scheme-switcher.ts"
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { preferenceSubscription } from "@ui-sdk/effect/preferences"
+import { SegmentedControl } from "@ui-sdk/effect/segmented-control"
+import { Effect, Schema } from "effect"
+import { colorScheme } from "../lib/color-scheme"
+
+const schemes = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "System" },
+]
+
+const Scheme = Schema.Literals(["light", "dark", "system"])
+
+const Message = UiSchema.TaggedEnum({
+  Chose: { value: Scheme },
+  ChangedScheme: { value: Scheme },
+})
+
+const Save = Command.make("Save", { args: { value: Scheme } }, ({ value }) =>
+  Effect.sync(() => {
+    colorScheme.set(value)
+    return Component.noop
+  })
+)
+
+const ColorSchemeSwitcher = Html.component({
+  name: "ColorSchemeSwitcher",
+  model: Scheme,
+  message: Message,
+}).make({
+  init: () => colorScheme.initialState.value,
+  update: ($, message) =>
+    Message.match(message, {
+      Chose: ({ value }) => $.run(Save.make({ value })),
+      ChangedScheme: ({ value }) => $.set(value),
+    }),
+  subscriptions: () => [
+    preferenceSubscription(colorScheme, ({ value }) =>
+      Message.ChangedScheme({ value })
+    ),
+  ],
+  view: (h, value) =>
+    SegmentedControl(h, {
+      props: { value },
+      onEmit: {
+        ValueChange: ({ args: [next] }) =>
+          Schema.is(Scheme)(next) ? Message.Chose({ value: next }) : undefined,
+      },
+      view: (control) =>
+        control
+          .root(h.div)
+          .attr("aria-label", "Color scheme")
+          .children(
+            control.present("indicator") ? control.indicator(h.span) : null,
+            ...schemes.flatMap((scheme) => {
+              const item = { value: scheme.value }
+              return [
+                control
+                  .item(h.button.key(scheme.value), item)
+                  .children(scheme.label),
+                control.input(h.input.key(`${scheme.value}-input`), item),
+              ]
+            })
+          ),
+    }),
+})
+
+export { ColorSchemeSwitcher }
+```
+
+`set` writes to storage, so it runs in a Command, outside `update`.
 
 </FrameworkContent>
 
@@ -762,6 +873,78 @@ export { colorScheme }
 ```
 
 Then import `colorScheme` from `./lib/app-color-scheme` in `src/main.ts` and the switcher, where they imported it from `./lib/color-scheme`.
+
+</FrameworkContent>
+<FrameworkContent value="effect">
+
+Read the request on your server, and pass the choice to your root as a prop:
+
+```ts title="src/server.ts"
+import { HtmlServer } from "@effect/ui/html"
+import { Effect } from "effect"
+import { App } from "./app"
+import { readColorScheme } from "./lib/color-scheme"
+
+async function renderPage(request: Request) {
+  const colorScheme = readColorScheme(request.headers.get("cookie"))
+  const { html, state } = await Effect.runPromise(
+    HtmlServer.renderToHtml(App, { colorScheme })
+  )
+  return `<!doctype html><html lang="en" data-color-scheme="${colorScheme}"><head><script type="application/json" id="state">${HtmlServer.serializeState(state)}</script></head><body><div id="app">${html}</div></body></html>`
+}
+
+export { renderPage }
+```
+
+In the browser, create the app's color scheme from the cookie:
+
+```ts title="src/lib/app-color-scheme.ts"
+import { createAppColorScheme, readColorScheme } from "./color-scheme"
+
+const colorScheme = createAppColorScheme(readColorScheme())
+
+export { colorScheme }
+```
+
+Import `colorScheme` from `./lib/app-color-scheme` in the app and the switcher, where they imported it from `./lib/color-scheme`. The root takes the choice as a prop and hands it to the switcher:
+
+```ts title="src/app.ts"
+import { Html } from "@effect/ui/html"
+import { Preferences } from "@ui-sdk/effect/preferences"
+import { Schema } from "effect"
+import { ColorSchemeSwitcher } from "./components/color-scheme-switcher"
+import { colorScheme } from "./lib/app-color-scheme"
+
+const App = Html.component({
+  name: "App",
+  props: Schema.Struct({
+    colorScheme: Schema.Literals(["light", "dark", "system"]),
+  }),
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Preferences(h, { preferences: [colorScheme] }).children(
+      ColorSchemeSwitcher(h, { props: { colorScheme: h.props.colorScheme } })
+    ),
+})
+
+export { App }
+```
+
+In the switcher, add the same `props` and start the Model from them instead of `colorScheme.initialState`:
+
+```ts
+init: ($) => $.props.colorScheme,
+```
+
+In the browser, hydrate with `readColorScheme()`, which reads `document.cookie`:
+
+```ts
+HtmlHydrate.hydrate(App, { colorScheme: readColorScheme() }, root, state)
+```
 
 </FrameworkContent>
 

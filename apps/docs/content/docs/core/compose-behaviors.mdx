@@ -252,6 +252,49 @@ Then add the stars to your HTML. Each star's behavior connects to the native but
 ```
 
 </FrameworkContent>
+<FrameworkContent value="effect">
+
+```ts
+import { Html } from "@effect/ui/html"
+import { createParts } from "@ui-sdk/effect/primitive"
+import { Schema } from "effect"
+import { rating } from "./rating"
+
+const Rating = createParts(rating, {
+  root: "div",
+  star: "button",
+})
+
+const stars = [1, 2, 3, 4, 5]
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Rating(h, {
+      view: (parts) =>
+        parts
+          .root(h.div)
+          .attr("aria-label", "Rating")
+          .children(
+            ...stars.map((star) =>
+              parts
+                .star(h.button.key(String(star)), { value: String(star) })
+                .attr("aria-label", `${star} ${star === 1 ? "star" : "stars"}`)
+                .children("★")
+            )
+          ),
+    }),
+})
+
+export { Example }
+```
+
+</FrameworkContent>
 
 Use `data-filled` to color the stars, the way [Style a Component](./kernel/style-a-component#style-its-state) styled the copy button from `data-copied`:
 

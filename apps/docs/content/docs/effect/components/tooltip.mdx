@@ -221,15 +221,7 @@ tooltip.present("content", content)
 
 ## Container
 
-Tooltips render in place and show in the top layer, so no ancestor clips or covers them. `container` renders the tooltip somewhere else, for iframes, shadow roots or a specific stacking context. See the shared [popup guide](../popups).
-
-```ts
-const content = { container: shadowRoot }
-
-tooltip.present("content", content)
-  ? tooltip.content(h.div, content).children(/* ... */)
-  : null
-```
+Tooltips render in place and show in the top layer, so no ancestor clips or covers them. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. See the [popup guide](../popups).
 
 ## Custom Rendering
 

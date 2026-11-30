@@ -108,6 +108,8 @@ Use the default prop to start (`defaultValue`, `defaultOpen`, `defaultChecked`, 
 
 **Web components.** `import "@ui-sdk/web/<name>"` defines its elements, like `<ui-select>`. Many parts wrap a native element you write, like `<ui-toggle><button>Bold</button></ui-toggle>`. A text field is `<ui-field>` with `<ui-field-label>` and `<ui-input><input /></ui-input>`; a button is `<ui-button><button>Save</button></ui-button>`. Never leave a bare `<input>` or `<button>` where an agent or a Field should see it. Read and set state through properties after the element upgrades (`await customElements.whenDefined("ui-select")`). Change events are lowercase (`valuechange`, `openchange`) and don't bubble: listen on the element, or with `{ capture: true }` on an ancestor. [web-components.md](web-components.md) covers tag names and required inner markup.
 
+**Effect UI.** Each component is a function you call in a view, like `Select(h, { props, onEmit, view })`, and its parts apply to the elements you give them, like `select.trigger(h.button)`. Select, Menu and Combobox leave out their optional parts until you make the component with the feature: `const RegionSelect = Select.with(selectSelectAll)` adds `selectAll`. A page that never renders those parts ships none of their code. Each component page lists its features.
+
 ## 7. Example
 
 A settings form in React:

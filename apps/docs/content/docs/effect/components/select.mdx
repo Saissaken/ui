@@ -33,6 +33,21 @@ contents(h)
 
 Start with a label, a trigger, and a list of items. Wrap them in `contents(h)` from `@ui-sdk/effect/primitive`. `select.value` marks where the selected item's label goes inside the trigger; render the text from `stateOf("value")`. Render the content only while `present("content")` is true, and key each item by its value. `select.label` names the trigger; inside a [Field](./field), use its label instead, put the trigger on `field.control(h.button)`, and pass `{ named: true }` to the trigger, as the examples do.
 
+### Optional Parts
+
+A few parts come with a feature. Make the select with the feature you need, with `Select.with(...)`, and call it like `Select`. A page that never renders those parts doesn't ship their code:
+
+```ts
+import { Select, selectSelectAll } from "@ui-sdk/effect/select"
+
+const SelectWithAll = Select.with(selectSelectAll)
+```
+
+- `selectItemIcons` adds `itemIcon` and `valueIcon`, for an icon in each item and in the trigger. See [Icons](#icons).
+- `selectSelectAll` adds `selectAll`, which selects or clears every item. See [Select All](#select-all).
+
+Pass more than one to add several, like `Select.with(selectItemIcons, selectSelectAll)`.
+
 ## Usage
 
 Call `Select` in your view and put its parts together:
@@ -129,9 +144,12 @@ Put related items inside `select.group` and name each group with `select.groupLa
 
 ## Icons
 
-`select.itemIcon` keeps an icon separate from the item's text, so it doesn't affect its accessible name, typeahead, or search. Give it `{ id, item }`, with the item's value as `item`. Add `select.valueIcon` to the trigger, while `present("value-icon")` is true, to show the selected item's icon there too.
+`select.itemIcon` keeps an icon separate from the item's text, so it doesn't affect its accessible name, typeahead, or search. Make the select with `selectItemIcons` to get it. Give it `{ id, item }`, with the item's value as `item`. Add `select.valueIcon` to the trigger, while `present("value-icon")` is true, to show the selected item's icon there too.
 
 ```ts
+const SelectWithIcons = Select.with(selectItemIcons)
+
+// In the view of SelectWithIcons:
 select
   .trigger(h.button)
   .children(
@@ -195,7 +213,7 @@ const props = { multiple: true, defaultValue: ["en", "ja"] }
 
 ## Select All
 
-Add `select.selectAll` to select or clear every enabled item. Give it an `id` from `selectAllKey()`, or `selectAllKey(group)` for a group, and render it while `present("select-all", props)` is true. Its state is `indeterminate` when only some are selected. Inside a `select.group`, it applies to that group.
+Add `select.selectAll` to select or clear every enabled item. It comes with `selectSelectAll`: make the select with `Select.with(selectSelectAll)`. Give it an `id` from `selectAllKey()`, or `selectAllKey(group)` for a group, and render it while `present("select-all", props)` is true. Its state is `indeterminate` when only some are selected. Inside a `select.group`, it applies to that group.
 
 Pass `{ maxLabels: 2 }` to `select.value` and `stateOf("value", props)` to show up to two labels and summarize the remaining values. `getMoreLabel` lets you write that summary.
 
@@ -347,7 +365,7 @@ By default, pressing outside closes the list without activating the element behi
 
 ## Container
 
-The popup uses the top layer without a portal. Pass `container` in `props` when it must render in another DOM container. [Mounting and Containers](../popups#mounting-and-containers) covers the shared setup.
+The popup uses the top layer without a portal. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. [Mounting and Containers](../popups#mounting-and-containers) covers the shared setup.
 
 ## Animation
 
@@ -488,7 +506,7 @@ Pass `item` too, with its option's value.
   name="SelectItemIconProps"
 />
 
-Pass `id` and `item` too, with its option's value. `select.valueIcon` takes no props of its own, and no children.
+Pass `id` and `item` too, with its option's value. `select.valueIcon` takes no props of its own, and no children. Both come with `selectItemIcons`.
 
 ### `select.clear`
 
@@ -499,7 +517,7 @@ Pass `id` and `item` too, with its option's value. `select.valueIcon` takes no p
 
 ### `select.input`, `select.empty`, `select.status`, `select.itemText` and `select.selectAll`
 
-They take no props of their own beyond an `id`: `select.itemText` takes `{ id, text }`, and `select.selectAll` takes `{ id }` from `selectAllKey()`. A `select.input` turns searching on, `select.itemText` marks what the search matched in its item's text, and `select.selectAll` covers its group's items, or every item outside a group. Without a `select.status`, result counts go to screen readers through the page's shared live region once typing pauses. `announcement` receives `{ type: "results", count, query, loading }` and returns the words, or `null` for silence. The default is English: "3 results", "No results" or "Loading".
+They take no props of their own beyond an `id`: `select.itemText` takes `{ id, text }`, and `select.selectAll` takes `{ id }` from `selectAllKey()`. A `select.input` turns searching on, `select.itemText` marks what the search matched in its item's text, and `select.selectAll`, which comes with `selectSelectAll`, covers its group's items, or every item outside a group. Without a `select.status`, result counts go to screen readers through the page's shared live region once typing pauses. `announcement` receives `{ type: "results", count, query, loading }` and returns the words, or `null` for silence. The default is English: "3 results", "No results" or "Loading".
 
 ### Items as Data
 

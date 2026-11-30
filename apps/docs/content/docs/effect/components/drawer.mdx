@@ -355,17 +355,15 @@ Drawer(h, {
 
 `themeColor: true` dims an existing `<meta name="theme-color">` with the backdrop, so the browser's toolbars can follow it; pages without that tag are left alone. `persistentElements` keeps selected elements usable while the drawer is modal: an array of elements or selectors, or a function returning elements. Something that must stay above the backdrop also needs its own top-layer surface.
 
-Drawers render in place and use the top layer. `container` moves the backdrop and viewport elsewhere, for example into a shadow root or out of a surrounding form. See the shared [popup guide](../popups#mounting-and-containers).
+Drawers render in place and use the top layer. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. See the shared [popup guide](../popups#mounting-and-containers).
 
 ```ts
-const content = { container: shadowRoot }
-
 Drawer(h, {
   props: { themeColor: true, persistentElements: ["#chat-launcher"] },
   view: (drawer) => {
-    const sheet = drawer.content(h.div, content).children(/* ... */)
+    const sheet = drawer.content(h.div).children(/* ... */)
     return contents(h).children(
-      drawer.present("content", content)
+      drawer.present("content")
         ? drawer.present("viewport")
           ? drawer.viewport(h.div).children(sheet)
           : sheet

@@ -219,7 +219,7 @@ dialog
 
 To keep a small part of the page usable while a modal dialog is open, like a chat launcher, pass it to `persistentElements`: an array of elements or selectors, or a function returning elements when the dialog opens. Persistent elements don't change stacking on their own.
 
-Dialogs render where you put them and use the browser's top layer. Set `container` when their DOM needs to live elsewhere, like a shadow root. The [popup guide](../popups#mounting-and-containers) covers containers and iframes.
+Dialogs render where you put them and use the browser's top layer. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. The [popup guide](../popups#mounting-and-containers) covers mounting.
 
 <ComponentExample
   name="dialog/modal"

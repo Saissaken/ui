@@ -233,7 +233,7 @@ Set `dismissible` to `false` while a choice is incomplete. Escape, an outside pr
 
 ## Popup and Presentation
 
-The `content` part opens below the input by default. Position it with `side`, `align`, and offsets in its props, or provide a custom `anchor`, like a CSS selector for the row around the input. Pass the same props to `present("content")`. `container` changes where it renders; `keepMounted` retains it while closed, and `finalFocus` controls focus after it closes. [Popups](../popups) covers these shared options.
+The `content` part opens below the input by default. Position it with `side`, `align`, and offsets in its props, or provide a custom `anchor`, like a CSS selector for the row around the input. Pass the same props to `present("content")`. `keepMounted` retains it while closed, and `finalFocus` controls focus after it closes. [Popups](../popups) covers these shared options.
 
 `presentation: "auto"` uses a sheet on small touch screens and a popover elsewhere. `presentation: "sheet"` always uses a sheet. While it presents as a sheet, render the content inside the `viewport` part, while `present("viewport")` is true. Style the two layouts using `data-presentation`.
 

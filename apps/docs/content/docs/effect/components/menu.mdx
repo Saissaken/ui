@@ -34,6 +34,22 @@ Give items a `value`, key each by it, and turn the menu's `Action` event into a 
 
 To keep an item pending, return a promise from `onAction` in the menu's `props`, or from an item's `onSelect`. It gets `data-pending`, `aria-busy` and `aria-disabled`, the menu stays open, and choosing it again does nothing until the promise settles. The menu closes once it resolves. A rejection keeps it open and puts the reason in the item’s `error` state until the next try. After a second, screen readers hear `pendingAnnouncement`, “Loading” by default.
 
+### Optional Parts
+
+A few parts come with a feature. Make the menu with the feature you need, with `Menu.with(...)`, and call it like `Menu`. A page that never renders those parts doesn't ship their code:
+
+```ts
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
+
+const MenuWithChecks = Menu.with(menuCheckable)
+```
+
+- `menuCheckable` adds `checkboxItem`, `radioGroup`, `radioItem` and `itemIndicator`, for [checkboxes](#checkboxes) and [radio groups](#radio-group).
+- `menuContextTrigger` adds `contextTrigger`, which opens the menu on a right-click or long press. See [Context Menu](#context-menu).
+- `menuItemIcons` adds `itemIcon`, for an icon beside an item's text. See [Icons](#icons).
+
+Pass more than one to add several, like `Menu.with(menuCheckable, menuItemIcons)`.
+
 ## Usage
 
 Call `Menu` in your view and put its parts together:
@@ -138,7 +154,7 @@ In markup, this is a hint: your app owns the key handler. [Data menus](#menus-as
 
 ## Icons
 
-Put decorative icons in the `itemIcon` part so screen readers and typeahead ignore them. Give it the item's value as its `item`. `mirror: true` flips a directional icon in right-to-left text. An icon-only item still needs an `aria-label`.
+Put decorative icons in the `itemIcon` part so screen readers and typeahead ignore them. It comes with `menuItemIcons`: make the menu with `Menu.with(menuItemIcons)`. Give it the item's value as its `item`. `mirror: true` flips a directional icon in right-to-left text. An icon-only item still needs an `aria-label`.
 
 `data-has-icon` on items and `data-has-icons` on the menu let text line up when only some items have icons.
 
@@ -149,9 +165,12 @@ Put decorative icons in the `itemIcon` part so screen readers and typeahead igno
 
 ## Checkboxes
 
-Checkbox items toggle independently and stay open by default. Pass `checked` and update it from the menu's `CheckedChange` event, or pass `defaultChecked` for an uncontrolled item. An `itemIndicator` part renders the check while `present("item-indicator", props)` says so; give it `item: "checkbox-item"` and the item's value as `itemKey`. `keepMounted: true` preserves its space while unchecked. Style `data-checked` and `data-unchecked` for each state.
+Checkbox items, radio items and their indicators come with `menuCheckable`: make the menu with `Menu.with(menuCheckable)`. Checkbox items toggle independently and stay open by default. Pass `checked` and update it from the menu's `CheckedChange` event, or pass `defaultChecked` for an uncontrolled item. An `itemIndicator` part renders the check while `present("item-indicator", props)` says so; give it `item: "checkbox-item"` and the item's value as `itemKey`. `keepMounted: true` preserves its space while unchecked. Style `data-checked` and `data-unchecked` for each state.
 
 ```ts
+const MenuWithChecks = Menu.with(menuCheckable)
+
+// In the view of MenuWithChecks:
 const indicator = {
   item: "checkbox-item" as const,
   itemKey: "minimap",
@@ -184,7 +203,7 @@ Radio items choose one value in their group and stay open by default. Pass `valu
 
 ## Context Menu
 
-A `contextTrigger` part opens the menu at a right-click or long press. Give the area a tab stop, `tabindex="0"`, so Shift+F10 and the context-menu key can open it from the keyboard. Right-clicking elsewhere in the same area repositions an open menu.
+A `contextTrigger` part opens the menu at a right-click or long press. It comes with `menuContextTrigger`: make the menu with `Menu.with(menuContextTrigger)`. Give the area a tab stop, `tabindex="0"`, so Shift+F10 and the context-menu key can open it from the keyboard. Right-clicking elsewhere in the same area repositions an open menu.
 
 Set `disabled: true` in its props to leave that area’s native browser menu available. Context triggers can pass a payload too.
 
@@ -301,6 +320,7 @@ Disabled items remain focusable so people can discover them, but cannot run or o
 Plain items close when selected; checkbox and radio items stay open. `closeOnSelect` changes either default. An item's `onSelect` can also prevent the default event to keep it open for one action.
 
 ```ts
+// In the view of Menu.with(menuCheckable):
 menu
   .item(h.div.key("zoom-in"), { value: "zoom-in", closeOnSelect: false })
   .children("Zoom in")
@@ -311,11 +331,7 @@ menu
 
 ## Container
 
-Menus render in place and use the top layer. `container` moves the popup to another element; submenus remain inside their parent popup. Pass the actual element after it exists, as the [popup guide](../popups) explains.
-
-```ts
-menu.content(h.div, { container: panel })
-```
+Menus render in place and use the top layer, and submenus stay inside their parent popup. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. See the [popup guide](../popups).
 
 ## Animation
 
