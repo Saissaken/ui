@@ -172,9 +172,9 @@ jobs:
           shards() { for i in $(seq 1 "$2"); do printf '{"engine":"%s","shard":%d,"shards":%d},' "$1" "$i" "$2"; done; }
           case "$SUITE" in
             skip | affected | affected-engines) list="" ;;
-            main) list="$(shards chromium 12)" ;;
+            main) list="$(shards chromium 14)" ;;
             nightly | engines) list="$(shards webkit 2)$(shards firefox 3)" ;;
-            *) list="$(shards chromium 12)$(shards webkit 2)$(shards firefox 3)" ;;
+            *) list="$(shards chromium 14)$(shards webkit 2)$(shards firefox 3)" ;;
           esac
           echo "suite=$SUITE" >> "$GITHUB_OUTPUT"
           echo "shards=[${list%,}]" >> "$GITHUB_OUTPUT"

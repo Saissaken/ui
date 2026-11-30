@@ -70,7 +70,7 @@ From `.github/workflows`:
 | `affected`         | Pull requests and pushes to `main`                | The specs the changes can affect, from `pnpm test:pr`, on 1 to 12 runners                      | Typecheck, perf docs, unit tests             |
 | `affected-engines` | Pushes to a pull request with the `engines` label | `affected`, plus `web-webkit` and `web-firefox` for the touched specs                          | Typecheck, perf docs, unit tests             |
 | `engines`          | Adding the `engines` label to a pull request      | `*-webkit`, `*-firefox`                                                                        | Docs tests                                   |
-| `main`             | Run workflow                                      | Every Chromium project: the 7 frameworks, `*-data`, `*-ssr`, `*-portal`, `*-sheet` (12 shards) | Typecheck, perf docs, unit tests             |
+| `main`             | Run workflow                                      | Every Chromium project: the 7 frameworks, `*-data`, `*-ssr`, `*-portal`, `*-sheet` (14 shards) | Typecheck, perf docs, unit tests             |
 | `nightly`          | 03:00 UTC Monday to Saturday, when main changed   | `*-webkit`, `*-firefox`                                                                        |                                              |
 | `full`             | Sundays from `weekly.yml`, and Run workflow       | Everything above                                                                               | Typecheck, perf docs, unit tests, docs tests |
 
