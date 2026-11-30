@@ -1073,9 +1073,14 @@ type PartsComponent<
   never
 >
 
-// The slots a feature adds, by name.
+// The slots a feature adds, by name: none for a feature whose slots aren't
+// known, like one from a list typed `Feature[]`, whose parts may not exist.
 type FeatureSlot<F> =
-  F extends Feature<any, infer Slots> ? keyof Slots & string : never
+  F extends Feature<any, infer Slots>
+    ? string extends keyof Slots
+      ? never
+      : keyof Slots & string
+    : never
 
 /**
  * A component `createParts` made, which `with` makes again with features,
@@ -1089,7 +1094,7 @@ type PartsComponentWith<
   Optional extends { [S in SlotName<P>]?: string },
 > = PartsComponent<P, Tags> & {
   /** This component with the parts of these features' slots too. */
-  with: <const F extends ReadonlyArray<Feature>>(
+  with: <const F extends ReadonlyArray<Feature<TypesOf<P>["api"]>>>(
     ...features: F
   ) => PartsComponentWith<
     P,
@@ -1407,30 +1412,45 @@ function createParts<
     return props
   }
 
-  // `with` makes the component once for each list of features, so an author
-  // who calls it in a view keeps the same component.
-  const made: Array<[ReadonlyArray<Feature>, unknown]> = []
+  // `with` makes the component once for each set of features, in any order
+  // or number of calls, so an author who calls it in a view keeps the same
+  // component, which Effect UI matches by identity.
+  const made = (options as { made?: Array<[Set<Feature>, unknown]> }).made ?? []
   const withFeatures = (...more: ReadonlyArray<Feature>) => {
+    const optional: Record<string, string> = options.optional ?? {}
+    for (const feature of more) {
+      if (!Object.keys(feature.slots).every((slot) => slot in optional)) {
+        throw new Error(
+          `${name}.with() got a feature whose parts aren't ${name}'s optional parts.`
+        )
+      }
+    }
+    const all = new Set([...features, ...more])
+    if (all.size === features.length) {
+      return component
+    }
     const found = made.find(
-      ([list]) =>
-        list.length === more.length &&
-        list.every((feature, i) => feature === more[i])
+      ([set]) => set.size === all.size && [...all].every((f) => set.has(f))
     )
     if (found) {
       return found[1]
     }
-    const optional: Record<string, string> = options.optional ?? {}
     const added = Object.fromEntries(
       Object.entries(optional).filter(([slot]) =>
-        more.some((feature) => slot in feature.slots)
+        [...all].some((feature) => slot in feature.slots)
       )
     )
-    const component = createParts(primitive, { ...tags, ...added } as Tags, {
-      ...options,
-      features: [...features, ...more],
-    })
-    made.push([more, component])
-    return component
+    const next = createParts(
+      primitive,
+      { ...tags, ...added } as Tags,
+      {
+        ...options,
+        features: [...all],
+        made,
+      } as typeof options
+    )
+    made.push([all, next])
+    return next
   }
 
   const component = Html.component({
