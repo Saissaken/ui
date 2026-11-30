@@ -20,7 +20,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
 
 type Msg = typeof FixtureMessage.Type
 type H = Html.H<Msg>
-type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
+type Parts = Parameters<
+  NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>
+>[0]
 type Item = {
   value: string
   label: string

@@ -2,7 +2,14 @@ import { Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
-import { Combobox, comboboxChips, comboboxCreate, comboboxSelectAll, formInputs, type ListData } from "@ui-sdk/effect/combobox"
+import {
+  Combobox,
+  comboboxChips,
+  comboboxCreate,
+  comboboxSelectAll,
+  formInputs,
+  type ListData,
+} from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import {
@@ -18,7 +25,11 @@ import { onItemsChange } from "tests/fixtures/items.ts"
 import { longItems } from "tests/fixtures/select.ts"
 import { mountEffect } from "../../effect/mount"
 
-const ComboboxWithChipsAndCreateAndSelectAll = Combobox.with(comboboxChips, comboboxCreate, comboboxSelectAll)
+const ComboboxWithChipsAndCreateAndSelectAll = Combobox.with(
+  comboboxChips,
+  comboboxCreate,
+  comboboxSelectAll
+)
 
 const Item = Schema.Struct({
   value: Schema.String,

@@ -62,13 +62,13 @@ const ConnectedSelect = /* @__PURE__ */ createConnected(select, {
  * Adds the `itemIcon` and `valueIcon` parts, through `Select.with(selectItemIcons)`.
  * @experimental
  */
-const selectItemIcons = coreSelectItemIcons
+const selectItemIcons: typeof coreSelectItemIcons = coreSelectItemIcons
 
 /**
  * Adds the `selectAll` part, through `Select.with(selectSelectAll)`.
  * @experimental
  */
-const selectSelectAll = coreSelectSelectAll
+const selectSelectAll: typeof coreSelectSelectAll = coreSelectSelectAll
 
 export { createSelectController } from "@ui-sdk/core/select"
 export type {

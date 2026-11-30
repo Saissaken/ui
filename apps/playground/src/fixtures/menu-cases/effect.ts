@@ -23,7 +23,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
 })
 type Msg = typeof FixtureMessage.Type
 type H = Html.H<Msg>
-type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
+type Parts = Parameters<
+  NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>
+>[0]
 
 // Messages sent from outside the view: an item's `onSelect` runs as a part's
 // callback, which sends no event, and specs close the controlled menu from

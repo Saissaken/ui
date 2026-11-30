@@ -72,25 +72,25 @@ const Combobox = /* @__PURE__ */ createParts(
  * Adds the `chips`, `chip`, `chipRemove` and `chipsOverflow` parts, through `Combobox.with(comboboxChips)`.
  * @experimental
  */
-const comboboxChips = coreComboboxChips
+const comboboxChips: typeof coreComboboxChips = coreComboboxChips
 
 /**
  * Adds the `create` part, which offers the typed text as a new item, through `Combobox.with(comboboxCreate)`.
  * @experimental
  */
-const comboboxCreate = coreComboboxCreate
+const comboboxCreate: typeof coreComboboxCreate = coreComboboxCreate
 
 /**
  * Adds the `itemIcon` and `valueIcon` parts, through `Combobox.with(comboboxItemIcons)`.
  * @experimental
  */
-const comboboxItemIcons = coreComboboxItemIcons
+const comboboxItemIcons: typeof coreComboboxItemIcons = coreComboboxItemIcons
 
 /**
  * Adds the `selectAll` part, through `Combobox.with(comboboxSelectAll)`.
  * @experimental
  */
-const comboboxSelectAll = coreComboboxSelectAll
+const comboboxSelectAll: typeof coreComboboxSelectAll = coreComboboxSelectAll
 
 export { createComboboxController } from "@ui-sdk/core/combobox"
 export type {

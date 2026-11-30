@@ -1,7 +1,12 @@
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
-import { Combobox, comboboxChips, type ComboboxOptions, formInputs } from "../src/combobox"
+import {
+  Combobox,
+  comboboxChips,
+  type ComboboxOptions,
+  formInputs,
+} from "../src/combobox"
 import { contents } from "../src/primitive"
 import { renderToString } from "./helpers"
 

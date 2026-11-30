@@ -59,19 +59,19 @@ const ConnectedMenu = /* @__PURE__ */ createConnected(menu, {
  * Adds the `checkboxItem`, `radioGroup`, `radioItem` and `itemIndicator` parts, through `Menu.with(menuCheckable)`.
  * @experimental
  */
-const menuCheckable = coreMenuCheckable
+const menuCheckable: typeof coreMenuCheckable = coreMenuCheckable
 
 /**
  * Adds the `contextTrigger` part, which opens the menu on a right-click, through `Menu.with(menuContextTrigger)`.
  * @experimental
  */
-const menuContextTrigger = coreMenuContextTrigger
+const menuContextTrigger: typeof coreMenuContextTrigger = coreMenuContextTrigger
 
 /**
  * Adds the `itemIcon` part, through `Menu.with(menuItemIcons)`.
  * @experimental
  */
-const menuItemIcons = coreMenuItemIcons
+const menuItemIcons: typeof coreMenuItemIcons = coreMenuItemIcons
 
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {

@@ -14,7 +14,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },
 })
 
-type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
+type Parts = Parameters<
+  NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>
+>[0]
 type H = Html.H<typeof FixtureMessage.Type>
 
 // The menu's items, a submenu's inside its own `Menu`.

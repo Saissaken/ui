@@ -26,7 +26,9 @@ const FixtureMessage = UiSchema.TaggedEnum({
 })
 type Msg = typeof FixtureMessage.Type
 type H = Html.H<Msg>
-type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
+type Parts = Parameters<
+  NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>
+>[0]
 
 // A menu's trigger and its content, in its viewport when it has one.
 function body(
