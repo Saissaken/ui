@@ -47,6 +47,7 @@ const savedCheck = {
   svelte: "invisible [html[data-framework=svelte]_&]:visible",
   "web-components": "invisible [html[data-framework=web-components]_&]:visible",
   solid: "invisible [html[data-framework=solid]_&]:visible",
+  angular: "invisible [html[data-framework=angular]_&]:visible",
   effect: "invisible [html[data-framework=effect]_&]:visible",
 }
 

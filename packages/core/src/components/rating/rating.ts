@@ -45,7 +45,7 @@ function createRatingController() {
   return createController<{
     /** The score, or `null` before anyone rates. */
     getValue: () => number | null
-    /** Sets the score, as a user would. Disabled and read-only ratings ignore it. */
+    /** Sets the score, as a user would. Disabled and read-only ratings ignore it, and it returns false for a score no star has. */
     setValue: (value: number | null, details?: RatingChangeOptions) => boolean
     /** Moves focus to the checked star, or the first one. */
     focus: () => void
@@ -248,8 +248,23 @@ function ratingApiBody(
   return {
     ...radio,
     getValue: () => scoreOf(radio.getValue()),
-    setValue: (value: number | null, details?: RatingChangeOptions) =>
-      radio.setValue(keyOf(value) ?? null, details),
+    // A score no star has, like 4.5 with whole stars, checks no radio and
+    // submits nothing. One close to a radio's, like 1/3 for 0.3333, is that radio's.
+    setValue(value: number | null, details?: RatingChangeOptions) {
+      if (value === null) {
+        return radio.setValue(null, details)
+      }
+      const parts = partsPerStar(options().step ?? 1)
+      const score = Number((Math.round(value * parts) / parts).toFixed(4))
+      if (
+        !(Math.abs(score - value) < 1e-4) ||
+        score < 0 ||
+        score > store.get().max
+      ) {
+        return false
+      }
+      return radio.setValue(keyOf(score) ?? null, details)
+    },
     internal: {
       ...radio.internal,
       check: (key: string, details?: RatingChangeOptions) =>
@@ -377,6 +392,8 @@ const ratingPrimitive = /* @__PURE__ */ definePrimitive({
             "data-highlighted": highlighted ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
             "data-readonly": readOnly ? "" : undefined,
+            // An image holds nothing focusable, and its native radios still submit.
+            inert: readOnly ? "" : undefined,
             style: `position:relative;--rating-fill:${fill}`,
           }
         },

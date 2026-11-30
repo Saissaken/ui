@@ -226,10 +226,7 @@ const PopoverContent = withPayload(
         const popover = useHandle(popoverPrimitive)
         const fromRoot = inject(ContainerKey, () => undefined)
         const target = usePopupContainer(() => props.container ?? fromRoot())
-        const content = () => {
-          const { container, ...content } = props
-          return content
-        }
+        const content = () => copyProps(props, "container")
         const part = usePart(popover, "content", content)
         return () => {
           const element = part()

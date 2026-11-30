@@ -9,6 +9,13 @@ import type { ChangeDetails, Primitive } from "@ui-sdk/core"
 import { schemaOf } from "@ui-sdk/core/renderer"
 import { untrack } from "svelte"
 
+type BindableSpec = {
+  key: string
+  change: string
+}
+
+const bindableSpecsCache = new WeakMap<Primitive, readonly BindableSpec[]>()
+
 // Whether two values hold the same data. A bindable prop's value comes back
 // as Svelte's proxy, so a token list the component wrote back isn't the same
 // array the core holds.
@@ -26,47 +33,79 @@ function sameShape(a: unknown, b: unknown): boolean {
   ) {
     return false
   }
-  const keys = Object.keys(a)
-  if (keys.length !== Object.keys(b).length) {
-    return false
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  let leftCount = 0
+  for (const key in left) {
+    leftCount++
+    if (!(key in right) || !sameShape(left[key], right[key])) {
+      return false
+    }
   }
-  return keys.every((key) =>
-    sameShape(
-      (a as Record<string, unknown>)[key],
-      (b as Record<string, unknown>)[key]
-    )
-  )
+  let rightCount = 0
+  for (const _ in right) {
+    rightCount++
+  }
+  return leftCount === rightCount
 }
 
 // The name of a key's change callback: `onValueChange` for `value`.
 const changeOf = (key: string) =>
   `on${key[0].toUpperCase()}${key.slice(1)}Change`
 
+function bindableSpecsOf(primitive: Primitive) {
+  let specs = bindableSpecsCache.get(primitive)
+  if (specs) {
+    return specs
+  }
+  const schema = schemaOf(primitive).options
+  const seen = new Set<string>()
+  const list: BindableSpec[] = []
+  for (const key in schema) {
+    if (
+      key.startsWith("default") &&
+      key.length > 7 &&
+      key[7] >= "A" &&
+      key[7] <= "Z"
+    ) {
+      const base = `${key[7].toLowerCase()}${key.slice(8)}`
+      if (!seen.has(base)) {
+        seen.add(base)
+        list.push({ key: base, change: changeOf(base) })
+      }
+      continue
+    }
+    const change = changeOf(key)
+    if (change in schema && !seen.has(key)) {
+      seen.add(key)
+      list.push({ key, change })
+    }
+  }
+  specs = list
+  bindableSpecsCache.set(primitive, specs)
+  return specs
+}
+
 /**
  * Tracks who controls each bindable key of an instance of `primitive`, from
- * its first `state`, the `first` options it was made with, and the
- * component's `options` getter, which passes each bindable prop as a getter.
+ * the `first` options it was made with, and the component's `options` getter,
+ * which passes each bindable prop as a getter.
  */
 function trackBindable(
   primitive: Primitive,
-  state: object,
   first: Record<string, unknown>,
   options: () => object
 ) {
-  const schema = schemaOf(primitive).options
-  const isBindable = (key: string) =>
-    `default${key[0].toUpperCase()}${key.slice(1)}` in schema ||
-    (key in schema && changeOf(key) in schema)
+  const specs = bindableSpecsOf(primitive)
+  const hasAny = specs.length > 0
   // Per key: whether the parent controls it, its value at the last update,
   // and what the component last wrote back, which coming back is its own echo.
   const keys: Record<
     string,
     { on: boolean; last: unknown; wrote?: [unknown] }
   > = {}
-  for (const key in state) {
-    if (isBindable(key)) {
-      keys[key] = { on: first[key] !== undefined, last: first[key] }
-    }
+  for (const { key } of specs) {
+    keys[key] = { on: first[key] !== undefined, last: first[key] }
   }
   // Counts the keys the parent took control of, so reads of who controls them track it.
   let taken = $state(0)
@@ -111,6 +150,9 @@ function trackBindable(
   return {
     /** Whether the parent controls `key`. Reading it tracks it. */
     controls(key: string) {
+      if (!hasAny) {
+        return false
+      }
       taken
       return keys[key]?.on ?? false
     },
@@ -120,13 +162,14 @@ function trackBindable(
      * of a drag, wakes nothing that reads this. Reading it tracks who controls them.
      */
     controlledOnly(given: object) {
+      if (!hasAny) {
+        return given as Record<string, unknown>
+      }
       taken
+      const source = given as Record<string, unknown>
       const result: Record<string, unknown> = {}
-      for (const key in given) {
-        result[key] =
-          keys[key] && !keys[key].on
-            ? undefined
-            : (given as Record<string, unknown>)[key]
+      for (const key in source) {
+        result[key] = keys[key] && !keys[key].on ? undefined : source[key]
       }
       return result
     },
@@ -136,13 +179,16 @@ function trackBindable(
      * and change callbacks that check who controls their key.
      */
     resolve(next: object) {
+      if (!hasAny) {
+        return next as Record<string, unknown>
+      }
       const resolved: Record<string, unknown> = { ...next }
-      for (const key in keys) {
+      for (const { key, change } of specs) {
         const own = keys[key]
         const value = resolved[key]
-        const callback = resolved[changeOf(key)]
+        const callback = resolved[change]
         if (typeof callback === "function") {
-          resolved[changeOf(key)] = checked(key, callback)
+          resolved[change] = checked(key, callback)
         }
         if (!own.on && takes(own, value)) {
           take(own)

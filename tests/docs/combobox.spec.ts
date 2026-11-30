@@ -9,6 +9,7 @@ const frameworks = [
   "svelte",
   "web-components",
   "solid",
+  "angular",
   "effect",
 ]
 // Every framework folder must have the same examples.
@@ -16,7 +17,7 @@ const root = path.join(
   import.meta.dirname,
   "../../examples/components/combobox"
 )
-const folders = ["react", "vue", "svelte", "web", "solid", "effect"]
+const folders = ["react", "vue", "svelte", "web", "solid", "angular", "effect"]
 const examplesIn = (folder: string) =>
   readdirSync(path.join(root, folder), { withFileTypes: true })
     .filter((file) => file.isFile())

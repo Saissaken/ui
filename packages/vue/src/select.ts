@@ -173,13 +173,7 @@ const Select = /* @__PURE__ */ renderless(
     setup(props, { slots, attrs, emit }) {
       const field = useFieldControl()
       provide(ContainerKey, () => props.container)
-      const select = usePrimitive(selectPrimitive, () => ({
-        ...copyProps(props),
-        value: orModel(props.value, props.modelValue),
-        container: undefined,
-        name: props.name ?? field?.name(),
-        disabled: props.disabled || field?.disabled(),
-        readOnly: readOnlyOf(props, attrs),
+      const callbacks = {
         onValueChange: (value: unknown, details: ValueDetails) => {
           // The change event runs first, so canceling it also keeps v-model as it was.
           emit("valueChange", value, details)
@@ -209,6 +203,14 @@ const Select = /* @__PURE__ */ renderless(
           }
         },
         onLoadMore: () => emit("loadMore"),
+      }
+      const select = usePrimitive(selectPrimitive, () => ({
+        ...copyProps(props, "container"),
+        value: orModel(props.value, props.modelValue),
+        name: props.name ?? field?.name(),
+        disabled: props.disabled || field?.disabled(),
+        readOnly: readOnlyOf(props, attrs),
+        ...callbacks,
       }))
       useControllerEntry(() => props.controller, select)
       const placed = usePlacedContent()
@@ -398,10 +400,7 @@ const SelectContent = withElement(
       usePlaceContent()
       const select = useSelect()
       const inherited = inject(ContainerKey, () => undefined)
-      const content = () => {
-        const { container, ...content } = props
-        return content
-      }
+      const content = () => copyProps(props, "container")
       const part = usePart(select, "content", content, undefined, {
         tag: "div",
         children: (state) =>

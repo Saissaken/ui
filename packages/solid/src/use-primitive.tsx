@@ -136,6 +136,16 @@ const booleans = new Set([
  * `applyAttrs` does, and an author's own inline styles stay beside them.
  */
 function toSolidProps(attrs: Attrs) {
+  let needsCopy = false
+  for (const name in attrs) {
+    if (attrs[name] === undefined || name === "checked" || name === "style") {
+      needsCopy = true
+      break
+    }
+  }
+  if (!needsCopy) {
+    return attrs as Record<string, unknown>
+  }
   const props: Record<string, unknown> = {}
   for (const name in attrs) {
     const value = attrs[name]
@@ -196,7 +206,7 @@ type Tracked = {
   present: (part: Part, from: () => unknown) => boolean
   state: (key: string) => unknown
   follow: (part: Part, from: () => unknown) => void
-  rebinds: Set<(part: Part) => void>
+  onRebind: (rebind: (part: Part) => void) => () => void
   dispose: () => void
 }
 
@@ -237,11 +247,20 @@ function readPart<T>(
 // Records with the same values, so a memo that builds a new but equal one
 // keeps its readers from running again.
 function sameRecord(a: Record<string, unknown>, b: Record<string, unknown>) {
-  const keys = Object.keys(a)
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => key in b && sameValue(a[key], b[key]))
-  )
+  if (a === b) {
+    return true
+  }
+  let count = 0
+  for (const key in a) {
+    if (!(key in b) || !sameValue(a[key], b[key])) {
+      return false
+    }
+    count++
+  }
+  for (const _ in b) {
+    count--
+  }
+  return count === 0
 }
 
 // Whether two renders' props hold the same values, with no list of keys made.
@@ -301,7 +320,10 @@ function claim(entry: Tracked, props: () => unknown) {
 
 // Subscribes a part once for as long as any scope renders it. Parts hang off
 // an owner made in the component body so lazy scopes never shift hydration ids.
-function createTracker(instance: ReturnType<Primitive>, owner: Owner | null) {
+function createTracker(
+  instance: ReturnType<Primitive>,
+  owner: () => Owner | null
+) {
   const entries = new Map<Part, Tracked>()
   return (name: string, props: () => unknown) => {
     const part = untrack(() => instance.part(name, props()))
@@ -327,52 +349,63 @@ function createTracker(instance: ReturnType<Primitive>, owner: Owner | null) {
   }
 }
 
+function lazyCounter(name: string) {
+  let read: (() => number) | undefined
+  let write: ((fn: (count: number) => number) => void) | undefined
+  return [
+    () => {
+      if (!read) {
+        // Unowned so a dev signal never retains the first reader's scope;
+        // `ownedWrite` lets core's listeners write during disposal.
+        const [get, set] = runWithOwner(null, () =>
+          createSignal(0, { ownedWrite: true, name })
+        )!
+        read = get
+        write = set
+      }
+      return read()
+    },
+    () => {
+      write?.((count) => count + 1)
+    },
+  ] as const
+}
+
 function createTracked(
   instance: ReturnType<Primitive>,
-  owner: Owner | null,
+  owner: () => Owner | null,
   part: Part,
   name: string,
   props: () => unknown
 ) {
-  // Written from core's listeners, which fire wherever core's lifecycle runs:
-  // a part's unbind writes the store, and a cleanup can run inside another
-  // computation, like a `For` disposing the component, where Solid refuses an
-  // ordinary write and halts.
-  const [tick, setTick] = createSignal(0, {
-    ownedWrite: true,
-    name: `${name} tick`,
-  })
-  const [attrsTick, setAttrsTick] = createSignal(0, {
-    ownedWrite: true,
-    name: `${name} attrs tick`,
-  })
-  // Bumps only when the part's presence changes, so a `Show` around it stays
-  // still while the part hears other changes. Each reader's props can answer
-  // differently.
-  const [presence, setPresence] = createSignal(0, {
-    ownedWrite: true,
-    name: `${name} presence`,
-  })
-  const answers = new Map<() => unknown, [props: object, shown: boolean]>()
+  // Signals are made when first read: closed parts only read `presence`, and
+  // most mounted parts only read `attrsTick`. `presence` is separate so a
+  // `Show` stays still when other state changes.
+  const [tick, bumpTick] = lazyCounter(`${name} tick`)
+  const [attrsTick, bumpAttrsTick] = lazyCounter(`${name} attrs tick`)
+  const [presence, bumpPresence] = lazyCounter(`${name} present`)
+  let answers: Map<() => unknown, [props: object, shown: boolean]> | undefined
   // Keys the props deliver reach the part through Solid (`usePrimitive`),
   // not from the effect that hands them to the instance.
   const notify = (liveOnly: boolean, delivered: boolean) => {
     if (delivered) {
       return
     }
-    for (const [props, shown] of answers.values()) {
-      if (isPresent(subscribed, props) !== shown) {
-        answers.clear()
-        setPresence((count) => count + 1)
-        break
+    if (answers && answers.size > 0) {
+      for (const [props, shown] of answers.values()) {
+        if (isPresent(subscribed, props) !== shown) {
+          answers.clear()
+          bumpPresence()
+          break
+        }
       }
     }
-    setTick((count) => count + 1)
+    bumpTick()
     if (!liveOnly) {
-      setAttrsTick((count) => count + 1)
+      bumpAttrsTick()
     }
   }
-  const rebinds = new Set<(part: Part) => void>()
+  let rebinds: Set<(part: Part) => void> | undefined
   // Subscribed as it's made, so no effect a part: on the server nothing
   // changes, and nothing subscribes.
   let subscribed = part
@@ -413,7 +446,7 @@ function createTracked(
       ) {
         return
       }
-      if (taken.part !== subscribed) {
+      if (taken.part !== subscribed && rebinds) {
         for (const rebind of rebinds) {
           rebind(taken.part)
         }
@@ -435,7 +468,7 @@ function createTracked(
   let disposeScope: (() => void) | undefined
   const scopeOwner = () => {
     if (!disposeScope) {
-      disposeScope = runWithOwner(owner, () =>
+      disposeScope = runWithOwner(owner(), () =>
         createRoot((dispose) => {
           scope = getOwner()
           return dispose
@@ -444,6 +477,7 @@ function createTracked(
     }
     return scope
   }
+  let stateReader: ((key: string) => unknown) | undefined
   const entry: Tracked = {
     part,
     props,
@@ -455,28 +489,33 @@ function createTracked(
       presence()
       // Every prop is read here, so a prop the answer reads only some of the
       // time is still followed.
-      const props = { ...part.props }
+      const props = from === noProps ? part.props : { ...part.props }
       const shown = isPresent(part, props)
-      answers.set(from, [props, shown])
+      ;(answers ??= new Map()).set(from, [props, shown])
       return shown
     },
-    state: () => undefined,
+    state(key) {
+      stateReader ??= stateMemos(
+        instance,
+        name,
+        () => entry.props,
+        tick,
+        scopeOwner,
+        follow
+      )
+      return stateReader(key)
+    },
     follow,
-    rebinds,
+    onRebind(rebind) {
+      ;(rebinds ??= new Set()).add(rebind)
+      return () => rebinds?.delete(rebind)
+    },
     dispose() {
       disposed = true
       unsubscribe()
       disposeScope?.()
     },
   }
-  entry.state = stateMemos(
-    instance,
-    name,
-    () => entry.props,
-    tick,
-    scopeOwner,
-    follow
-  )
   return entry
 }
 
@@ -637,7 +676,8 @@ function slotParts(
   tracked: Tracked,
   name: string,
   props: () => unknown,
-  user: Record<string, any>
+  user: Record<string, any>,
+  memoize = true
 ) {
   const partOf = () => instance.part(name, props() as never)
   const first = tracked.part
@@ -710,9 +750,9 @@ function slotParts(
       hand(bound, attached)
     }
   }
-  tracked.rebinds.add(rebind)
+  const offRebind = tracked.onRebind(rebind)
   onCleanup(() => {
-    tracked.rebinds.delete(rebind)
+    offRebind()
     if (attached) {
       release(bound, attached)
     }
@@ -720,22 +760,26 @@ function slotParts(
   })
   const userRef = untrack(() => user.ref)
   own.ref = userRef ? [userRef, bind] : bind
+  const computeAttrs = () => {
+    tracked.attrsTick()
+    const part = partOf()
+    tracked.follow(part, props)
+    takeOwnId(part, user.id)
+    const own = readPart(instance, part, "attrs", () =>
+      partAttrs(part, part.props)
+    )
+    return toSolidProps(yieldToAuthor(own, (name) => user[name] != null))
+  }
   // Computed when the element renders, not when the part's body runs: the
   // server computes memos as they're made, and a part behind a context
   // provider renders later than its siblings' bodies run.
-  const attrs = createMemo(
-    () => {
-      tracked.attrsTick()
-      const part = partOf()
-      tracked.follow(part, props)
-      takeOwnId(part, user.id)
-      const own = readPart(instance, part, "attrs", () =>
-        partAttrs(part, part.props)
-      )
-      return toSolidProps(yieldToAuthor(own, (name) => user[name] != null))
-    },
-    { lazy: isServer, equals: sameRecord, name: `${name} attrs` }
-  )
+  const attrs = memoize
+    ? createMemo(computeAttrs, {
+        lazy: isServer,
+        equals: sameRecord,
+        name: `${name} attrs`,
+      })
+    : computeAttrs
   return [own, attrs] as const
 }
 
@@ -823,7 +867,15 @@ function usePrimitive<P extends Primitive>(
   // `open`, from here: a read sees it in the same flush as the app's own
   // signals, before the effect below hands it over.
   const delivered = instance.follow(() => untrack(current))
-  const lazyOwner = createRoot(() => getOwner())
+  const rootOwner = getOwner()
+  let lazyOwner: Owner | null | undefined =
+    isServer || isHydrating() ? createRoot(() => getOwner()) : undefined
+  const getLazyOwner = () => {
+    if (lazyOwner === undefined) {
+      lazyOwner = runWithOwner(rootOwner, () => createRoot(() => getOwner()))!
+    }
+    return lazyOwner
+  }
   // Tracks delivered keys finely via a projection, but waits until a part
   // reads a delivered key so uncontrolled components track only key changes.
   const syncedKeys = createMemo(
@@ -847,7 +899,7 @@ function usePrimitive<P extends Primitive>(
       return marks
     }
     const created = untrack(() =>
-      runWithOwner(lazyOwner, () => {
+      runWithOwner(getLazyOwner(), () => {
         let before: ReturnType<typeof current> | undefined
         return createProjection<Record<string, number>>((draft) => {
           const next = current()
@@ -866,8 +918,11 @@ function usePrimitive<P extends Primitive>(
   }
   deliveries.set(instance, {
     track(part) {
-      const synced = untrack(delivered)
-      const names = followed(part, synced, part.props)
+      if (!untrack(syncedKeys)) {
+        syncedKeys()
+        return
+      }
+      const names = followed(part, untrack(delivered)!, part.props)
       if (names.length === 1) {
         syncedKeys()
         return
@@ -894,7 +949,7 @@ function usePrimitive<P extends Primitive>(
     },
     { name: "options" }
   )
-  const track = createTracker(instance, lazyOwner)
+  const track = createTracker(instance, getLazyOwner)
   trackers.set(instance, track)
 
   const handle: PrimitiveHandle<P> = {
@@ -1042,37 +1097,56 @@ function createElement(
     : MathMLElements.has(tag)
       ? document.createElementNS(namespaces.mathml, tag)
       : document.createElement(tag)
-  const resolved = () => {
-    const { class: classes, style } = user
-    const hasClass = typeof classes === "function"
-    // `part` merges a user's style with the slot's own, so leave it to `part` there.
-    const hasStyle = typeof style === "function" && !("style" in attrs())
-    if (!hasClass && !hasStyle) {
-      return undefined
+  const staticClass = untrack(
+    () => isStatic(user, "class") && typeof user.class !== "function"
+  )
+  const staticStyle = untrack(
+    () => isStatic(user, "style") && typeof user.style !== "function"
+  )
+  const noId = untrack(() => isStatic(user, "id") && user.id == null)
+  const noStyle = staticStyle && untrack(() => user.style == null)
+  const part =
+    noId && noStyle
+      ? attrs
+      : () => {
+          const current = attrs()
+          const id = user.id
+          const style =
+            "style" in current ? resolve(user.style, state) : undefined
+          if (id == null && style == null) {
+            return current
+          }
+          const merged = { ...current }
+          if (id != null) {
+            merged.id = id
+          }
+          if (style != null) {
+            merged.style = mergeStyles(
+              style,
+              current.style as Record<string, string>
+            )
+          }
+          return merged
+        }
+  if (staticClass && staticStyle) {
+    spread(el, [user, part, own], true, skipRender)
+  } else {
+    const resolved = () => {
+      const { class: classes, style } = user
+      const hasClass = typeof classes === "function"
+      // `part` merges a user's style with the slot's own, so leave it to `part` there.
+      const hasStyle = typeof style === "function" && !("style" in attrs())
+      if (!hasClass && !hasStyle) {
+        return undefined
+      }
+      return hasClass && hasStyle
+        ? { class: classes(state), style: style(state) }
+        : hasClass
+          ? { class: classes(state) }
+          : { style: style(state) }
     }
-    return hasClass && hasStyle
-      ? { class: classes(state), style: style(state) }
-      : hasClass
-        ? { class: classes(state) }
-        : { style: style(state) }
+    spread(el, [user, resolved, part, own], true, skipRender)
   }
-  const part = () => {
-    const current = attrs()
-    const id = user.id
-    const style = "style" in current ? resolve(user.style, state) : undefined
-    if (id == null && style == null) {
-      return current
-    }
-    const merged = { ...current }
-    if (id != null) {
-      merged.id = id
-    }
-    if (style != null) {
-      merged.style = mergeStyles(style, current.style as Record<string, string>)
-    }
-    return merged
-  }
-  spread(el, [user, resolved, part, own], true, skipRender)
   // Untracked, since asking reads a source that's a function, like a
   // controlled value's, and the component's own scope would run again with it.
   const content = untrack(() =>
@@ -1262,11 +1336,19 @@ function pick(props: Record<string, any>, schema: Record<string, PropSpec>) {
   return named
 }
 
-// The element's own props: every prop no schema names, kept reactive.
-const elementProps = (
-  props: Record<string, any>,
-  ...schemas: Record<string, PropSpec>[]
-) => omit(props, (key) => schemas.some((schema) => key in schema))
+function needsState(user: Record<string, any>) {
+  return untrack(
+    () =>
+      !isStatic(user, "render") ||
+      typeof user.render === "function" ||
+      !isStatic(user, "class") ||
+      typeof user.class === "function" ||
+      !isStatic(user, "style") ||
+      typeof user.style === "function" ||
+      !isStatic(user, "children") ||
+      typeof user.children === "function"
+  )
+}
 
 // A part's element with its slot's attributes over `props`, or nothing while
 // the slot says it isn't present. A slot that's always present skips the
@@ -1279,10 +1361,22 @@ function renderSlot(
   tag: string
 ) {
   const { instance } = owner
+  const tracked = trackers.get(instance)!(slot, part)
   const element = () => {
-    const tracked = trackers.get(instance)!(slot, part)
-    const [own, attrs] = slotParts(instance, tracked, slot, part, props)
-    const state = slotState(instance, tracked, slot, part)
+    const stateful = isServer || isHydrating() || needsState(props)
+    const direct =
+      !stateful && untrack(() => props.is == null && props.xmlns == null)
+    const [own, attrs] = slotParts(
+      instance,
+      tracked,
+      slot,
+      part,
+      props,
+      !direct
+    )
+    const state = stateful
+      ? slotState(instance, tracked, slot, part)
+      : undefined
     return renderElement(tag, props, own, attrs, state)
   }
   const definition = (
@@ -1291,7 +1385,14 @@ function renderSlot(
   if (definition && !definition.present) {
     return element()
   }
-  return <Show when={owner.present(slot, part)}>{element()}</Show>
+  const present = () => {
+    const current = instance.part(slot, part())
+    tracked.follow(current, part)
+    return readPart(instance, current, "present", () =>
+      tracked.present(current, part)
+    )
+  }
+  return <Show when={present()}>{element()}</Show>
 }
 
 /**
@@ -1588,17 +1689,22 @@ function createParts<
 
   const rootTag = (tags as Record<string, Tag>).root
   const rootProps = schema.slots.root ?? {}
+  const hasRootProps = Object.keys(rootProps).length > 0
+  const rootOmit = new Set([
+    ...Object.keys(schema.options),
+    ...Object.keys(rootProps),
+  ])
   parts.Root = rootScope((props) => {
     const handle = usePrimitive(
       primitive,
       () => pick(props, schema.options) as OptionsOf<P>
     )
     if (rootTag) {
-      const rest = elementProps(props, schema.options, rootProps)
+      const rest = omit(props, (key) => rootOmit.has(key))
       return usePart(
         handle,
         "root" as never,
-        () => pick(props, rootProps) as never,
+        (hasRootProps ? () => pick(props, rootProps) : noProps) as never,
         rest,
         rootTag
       )
@@ -1611,12 +1717,18 @@ function createParts<
       continue
     }
     const propsSchema = schema.slots[slot] ?? {}
-    const ids = Object.keys(propsSchema).filter(
-      (key) => kindOf(propsSchema[key]) === "id"
-    )
-    const key = Object.keys(propsSchema).find(
-      (key) => kindOf(propsSchema[key]) === "key"
-    )
+    const schemaKeys = Object.keys(propsSchema)
+    const hasProps = schemaKeys.length > 0
+    const hasOmit = schemaKeys.some((key) => key !== "id")
+    const ids = schemaKeys.filter((key) => kindOf(propsSchema[key]) === "id")
+    const keyProp = schemaKeys.find((key) => kindOf(propsSchema[key]) === "key")
+    const froms: [string, { slot: string; prop: string }][] = []
+    for (const key of schemaKeys) {
+      const from = fromOf(propsSchema[key], key)
+      if (from) {
+        froms.push([key, from])
+      }
+    }
     const required = Object.entries(propsSchema).flatMap(([key, spec]) =>
       typeof spec === "object" && spec.required
         ? (fromOf(spec, key)?.slot ?? [])
@@ -1636,33 +1748,52 @@ function createParts<
           )
         }
       }
+      if (!hasProps) {
+        return usePart(
+          scope.handle,
+          slot as never,
+          noProps as never,
+          props,
+          tag
+        )
+      }
       // Unique ids for `id` props left out, made once.
-      const made: Record<string, string> = {}
-      for (const key of ids) {
-        made[key] = createUniqueId()
+      let made: Record<string, string> | undefined
+      if (ids.length > 0) {
+        made = {}
+        for (const key of ids) {
+          made[key] = createUniqueId()
+        }
       }
       const part = () => {
         const named = pick(props, propsSchema)
-        for (const key in propsSchema) {
-          if (named[key] !== undefined) {
-            continue
+        if (made) {
+          for (const key of ids) {
+            if (named[key] === undefined) {
+              named[key] = made[key]
+            }
           }
-          const from = fromOf(propsSchema[key], key)
-          const value =
-            made[key] ??
-            (from ? scope.around[from.slot]?.()[from.prop] : undefined)
-          if (value !== undefined) {
-            named[key] = value
+        }
+        for (const [key, from] of froms) {
+          if (named[key] === undefined) {
+            const value = scope.around[from.slot]?.()[from.prop]
+            if (value !== undefined) {
+              named[key] = value
+            }
           }
         }
         // A list item is keyed by its value's key, which may be an object.
-        if (key) {
-          named.id = (scope.handle.api as ListApi).internal.keyOf(named[key])
+        if (keyProp) {
+          named.id = (scope.handle.api as ListApi).internal.keyOf(
+            named[keyProp]
+          )
         }
         return named
       }
       // An `id` the slot reads, like a toolbar item's key, is the element's own too.
-      const element = omit(props, (key) => key !== "id" && key in propsSchema)
+      const element = hasOmit
+        ? omit(props, (key) => key !== "id" && key in propsSchema)
+        : props
       return usePart(scope.handle, slot as never, part as never, element, tag)
     }
   }
@@ -1702,12 +1833,27 @@ function ownChildren(
   return [resolved, () => (resolved(), present())] as const
 }
 
+// Whether a prop may hold a non-nullish (or, with `allowNull`, defined) value,
+// without tracking its getter.
+function mayHaveProp<T extends Record<string, any>, K extends keyof T & string>(
+  props: T,
+  key: K,
+  allowNull = false
+) {
+  return untrack(
+    () =>
+      !isStatic(props, key) ||
+      (allowNull ? props[key] !== undefined : props[key] != null)
+  )
+}
+
 export {
   callHandler,
   createChildFlag,
   createParts,
   type GenericPartComponent,
   hears,
+  mayHaveProp,
   ownChildren,
   type PartComponent,
   type PartProps,

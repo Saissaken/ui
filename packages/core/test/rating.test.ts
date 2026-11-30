@@ -37,6 +37,35 @@ describe("rating", () => {
     expect(instance.api.getValue()).toBe(4)
   })
 
+  test.each([
+    [1, 4.5],
+    [1, -1],
+    [0.5, 4.3],
+    [1, 6],
+    [1, Number.NaN],
+  ])(
+    "with a step of %s, setValue refuses %s, which no star has",
+    (step, score) => {
+      const instance = rating({ id: "r", defaultValue: 3, step })
+      expect(instance.api.setValue(score)).toBe(false)
+      expect(instance.api.getValue()).toBe(3)
+    }
+  )
+
+  test("setValue takes a third of a star with a step of 1/3", () => {
+    const instance = rating({ id: "r", step: 1 / 3 })
+    expect(instance.api.setValue(0.3333)).toBe(true)
+    expect(instance.api.getValue()).toBe(0.3333)
+    expect(instance.api.setValue(2 / 3)).toBe(true)
+    expect(instance.api.getValue()).toBe(0.6667)
+  })
+
+  test("setValue takes a half star with a step of 0.5", () => {
+    const instance = rating({ id: "r", step: 0.5 })
+    expect(instance.api.setValue(4.5)).toBe(true)
+    expect(instance.api.getValue()).toBe(4.5)
+  })
+
   test("pressing the checked star clears a deselectable rating", () => {
     const instance = rating({ id: "r", defaultValue: 3, deselectable: true })
     instance.api.internal.check("3")
@@ -52,5 +81,8 @@ describe("rating", () => {
       role: "img",
       "aria-label": "4.2 stars",
     })
+    expect(attrs(instance.part("item", { index: 0 })).inert).toBe("")
+    const interactive = rating({ id: "i", value: 4 })
+    expect(attrs(interactive.part("item", { index: 0 })).inert).toBeUndefined()
   })
 })

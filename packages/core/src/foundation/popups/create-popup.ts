@@ -70,6 +70,8 @@ type PopupState = {
    * while a title may still render, as on the server.
    */
   titled: boolean | null
+  /** Whether its content has an `aria-label` of its own, which names it in place of its trigger. */
+  named?: boolean
   /** Whether a description is rendered, which describes it. */
   described: boolean
   /** The `modal` in effect, from the option, the preset and the presentation. */
@@ -127,6 +129,8 @@ type PopupRules = DismissRules & {
   persistent?: () => Element[]
   /** Escape while it's the topmost layer. Closes by default. */
   onEscape?: (event: KeyboardEvent) => void
+  /** Whether Escape is its own while it's the topmost layer. When not, the key stays the page's. */
+  takesEscape?: () => boolean
   /** Runs as it shows, with its layer. Returns a cleanup for when it hides. */
   onShow?: (layer: Layer) => (() => void) | void
   /** More of what `onOpenChange` hears, like which character opened a trigger menu. */
@@ -444,6 +448,7 @@ function createPopup<
     parent: () => rules?.parent?.(),
     persistent: () => rules?.persistent?.() ?? [],
     finalFocus: () => contentProps().finalFocus,
+    takesEscape: rules?.takesEscape,
     onEscape: (event) =>
       rules?.onEscape
         ? rules.onEscape(event)

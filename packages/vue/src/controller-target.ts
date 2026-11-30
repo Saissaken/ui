@@ -5,15 +5,17 @@ import type { Primitive } from "@ui-sdk/core"
 import {
   effectScope,
   inject,
+  onMounted,
   onScopeDispose,
   provide,
   shallowRef,
-  watchPostEffect,
+  watch,
   type EffectScope,
   type InjectionKey,
   type Slots,
 } from "vue"
 import {
+  partRenders,
   renderElement,
   useHandle,
   useScope,
@@ -62,19 +64,24 @@ function useControllerEntry(
   controller: () => object | undefined,
   value: unknown
 ) {
-  watchPostEffect((onCleanup) => {
-    const current = controller()
-    if (!current) {
-      return
-    }
-    const entry = controlledRef(current)
-    entry.value = value
-    onCleanup(() => {
-      if (entry.value === value) {
-        entry.value = undefined
-      }
-    })
-  })
+  onMounted(() =>
+    watch(
+      controller,
+      (current, _previous, onCleanup) => {
+        if (!current) {
+          return
+        }
+        const entry = controlledRef(current)
+        entry.value = value
+        onCleanup(() => {
+          if (entry.value === value) {
+            entry.value = undefined
+          }
+        })
+      },
+      { flush: "post", immediate: !!controller() }
+    )
+  )
 }
 
 // The component a trigger outside it connects to, for the parts inside the trigger.
@@ -148,6 +155,16 @@ function watchedRefs<H extends PrimitiveHandle<Primitive>>(handle: H) {
     const result = handle.slot(name, props, user)
     lastRef = result.ref
     return result
+  }
+  const fast = partRenders.get(handle)
+  if (fast) {
+    partRenders.set(watched, (name, props, user) => {
+      const result = fast(name, props, user)
+      if (result) {
+        lastRef = result.ref
+      }
+      return result
+    })
   }
   return { handle: watched, release: () => lastRef?.(null) }
 }

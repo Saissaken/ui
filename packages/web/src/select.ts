@@ -137,17 +137,18 @@ function defineSelectElements() {
       ],
       portal: sheetPortal("ui-select-viewport"),
       // Runs again whenever `items` is set.
-      render(el, { api, subscribe }) {
+      render(el, instance) {
         const target = el as SelectElement
-        const toKey = api.internal.keyOf
         const items = target.items ?? optionItems(el)
         const content = generated.get(el)
-        const template = templateOf(el)
         if (!items) {
           content?.remove()
           generated.delete(el)
           return
         }
+        const { api, subscribe } = instance
+        const toKey = api.internal.keyOf
+        const template = templateOf(el)
         adoptDefaultValue(el, items, api)
         if (content) {
           content.replaceChildren(
@@ -256,10 +257,17 @@ function optionItems(el: HTMLElement) {
 }
 
 function readOptions(el: HTMLElement) {
-  const children = Array.from(el.children).filter(
-    (child) => child.localName === "option" || child.localName === "optgroup"
-  )
-  if (!children.length) {
+  let children: Element[] | undefined
+  for (
+    let child = el.firstElementChild;
+    child;
+    child = child.nextElementSibling
+  ) {
+    if (child.localName === "option" || child.localName === "optgroup") {
+      ;(children ??= []).push(child)
+    }
+  }
+  if (!children) {
     return undefined
   }
   const read = (option: HTMLOptionElement) => ({

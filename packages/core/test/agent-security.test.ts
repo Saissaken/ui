@@ -32,13 +32,21 @@ const onPage = (agent: ReturnType<typeof createAgent>) =>
   agent.snapshot().filter((entry) => !entry.offPage)
 
 // A step for each action, with the arguments that get it as far as `allow`:
-// none, true for a setter of a flag, no files for a file input, or a button's
-// text for a press.
-const argsToTry = (buttons: string[] = []) => [
+// none, true for a flag, no files, text for a field, a button's text for a
+// press, or one of a list's items.
+const argsToTry = ({
+  buttons = [],
+  items = [],
+}: {
+  buttons?: string[]
+  items?: { value: string }[]
+}) => [
   [],
   [true],
   [[]],
+  ["Ada"],
   ...buttons.map((text) => [text]),
+  ...items.map((item) => [item.value]),
 ]
 
 // What the component offers an agent while nothing guards it.
@@ -63,7 +71,7 @@ describe.each(componentCases)("$name", (component) => {
     const neverAsked: string[] = []
     for (const action of entry.actions) {
       allow.mockClear()
-      for (const args of argsToTry(entry.buttons)) {
+      for (const args of argsToTry(entry)) {
         const result = await agent.act({
           steps: [{ ref: entry.ref, action, args }],
         })
@@ -97,7 +105,7 @@ describe.each(componentCases)("$name", (component) => {
     )
     for (const ref of names) {
       for (const action of plain.actions) {
-        for (const args of argsToTry(plain.buttons)) {
+        for (const args of argsToTry(plain)) {
           const result = await agent.act({ steps: [{ ref, action, args }] })
           expect(result.ok).toBe(false)
         }
@@ -119,7 +127,7 @@ describe.each(componentCases)("$name", (component) => {
     const [entry] = onPage(agent)
     expect(entry).toMatchObject({ disabled: true, actions: [] })
     for (const action of plain.actions) {
-      for (const args of argsToTry(plain.buttons)) {
+      for (const args of argsToTry(plain)) {
         const result = await agent.act({
           steps: [{ ref: entry.ref, action, args }],
         })

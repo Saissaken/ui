@@ -159,6 +159,23 @@ const { hover } = pointerKind.get()
 ```
 
 </FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { Component } from "@angular/core"
+import { createPointerKind } from "@ui-sdk/core"
+import { usePreference } from "@ui-sdk/angular/preferences"
+
+const pointerKind = createPointerKind()
+
+@Component({ selector: "app-toolbar", template: `…` })
+export class Toolbar {
+  readonly pointer = usePreference(pointerKind)
+  // pointer().hover: "hover" with a mouse, "none" on a phone, "unknown" on the server
+}
+```
+
+</FrameworkContent>
 <FrameworkContent value="effect">
 
 A pointer kind has no attribute, so follow it with a Subscription of your own:

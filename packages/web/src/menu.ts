@@ -46,7 +46,10 @@ function defineMenuElements() {
     kinds: { ...popupKinds, parent: null, menubar: null },
     defaults: { loop: true, itemShortcuts: true, dismissible: true },
     // Read when needed, since the menubar may upgrade after the menu.
-    options: (el) => ({ container: undefined, menubar: () => menubarOf(el) }),
+    options: (el) => ({
+      container: undefined,
+      menubar: el.closest("ui-menubar") ? () => menubarOf(el) : undefined,
+    }),
     // In a menubar, the wrappers sit between its items. Without this, screen
     // readers count each trigger as its own list of one.
     host: { role: "none" },
@@ -213,6 +216,9 @@ const generatedShortcuts = new WeakSet<Element>()
 
 function renderShortcut(item: HTMLElement) {
   const shortcut = item.getAttribute("shortcut")
+  if (!shortcut && !item.childElementCount) {
+    return
+  }
   const glyph = item.querySelector(":scope > ui-menu-shortcut")
   if (!glyph) {
     if (!shortcut || item.querySelector("ui-menu-shortcut")) {

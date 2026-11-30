@@ -9,9 +9,10 @@ const frameworks = [
   "vue",
   "svelte",
   "web-components",
+  "angular",
   "effect",
 ]
-const folders = ["react", "solid", "vue", "svelte", "web", "effect"]
+const folders = ["react", "solid", "vue", "svelte", "web", "angular", "effect"]
 const root = path.join(import.meta.dirname, "../../examples/components/drawer")
 const examplesIn = (folder: string) =>
   readdirSync(path.join(root, folder), { withFileTypes: true })

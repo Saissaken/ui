@@ -52,6 +52,39 @@ const fromOf = (spec: PropSpec, key: string) => {
 // A list's api, whose items' values key their parts.
 type ListApi = { internal: { keyOf: (value: unknown) => string } }
 
+type SlotField = {
+  prop: string
+  isId: boolean
+  from: { slot: string; prop: string } | undefined
+  required: boolean
+  key: boolean
+}
+
+const emptyRecord: Record<string, unknown> = Object.freeze({})
+const emptyAround: Record<string, () => Record<string, unknown>> =
+  Object.freeze({})
+const emptySlotProps = () => emptyRecord
+
+function compileSlotFields(slotSchema: Record<string, PropSpec>) {
+  const fields: SlotField[] = []
+  for (const prop in slotSchema) {
+    const spec = slotSchema[prop]
+    const kind = kindOf(spec)
+    if (kind === "callback") {
+      continue
+    }
+    fields.push({
+      prop,
+      isId: kind === "id",
+      from: fromOf(spec, prop),
+      required:
+        typeof spec === "object" && !!(spec as { required?: boolean }).required,
+      key: kind === "key",
+    })
+  }
+  return fields
+}
+
 // Vue's runtime prop for each kind but callbacks, which are events. Actions
 // are props, so the part gets what they return.
 const propTypes = {
@@ -427,6 +460,7 @@ function createParts<
     (option) => kindOf(schema.options[option]) !== "callback"
   )
   const rootSchema = tagOf.root ? (schema.slots.root ?? {}) : {}
+  const rootFields = tagOf.root ? compileSlotFields(rootSchema) : []
   const rootEvents = eventsOf({ ...schema.options, ...rootSchema })
   const model = modelOf(rootEvents)
 
@@ -435,41 +469,37 @@ function createParts<
   // A `"key"` prop keys the part by the list's `keyOf`, and a `required` one throws outside its parent.
   function useSlotProps(
     slot: string,
+    compiled: SlotField[],
     props: Record<string, unknown>,
-    callbacks: Record<string, unknown>,
+    callbacks: Record<string, unknown> | undefined,
     model?: string
   ) {
+    if (!compiled.length && !callbacks) {
+      return emptySlotProps
+    }
     const scope = useScope(primitive)
-    const around = scope?.around ?? {}
-    const fields = Object.entries(schema.slots[slot] ?? {})
-      .filter(([, spec]) => kindOf(spec) !== "callback")
-      .map(([prop, spec]) => {
-        const from = fromOf(spec, prop)
-        if (
-          from &&
-          !around[from.slot] &&
-          (spec as { required?: boolean }).required
-        ) {
-          throw new Error(
-            `<${name}${pascal(slot)}> must be used inside <${name}${pascal(from.slot)}>.`
-          )
-        }
-        return {
-          prop,
-          id: kindOf(spec) === "id" ? useId() : undefined,
-          from,
-          key: kindOf(spec) === "key",
-        }
-      })
+    const around = scope?.around ?? emptyAround
+    const ids = compiled.some((field) => field.isId)
+      ? compiled.map((field) => (field.isId ? useId() : undefined))
+      : undefined
+    for (let index = 0; index < compiled.length; index++) {
+      const field = compiled[index]
+      if (field.from && !around[field.from.slot] && field.required) {
+        throw new Error(
+          `<${name}${pascal(slot)}> must be used inside <${name}${pascal(field.from.slot)}>.`
+        )
+      }
+    }
     return () => {
-      const result: Record<string, unknown> = { ...callbacks }
-      for (const { prop, id, from, key } of fields) {
+      const result: Record<string, unknown> = callbacks ? { ...callbacks } : {}
+      for (let index = 0; index < compiled.length; index++) {
+        const { prop, from, key } = compiled[index]
         let value = props[prop]
         if (value === undefined && prop === model) {
           value = props.modelValue
         }
         if (value === undefined) {
-          value = id ?? (from && around[from.slot]?.()[from.prop])
+          value = ids?.[index] ?? (from && around[from.slot]?.()[from.prop])
         }
         result[prop] = value
         if (key) {
@@ -480,6 +510,7 @@ function createParts<
     }
   }
 
+  const hasRootEvents = rootEvents.length > 0
   const Root = defineComponent({
     name,
     inheritAttrs: false,
@@ -490,15 +521,20 @@ function createParts<
     emits: [...emitsOf(rootEvents), ...(model ? ["update:modelValue"] : [])],
     setup(props, { slots, emit, attrs }) {
       // `v-model` without an argument binds the main value, as `v-model:<key>` would.
-      const callbacks = emitters(rootEvents, (event, ...args) => {
-        emit(event, ...args)
-        if (event === `update:${model}`) {
-          emit("update:modelValue", ...args)
-        }
-      })
+      const callbacks = hasRootEvents
+        ? emitters(rootEvents, (event, ...args) => {
+            emit(event, ...args)
+            if (event === `update:${model}`) {
+              emit("update:modelValue", ...args)
+            }
+          })
+        : undefined
       const handle = usePrimitive(primitive, () => {
-        const current: Record<string, unknown> = { ...callbacks }
-        for (const option of options) {
+        const current: Record<string, unknown> = callbacks
+          ? { ...callbacks }
+          : {}
+        for (let index = 0; index < options.length; index++) {
+          const option = options[index]
           current[option] = props[option]
         }
         if (model && current[model] === undefined) {
@@ -514,7 +550,7 @@ function createParts<
       return usePart(
         handle,
         "root",
-        useSlotProps("root", props, callbacks, model) as never,
+        useSlotProps("root", rootFields, props, callbacks, model) as never,
         undefined,
         tagOf.root
       )
@@ -528,7 +564,12 @@ function createParts<
     }
     const partName = `${name}${pascal(slot)}`
     const slotSchema = schema.slots[slot] ?? {}
+    const compiled = compileSlotFields(slotSchema)
     const events = eventsOf(slotSchema)
+    const hasEvents = events.length > 0
+    const providesSlot = provides.has(slot)
+    const keyedSlot = keyed.has(slot)
+    const hasIdProp = "id" in slotSchema
     parts[pascal(slot)] = defineComponent({
       name: partName,
       inheritAttrs: false,
@@ -538,22 +579,29 @@ function createParts<
         if (!useScope(primitive)) {
           throw new Error(`<${partName}> must be used inside <${name}>.`)
         }
-        const slotProps = useSlotProps(slot, props, emitters(events, emit))
+        const slotProps = useSlotProps(
+          slot,
+          compiled,
+          props,
+          hasEvents ? emitters(events, emit) : undefined
+        )
         // The parts inside a keyed item take its key as its value.
-        if (provides.has(slot)) {
+        if (providesSlot) {
           provideProps(
             primitive,
             slot,
-            keyed.has(slot)
-              ? () => ({ ...slotProps(), value: slotProps().id })
+            keyedSlot
+              ? () => {
+                  const current = slotProps()
+                  return { ...current, value: current.id }
+                }
               : slotProps
           )
         }
         // An `id` the slot reads, like a toolbar item's key, is the element's own too.
-        const user =
-          "id" in slotSchema
-            ? () => (props.id == null ? attrs : { ...attrs, id: props.id })
-            : undefined
+        const user = hasIdProp
+          ? () => (props.id == null ? attrs : { ...attrs, id: props.id })
+          : undefined
         return usePart(primitive, slot, slotProps as never, user, tagOf[slot])
       },
     })

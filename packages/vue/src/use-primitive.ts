@@ -145,29 +145,70 @@ function listenerProp(type: string) {
   return prop
 }
 
+const neverHas = () => false
+const refOptions = { by: "framework", attaches: "all" } as const
+const emptyObject: Record<string, unknown> = Object.freeze({})
+
+type CachedVueHandlers = {
+  source: ReturnType<typeof partHandlers>
+  entries: { prop: string; handler: (event: Event) => void }[] | null
+}
+const cachedVueHandlers = new WeakMap<Part, CachedVueHandlers>()
+
+function vueHandlersOf(part: Part) {
+  const handlers = partHandlers(part)
+  const cached = cachedVueHandlers.get(part)
+  if (cached && cached.source === handlers) {
+    return cached.entries
+  }
+  let entries: { prop: string; handler: (event: Event) => void }[] | null = null
+  for (const type in handlers) {
+    const handler = handlers[type as keyof typeof handlers]!
+    partListeners.add(handler)
+    ;(entries ??= []).push({ prop: listenerProp(type), handler })
+  }
+  cachedVueHandlers.set(part, { source: handlers, entries })
+  return entries
+}
+
 // A part's attributes merged into the user's in one pass, as `mergeProps(user, part)` would,
 // but for an `id` and what `yieldToAuthor` leaves to the user. Undefined attributes are
 // absent, so they never replace a value merged in, like a field's on its control.
-function mergeAttrs(result: Record<string, any>, attrs: Attrs) {
-  const own = yieldToAuthor(attrs, (name) => result[name] != null)
+function mergeAttrs(
+  result: Record<string, any>,
+  attrs: Attrs,
+  hasUser: boolean
+) {
+  const own = yieldToAuthor(
+    attrs,
+    hasUser ? (name) => result[name] != null : neverHas
+  )
   for (const key in own) {
     const value = own[key]
-    if (value === undefined || (key === "id" && result.id != null)) {
+    if (value === undefined || (hasUser && key === "id" && result.id != null)) {
       continue
     }
     if (key === "style") {
-      result.style = result.style
-        ? normalizeStyle([result.style, styleObject(value)])
-        : styleObject(value)
+      result.style =
+        hasUser && result.style
+          ? normalizeStyle([result.style, styleObject(value)])
+          : styleObject(value)
     } else {
       result[key] =
-        key === "class" && result.class
+        hasUser && key === "class" && result.class
           ? normalizeClass([result.class, value])
           : value
     }
   }
   return result
 }
+
+type PartRenderer = (
+  name: string,
+  props: unknown,
+  user: Record<string, any>
+) => Record<string, any> | null
+const partRenders = new WeakMap<object, PartRenderer>()
 
 /**
  * What `usePrimitive` returns, and what the parts inside its component find.
@@ -278,17 +319,39 @@ function usePrimitive<P extends Primitive>(
   // mounts, since a server never mounts or unmounts it: a module-level
   // controller would stay attached to one request's instance.
   noteEarlyText()
-  const instance = unwatched(() =>
-    primitive(snapshot({ ...options(), id }))
-  ) as ReturnType<P>
+  let instance!: ReturnType<P>
+  watchEffect(() => {
+    const latest = snapshot({ ...options(), id })
+    if (instance) {
+      instance.setOptions(latest)
+      return
+    }
+    instance = unwatched(() => primitive(latest)) as ReturnType<P>
+    // Made from these options, it has the state they make, but for what it
+    // derives from them, like a group's value put in order. Previewing them
+    // here also reads what they hold, so an object changed in place is heard.
+    if (instance.preview(latest)) {
+      instance.setOptions(latest)
+    }
+  })
   onMounted(() => keep(instance))
-  const version = shallowRef(renderVersion(instance))
-  onScopeDispose(
-    instance.subscribe(() => (version.value = renderVersion(instance)))
-  )
+  let version: ShallowRef<number> | undefined
+  let unsubscribeVersion: (() => void) | undefined
+  const trackVersion = () => {
+    if (!version) {
+      const refVersion = shallowRef(renderVersion(instance))
+      version = refVersion
+      unsubscribeVersion = instance.subscribe(
+        () => (refVersion.value = renderVersion(instance))
+      )
+    }
+    version.value
+  }
   // Leaving the page settles a pending controller `open()` and detaches the controller.
-  onScopeDispose(() => instance.destroy())
-  watchEffect(() => instance.setOptions(snapshot({ ...options(), id })))
+  onScopeDispose(() => {
+    unsubscribeVersion?.()
+    instance.destroy()
+  })
   const partRef = useBindings()
   const watchPart = createPartWatcher(instance)
   watchers.set(instance, watchPart)
@@ -298,7 +361,51 @@ function usePrimitive<P extends Primitive>(
     if (owner) {
       return watchPart(owner, part)
     }
-    version.value
+    trackVersion()
+  }
+
+  const buildSlot = (
+    part: Part,
+    name: string,
+    user: Record<string, any>,
+    attrs: Attrs
+  ) => {
+    const result: Record<string, any> = {}
+    let hasUser = false
+    for (const key in user) {
+      if (key !== "ref") {
+        result[key] = user[key]
+        hasUser = true
+      }
+    }
+    mergeAttrs(result, attrs, hasUser)
+    const entries = vueHandlersOf(part)
+    if (entries) {
+      for (let index = 0; index < entries.length; index++) {
+        const { prop, handler } = entries[index]
+        const userHandler = hasUser ? result[prop] : undefined
+        // Core's listeners skip events already canceled, so user listeners
+        // run first and can cancel.
+        if (userHandler) {
+          const wrapped = (event: Event) => {
+            if (Array.isArray(userHandler)) {
+              for (let i = 0; i < userHandler.length; i++) {
+                userHandler[i]?.(event)
+              }
+            } else {
+              userHandler(event)
+            }
+            handler(event)
+          }
+          partListeners.add(wrapped)
+          result[prop] = wrapped
+        } else {
+          result[prop] = handler
+        }
+      }
+    }
+    result.ref = bothRefs(user.ref, partRef(ref(part, refOptions), name))
+    return result
   }
 
   const value: PrimitiveHandle<P> = {
@@ -310,7 +417,7 @@ function usePrimitive<P extends Primitive>(
     },
     // Reading it inside a render tracks every change that affects rendering.
     get state() {
-      version.value
+      trackVersion()
       return instance.get() as TypesOf<P>["state"]
     },
     // Reading it inside a render tracks this part's presence.
@@ -329,7 +436,7 @@ function usePrimitive<P extends Primitive>(
     slot<S extends SlotName<P>>(
       name: S,
       props?: PropsOf<P, S>,
-      user: Record<string, any> = {}
+      user: Record<string, any> = emptyObject
     ) {
       const part = instance.part(name, props)
       takeOwnId(part, user.id)
@@ -338,37 +445,27 @@ function usePrimitive<P extends Primitive>(
       if (watched) {
         watched.attrs = attrs
       }
-      const result: Record<string, any> = {}
-      for (const key in user) {
-        if (key !== "ref") {
-          result[key] = user[key]
-        }
-      }
-      mergeAttrs(result, attrs)
-      const handlers = partHandlers(part)
-      for (const type in handlers) {
-        const prop = listenerProp(type)
-        const handler = handlers[type as keyof typeof handlers]!
-        const userHandler = result[prop]
-        // Core's listeners skip events already canceled, so user listeners
-        // run first and can cancel.
-        result[prop] = userHandler
-          ? (event: Event) => {
-              for (const fn of [userHandler].flat()) {
-                fn?.(event)
-              }
-              handler(event)
-            }
-          : handler
-        partListeners.add(result[prop])
-      }
-      result.ref = bothRefs(
-        user.ref,
-        partRef(ref(part, { by: "framework", attaches: "all" }), name)
-      )
-      return result
+      return buildSlot(part, name, user, attrs)
     },
   }
+
+  partRenders.set(value, (name, props, user) => {
+    const part = instance.part(name, props)
+    const present = isPresent(part)
+    const watched = track(part)
+    if (watched) {
+      watched.present = present
+    }
+    if (!present) {
+      return null
+    }
+    takeOwnId(part, user.id)
+    const attrs = partAttrs(part)
+    if (watched) {
+      watched.attrs = attrs
+    }
+    return buildSlot(part, name, user, attrs)
+  })
 
   provideHandle(value)
   return value
@@ -470,12 +567,19 @@ function createPartWatcher(instance: ReturnType<Primitive>) {
 }
 
 // Attributes in `skip` may differ.
-function sameAttrs(a: Attrs, b: Attrs, skip: readonly string[] = []) {
-  const keys = Object.keys(a)
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => a[key] === b[key] || skip.includes(key))
-  )
+function sameAttrs(a: Attrs, b: Attrs, skip?: readonly string[]) {
+  let aCount = 0
+  for (const key in a) {
+    aCount++
+    if ((a[key] !== b[key] || !(key in b)) && !skip?.includes(key)) {
+      return false
+    }
+  }
+  let bCount = 0
+  for (const _ in b) {
+    bCount++
+  }
+  return aCount === bCount
 }
 
 /**
@@ -485,10 +589,12 @@ function sameAttrs(a: Attrs, b: Attrs, skip: readonly string[] = []) {
  * props took 9 µs that way and 0.8 µs read one by one. The raw props hold every
  * declared prop, so the copy has the same keys in the same order.
  */
-function copyProps<T extends object>(props: T) {
+function copyProps<T extends object>(props: T, omit?: string) {
   const copy = {} as T
   for (const key in toRaw(props)) {
-    copy[key as keyof T] = props[key as keyof T]
+    if (key !== omit) {
+      copy[key as keyof T] = props[key as keyof T]
+    }
   }
   return copy
 }
@@ -702,17 +808,22 @@ function contentOf(slots: Slots, own: () => unknown) {
 // content, like a slider thumb's range input, or the tag. `hidden` renders
 // inside the element, or next to what the `render` slot returns, since it
 // must exist either way.
-function renderElement(
+function renderPartElement(
   props: Record<string, unknown>,
   slots: Slots,
-  state: object | undefined,
+  getState: () => any,
   element: PartElement<any>
 ) {
   const { tag, children, hidden } = element
-  const own = children
-    ? () => children(state)
-    : () => slots.default?.({ state })
   if (slots.render) {
+    const own = children
+      ? () => children(getState())
+      : () =>
+          slots.default?.({
+            get state() {
+              return getState()
+            },
+          })
     // `v-bind` keeps one ref per element, so the part's goes on the vnode the
     // slot returns, beside a template ref of the app's own.
     const { ref, ...slotProps } = props
@@ -720,7 +831,9 @@ function renderElement(
       props: ref
         ? { ...slotProps, ...vnodeHooks(ref as RefFunction) }
         : slotProps,
-      state,
+      get state() {
+        return getState()
+      },
       children: contentOf(slots, own),
     })
     if (ref) {
@@ -732,8 +845,23 @@ function renderElement(
     // One element, not a fragment, so a ref to the part's component gets it as `$el`.
     return rendered.length === 1 ? rendered[0] : rendered
   }
-  const content = hidden ? () => [own(), hidden()] : own
-  return h(tag, props, content() as never)
+  const own = children
+    ? children(getState())
+    : slots.default?.({
+        get state() {
+          return getState()
+        },
+      })
+  return h(tag, props, (hidden ? [own, hidden()] : own) as never)
+}
+
+function renderElement(
+  props: Record<string, unknown>,
+  slots: Slots,
+  state: object | undefined,
+  element: PartElement<any>
+) {
+  return renderPartElement(props, slots, () => state, element)
 }
 
 // Vue merges vnode hooks where it keeps one ref, so these bind the part where
@@ -837,8 +965,8 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
   }
   const attrs = useAttrs()
   const slots = useSlots()
-  const user = props ?? (() => attrs)
   const options = typeof element === "string" ? { tag: element } : element
+  const fastRender = partRenders.get(owner)
   let state: StateOf<P, S> | undefined
   const getState = () =>
     (state ??= trackedState(
@@ -849,15 +977,24 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
     ) as StateOf<P, S>)
   const render = () => {
     const current = slotProps()
-    // A part that shouldn't be in the page, like an unselected tab's panel, renders nothing.
-    if (!owner.present(slot, current)) {
-      return null
+    const userAttrs = props ? props() : attrs
+    let merged: Record<string, any> | null
+    if (fastRender) {
+      merged = fastRender(slot, current, userAttrs)
+      if (!merged) {
+        return null
+      }
+    } else {
+      // A part that shouldn't be in the page, like an unselected tab's panel, renders nothing.
+      if (!owner.present(slot, current)) {
+        return null
+      }
+      merged = owner.slot(slot, current, userAttrs)
     }
-    const merged = owner.slot(slot, current, user())
-    return renderElement(
+    return renderPartElement(
       options.extend ? options.extend(merged) : merged,
       slots,
-      getState(),
+      getState,
       options
     )
   }
@@ -877,6 +1014,7 @@ export {
   optionalBoolean,
   orModel,
   partListeners,
+  partRenders,
   pascal,
   type PartElement,
   type PartSlots,

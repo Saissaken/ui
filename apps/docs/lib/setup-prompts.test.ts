@@ -21,8 +21,9 @@ describe("setup prompts", () => {
     "vue",
     "svelte",
     "solid",
-    "effect",
     "web-components",
+    "angular",
+    "effect",
   ] as const)("rebuilds the %s Quick Start prompt word for word", (stackId) => {
     expect(quickStartPrompt(stackId)).toBe(quickStartFile(stackId))
   })

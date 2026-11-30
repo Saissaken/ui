@@ -1,4 +1,10 @@
-import { type TextControl, afterReset, watchValue, writeValue } from "./value"
+import {
+  type TextControl,
+  afterReset,
+  pageDocument,
+  watchValue,
+  writeValue,
+} from "./value"
 import type { ChangeDetails, ChangeOptions } from "../kernel/details"
 import { on } from "../kernel/events"
 import type { PrimitiveContext } from "../kernel/primitive-types"
@@ -123,10 +129,16 @@ function textFieldApi<Slot extends string>(
     if ((event as InputEvent).isComposing) {
       return
     }
-    const inserted = next.length - previous.length
-    const caret = Math.max(0, (el.selectionStart ?? next.length) - inserted)
+    const { selectionStart } = el
     el.value = previous
-    el.setSelectionRange?.(caret, caret)
+    // A date, time, email or number input has no selection, and setting one throws.
+    if (selectionStart !== null) {
+      const caret = Math.max(
+        0,
+        selectionStart - (next.length - previous.length)
+      )
+      el.setSelectionRange(caret, caret)
+    }
   }
 
   const api = {
@@ -172,7 +184,7 @@ function textFieldApi<Slot extends string>(
           // browser restores the element's own default, which React moves with
           // a controlled input's value, so `defaultValue` wins when it's set.
           on(
-            el.ownerDocument,
+            pageDocument(el),
             "reset",
             (event) => {
               if (event.target !== el.form) {

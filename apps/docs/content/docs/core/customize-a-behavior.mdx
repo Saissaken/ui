@@ -270,6 +270,21 @@ rating.addEventListener("valuechange", (event) => {
 ```
 
 </FrameworkContent>
+<FrameworkContent value="angular">
+
+```angular-html
+<div
+  appRating
+  aria-label="Rating"
+  (beforeValueChange)="saving() && $event.cancel()"
+>
+  <ng-content />
+</div>
+```
+
+`(beforeValueChange)` is the output your rating directive emits from `onValueChange`, as [Custom Parts](/docs/custom-parts) shows.
+
+</FrameworkContent>
 <FrameworkContent value="effect">
 
 An event reaches you after the change, so it can't refuse one. Pass the callback itself in `props` instead:
@@ -388,6 +403,22 @@ rating.addEventListener(
 ```
 
 Listen in the capture phase, on the rating or anything around it. The star's own listener is on its button, so a plain listener added to that button later runs after it.
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```angular-html
+<button appRatingStar value="3" (keydown)="onKeydown($event)"></button>
+```
+
+```ts
+onKeydown(event: KeyboardEvent) {
+  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    event.preventDefault()
+    this.moveRow(event.key)
+  }
+}
+```
 
 </FrameworkContent>
 <FrameworkContent value="effect">

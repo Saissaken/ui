@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LoaderCircleIcon } from "@lucide/vue"
+import type { ChangeSource } from "@ui-sdk/core"
 import {
   createSwitchController,
   type SwitchCheckedChangeReason,
@@ -17,9 +18,13 @@ const saving = ref(false)
 
 function onCheckedChange(
   next: boolean,
-  details: { reason: SwitchCheckedChangeReason; cancel: () => void }
+  details: {
+    reason: SwitchCheckedChangeReason
+    source: ChangeSource
+    cancel: () => void
+  }
 ) {
-  if (details.reason === "imperative") {
+  if (details.reason === "imperative" && details.source !== "agent") {
     return
   }
   details.cancel()

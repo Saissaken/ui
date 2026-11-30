@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright"
 import type { Page } from "@playwright/test"
-import { expect, lastAction, test } from "../fixtures"
+import { changeItems, expect, lastAction, test } from "../fixtures"
 
 // A searchable select: a search field inside the list filters it, as the
 // APG's select-only combobox does with a search box. The trigger stays the
@@ -213,6 +213,46 @@ test.describe("searchable select", { tag: "@enhancement" }, () => {
       .disableRules(["region", "landmark-one-main", "page-has-heading-one"])
       .analyze()
     expect(results.violations).toEqual([])
+  })
+
+  test("results that arrive after typing get the first match highlighted", async ({
+    page,
+  }) => {
+    await openSearch(page)
+    await page.keyboard.type("e")
+    await expect(option(page, "Apple")).toHaveAttribute("data-highlighted", "")
+    await changeItems(page, "replaced")
+    await expect.poll(() => optionTexts(page)).toEqual(["Peach", "Cherry"])
+    const id = await option(page, "Peach").getAttribute("id")
+    await expect(search(page)).toHaveAttribute("aria-activedescendant", id!)
+    await page.keyboard.press("Enter")
+    await expect(trigger(page)).toContainText("Peach")
+  })
+
+  test("results that arrive after a search with no matches get the first match highlighted", async ({
+    page,
+  }) => {
+    await openSearch(page)
+    await page.keyboard.type("pea")
+    await expect.poll(() => optionTexts(page)).toEqual([])
+    await changeItems(page, "replaced")
+    await expect.poll(() => optionTexts(page)).toEqual(["Peach"])
+    const id = await option(page, "Peach").getAttribute("id")
+    await expect(search(page)).toHaveAttribute("aria-activedescendant", id!)
+  })
+
+  test("a highlight moved with the arrow keys stays when results arrive", async ({
+    page,
+  }) => {
+    await openSearch(page)
+    await page.keyboard.type("e")
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("ArrowDown")
+    await expect(option(page, "Cherry")).toHaveAttribute("data-highlighted", "")
+    await changeItems(page, "replaced")
+    await expect.poll(() => optionTexts(page)).toEqual(["Peach", "Cherry"])
+    const id = await option(page, "Cherry").getAttribute("id")
+    await expect(search(page)).toHaveAttribute("aria-activedescendant", id!)
   })
 })
 

@@ -26,10 +26,12 @@ import {
   createContext,
   createEffect,
   createUniqueId,
+  isStatic,
   merge,
   omit,
   onCleanup,
   Show,
+  untrack,
   useContext,
   type ComponentProps,
 } from "solid-js"
@@ -38,15 +40,18 @@ import { formInputs } from "./form-inputs"
 import { ListItems, type ListParts } from "./list-items"
 import { markSegments, textToMark } from "./list-text"
 import {
+  noContainer,
+  providesContainer,
   renderPopup,
+  resolvePopupContainer,
   sheetViewport,
   useControllerEntry,
   useControllerTarget,
-  usePopupContainer,
   type PopupContainer,
 } from "./popup"
 import {
   createParts,
+  mayHaveProp,
   ownChildren,
   providePrimitive,
   renderStatic,
@@ -76,7 +81,7 @@ const parts = createParts(selectPrimitive, {
 type SelectContextValue = PrimitiveHandle<typeof selectPrimitive>
 
 const SelectContext = createContext<SelectContextValue | null>(null)
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 // Where a SelectContent among the select's children says it's there, so a
 // data select renders its own list only when there's none.
 const OwnContentContext = createContext<((present: boolean) => void) | null>(
@@ -121,45 +126,77 @@ const Select = /* @__PURE__ */ rootScope(function Select<
 >(props: SelectProps<T, Multiple>) {
   const field = useFieldControl()
   const options = omit(props, "children", "container")
-  const select = usePrimitive(selectPrimitive, () => ({
-    ...(options as SelectOptions<any, any>),
-    name: props.name ?? field?.name(),
-    disabled: props.disabled || field?.disabled(),
-  }))
-  useControllerEntry(() => props.controller, select)
+  const select = usePrimitive(
+    selectPrimitive,
+    field
+      ? () => ({
+          ...(options as SelectOptions<any, any>),
+          name: props.name ?? field.name(),
+          disabled: props.disabled || field.disabled(),
+        })
+      : () => options as SelectOptions<any, any>
+  )
+  if (mayHaveProp(props, "controller")) {
+    useControllerEntry(() => props.controller, select)
+  }
   placeholders.set(select, () => props.placeholder)
   // Solid can't read the items among the children before they render, the
   // way React and Vue find the value's label there. Once mounted, a select
   // that still lacks a label mounts its list hidden, so the items say theirs.
-  createEffect(
-    () => !props.itemToLabel,
-    (prepare) => {
-      const { internal } = select.api
-      if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
-        internal.prepare()
+  if (
+    untrack(() => !isStatic(props, "itemToLabel") || props.itemToLabel == null)
+  ) {
+    createEffect(
+      () => !props.itemToLabel,
+      (prepare) => {
+        const { internal } = select.api
+        if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
+          internal.prepare()
+        }
       }
-    }
-  )
+    )
+  }
+  const hasData = mayHaveProp(props, "items")
+  const hasContainer = providesContainer(props, ContainerContext)
+  const outerContent = useContext(OwnContentContext)
+  const body = () =>
+    providePrimitive(select, () => {
+      if (!hasData) {
+        return (
+          <>
+            {outerContent ? (
+              <OwnContentContext value={null}>
+                {props.children}
+              </OwnContentContext>
+            ) : (
+              props.children
+            )}
+            {formInputs(select, props)}
+          </>
+        )
+      }
+      const [own, hasContent] = ownChildren((register) => (
+        <OwnContentContext value={register}>{props.children}</OwnContentContext>
+      ))
+      return (
+        <>
+          {own()}
+          <Show when={props.items && !hasContent()}>
+            <SelectContent />
+          </Show>
+          {formInputs(select, props)}
+        </>
+      )
+    })
   return (
     <SelectContext value={select}>
-      <ContainerContext value={() => props.container}>
-        {providePrimitive(select, () => {
-          const [own, hasContent] = ownChildren((register) => (
-            <OwnContentContext value={register}>
-              {props.children}
-            </OwnContentContext>
-          ))
-          return (
-            <>
-              {own()}
-              <Show when={props.items && !hasContent()}>
-                <SelectContent />
-              </Show>
-              {formInputs(select, () => props.multiple)}
-            </>
-          )
-        })}
-      </ContainerContext>
+      {hasContainer ? (
+        <ContainerContext value={() => props.container}>
+          {body()}
+        </ContainerContext>
+      ) : (
+        body()
+      )}
     </SelectContext>
   )
 })
@@ -181,12 +218,18 @@ type TriggerPartProps = Omit<
  * @stable
  */
 function SelectTrigger(props: TriggerPartProps) {
-  const select = useControllerTarget(
-    () => props.controller,
-    useContext(SelectContext)
-  )
+  const nearest = useContext(SelectContext)
   const rest = omit(props, "disabled", "controller")
   const field = useFieldControl(rest)
+  if (nearest && !mayHaveProp(props, "controller")) {
+    return triggerPart(
+      nearest,
+      () => ({ disabled: props.disabled }),
+      rest,
+      field
+    )
+  }
+  const select = useControllerTarget(() => props.controller, nearest)
   return (
     <Show
       when={select()}
@@ -207,9 +250,16 @@ function SelectTrigger(props: TriggerPartProps) {
         joinField(field, rest, "button")
       )}
     >
-      {(select) =>
-        triggerPart(select, () => ({ disabled: props.disabled }), rest, field)
-      }
+      {(select) => (
+        <SelectContext value={select}>
+          {triggerPart(
+            select,
+            () => ({ disabled: props.disabled }),
+            rest,
+            field
+          )}
+        </SelectContext>
+      )}
     </Show>
   )
 }
@@ -230,16 +280,12 @@ function triggerPart(
     ...trigger(),
     named: !!field || props["aria-labelledby"] != null,
   })
-  return (
-    <SelectContext value={select}>
-      {usePart(
-        select,
-        "trigger",
-        own,
-        joinField(field, user, "button"),
-        "button"
-      )}
-    </SelectContext>
+  return usePart(
+    select,
+    "trigger",
+    own,
+    joinField(field, user, "button"),
+    "button"
   )
 }
 
@@ -300,11 +346,12 @@ function SelectContent(
   props: PartProps<"div", SelectContentState> & SelectContentProps
 ) {
   const select = useSelect()
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const register = useContext(OwnContentContext)
-  register?.(true)
-  onCleanup(() => register?.(false))
+  if (register) {
+    register(true)
+    onCleanup(() => register(false))
+  }
   const content = () => ({
     side: props.side,
     align: props.align,

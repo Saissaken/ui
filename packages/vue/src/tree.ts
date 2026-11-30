@@ -12,7 +12,18 @@ import {
   type TreeValueChangeReason,
 } from "@ui-sdk/core/tree"
 import type { ChangeDetails } from "@ui-sdk/core"
-import { defineComponent, h, type PropType, type VNode } from "vue"
+import {
+  defineComponent,
+  h,
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  shallowRef,
+  type InjectionKey,
+  type PropType,
+  type VNode,
+} from "vue"
 import { hasChild, slotContent } from "./children"
 import { createParts, withElement } from "./create-parts"
 import {
@@ -36,6 +47,10 @@ const parts = createParts(treePrimitive, {
 })
 
 type Value = string | string[] | null
+
+// A group the item can't see among its children, like one inside a component
+// of your own, says it's there. The server renders it as a leaf until then.
+const groupKey: InjectionKey<(present: boolean) => void> = Symbol("tree-group")
 
 /**
  * A tree of items that expand and collapse, with one tab stop and arrow keys between its items.
@@ -167,7 +182,7 @@ const Tree = withElement(
 /**
  * An item. Put its text in a `TreeItemLabel` and its children in a
  * `TreeGroup`, which makes it a branch. Set `branch` for one whose children
- * load later, or whose group is inside a component of your own.
+ * load later.
  * @stable
  */
 const TreeItem = withElement(
@@ -193,10 +208,14 @@ const TreeItem = withElement(
       // Whether the item's content has a group, seen as it renders.
       let grouped: boolean | undefined
       let children: VNode[] | undefined
+      const present = shallowRef(false)
+      provide(groupKey, (value) => {
+        present.value = value
+      })
       const item = () => ({
         value: props.value,
         parent: parentValue(),
-        branch: props.branch ?? grouped,
+        branch: props.branch ?? (grouped || present.value || undefined),
         disabled: props.disabled,
         label: props.label,
       })
@@ -233,7 +252,16 @@ const TreeItemCheckbox = parts.Checkbox
  * A branch's children. Rendered while the branch is expanded or animating closed.
  * @stable
  */
-const TreeGroup = parts.Group
+const TreeGroup = defineComponent({
+  name: "TreeGroup",
+  inheritAttrs: false,
+  setup(_, { attrs, slots }) {
+    const setPresent = inject(groupKey, null)
+    onMounted(() => setPresent?.(true))
+    onBeforeUnmount(() => setPresent?.(false))
+    return () => h(parts.Group, attrs, slots)
+  },
+}) as unknown as typeof parts.Group
 
 /**
  * Renders data items. Used by data trees, and available for custom layouts.

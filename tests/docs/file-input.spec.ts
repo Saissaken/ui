@@ -9,9 +9,10 @@ const frameworks = [
   "svelte",
   "web-components",
   "solid",
+  "angular",
   "effect",
 ]
-const folders = ["react", "vue", "svelte", "web", "solid", "effect"]
+const folders = ["react", "vue", "svelte", "web", "solid", "angular", "effect"]
 const examplesIn = (folder: string) =>
   readdirSync(
     path.join(

@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test"
 import {
+  agentRules,
   countGates,
   kitchenSinks,
   leakSpecs,
@@ -9,7 +10,7 @@ import {
 // Each session can run its own playground with PLAYGROUND_PORT, so parallel work never shares a server.
 const port = process.env.PLAYGROUND_PORT ?? "5300"
 
-// *-ssr fixtures render to a string, then hydrate it. Vue, Svelte, Solid and Effect render theirs in Node.
+// *-ssr fixtures render to a string, then hydrate it. Vue, Svelte, Solid, Angular and Effect render theirs in Node.
 const frameworks = [
   "react",
   "vue",
@@ -25,6 +26,9 @@ const frameworks = [
   "solid",
   "solid-data",
   "solid-ssr",
+  "angular",
+  "angular-data",
+  "angular-ssr",
   "effect",
   "effect-data",
   "effect-ssr",
@@ -107,7 +111,10 @@ export default defineConfig<{ playground: boolean }>({
     ...frameworks.map((framework) => ({
       name: framework,
       use: { browserName: "chromium" as const, framework },
-      testIgnore: specsThatSkip(framework),
+      testIgnore: [
+        ...specsThatSkip(framework),
+        ...(framework.includes("-") ? [agentRules] : []),
+      ],
     })),
     // The popup specs with every root popup portaled into a container. Core
     // moves the popup and adapters only pass `container` through, so React
@@ -123,7 +130,7 @@ export default defineConfig<{ playground: boolean }>({
       testMatch: portalSpecs,
       testIgnore: [kitchenSinks, countGates, ...specsThatSkip(framework)],
     })),
-    ...["react", "vue", "web", "svelte", "solid", "effect"].map(
+    ...["react", "vue", "web", "svelte", "solid", "angular", "effect"].map(
       (framework) => ({
         name: `${framework}-sheet`,
         use: {
@@ -139,7 +146,7 @@ export default defineConfig<{ playground: boolean }>({
       name: `web-${browser.name}`,
       use: { ...browser.use, framework: "web" },
       // Leak specs read the heap through CDP, which only Chromium has.
-      testIgnore: [...specsThatSkip("web"), leakSpecs],
+      testIgnore: [...specsThatSkip("web"), leakSpecs, agentRules],
     })),
   ],
   // A shard that runs long stops itself before the job's timeout, so its report

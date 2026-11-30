@@ -5,6 +5,7 @@ An action. Pressing it runs its `onSelect` and closes the menu, unless `closeOnS
 -->
 <script lang="ts">
   import { formatShortcut } from "@ui-sdk/core"
+  import { createSubscriber } from "svelte/reactivity"
   import {
     menu as menuPrimitive,
     type MenuItemProps,
@@ -39,9 +40,10 @@ An action. Pressing it runs its `onSelect` and closes the menu, unless `closeOnS
     destructive,
     onSelect,
   }))
-  // The platform shows in `aria-keyshortcuts`, so the attributes change with
-  // it, and reading them keeps the hint current once the client knows it.
-  const apple = $derived((item.attrs, menu.state.apple))
+  // The platform arrives after the first render, and a hint without `mod`
+  // changes no attribute, so nothing else renders the hint again.
+  const platform = createSubscriber((update) => menu.instance.subscribe(update))
+  const apple = $derived((platform(), menu.state.apple))
 </script>
 
 {#snippet content(state: MenuItemState)}

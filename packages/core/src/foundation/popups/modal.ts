@@ -18,7 +18,10 @@ const shared = ((globalThis as Record<symbol, unknown>)[
   holders: WeakMap<Document, Set<object>>
   thaw: WeakMap<Document, () => void>
   inert: WeakMap<Element, number>
+  watches?: WeakMap<Element, () => boolean>
 }
+// A copy of this module from before the watch shares counts without it.
+const watches = (shared.watches ??= new WeakMap())
 
 /**
  * Stops the page from scrolling while a modal is open. The first lock on a
@@ -347,12 +350,18 @@ function applyInert(keep: Element[]) {
         }
         const count =
           shared.inert.get(sibling) ?? (sibling.inert ? Infinity : 0)
+        if (count === Infinity) {
+          continue
+        }
         if (count === 0) {
+          watches.get(sibling)?.()
+          watches.delete(sibling)
           sibling.inert = true
         }
-        if (count !== Infinity) {
-          shared.inert.set(sibling, count + 1)
+        if (!watches.has(sibling)) {
+          watchInert(sibling)
         }
+        shared.inert.set(sibling, count + 1)
         changed.push(sibling)
       }
     }
@@ -364,13 +373,40 @@ function applyInert(keep: Element[]) {
         continue
       }
       if (count <= 1) {
-        el.inert = false
+        const wrote = watches.get(el)?.()
+        watches.delete(el)
+        if (!wrote) {
+          el.inert = false
+        }
         shared.inert.delete(el)
       } else {
         shared.inert.set(el, count - 1)
       }
     }
   }
+}
+
+// An `inert` the page writes while a modal holds the element is the page's to
+// keep. A removal in between falls back to giving it back, since an older copy
+// of this module sharing the counts writes the same way the page does.
+function watchInert(el: HTMLElement) {
+  const Observer = el.ownerDocument.defaultView?.MutationObserver
+  if (!Observer) {
+    return
+  }
+  let wrote = false
+  let removed = false
+  const note = (records: MutationRecord[]) => {
+    wrote ||= records.length > 0
+    removed ||= records.some((record) => record.oldValue === null)
+  }
+  const observer = new Observer(note)
+  observer.observe(el, { attributeFilter: ["inert"], attributeOldValue: true })
+  watches.set(el, () => {
+    note(observer.takeRecords())
+    observer.disconnect()
+    return wrote && !removed && el.hasAttribute("inert")
+  })
 }
 
 // Makes everything inert except the given elements, their ancestors and live

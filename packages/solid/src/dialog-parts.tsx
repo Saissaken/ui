@@ -21,7 +21,10 @@ import {
   useContext,
 } from "solid-js"
 import {
+  noContainer,
   popupPart,
+  providesContainer,
+  resolvePopupContainer,
   useControllerEntry,
   useControllerTarget,
   usePopupContainer,
@@ -30,6 +33,7 @@ import {
 } from "./popup"
 import {
   createParts,
+  mayHaveProp,
   providePrimitive,
   renderStatic,
   rootScope,
@@ -76,7 +80,7 @@ function createDialogParts(
   // The dialog, for the parts that may find it through a controller or render in a popup.
   const Context = createContext<DialogContextValue | null>(null)
   // Where the popup renders. Set on the root or the content.
-  const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+  const ContainerContext = createContext<() => PopupContainer>(noContainer)
 
   function useDialog() {
     const context = useContext(Context)
@@ -90,13 +94,20 @@ function createDialogParts(
     props: DialogOptions & { children?: JSX.Element }
   ) {
     const options = omit(props, "children", "container")
-    const dialog = usePrimitive(primitive, () => ({ ...options }))
-    useControllerEntry(() => props.controller, dialog)
+    const dialog = usePrimitive(primitive, () => options)
+    if (mayHaveProp(props, "controller")) {
+      useControllerEntry(() => props.controller, dialog)
+    }
+    const hasContainer = providesContainer(props, ContainerContext)
     return providePrimitive(dialog, () => (
       <Context value={dialog}>
-        <ContainerContext value={() => props.container}>
-          {props.children}
-        </ContainerContext>
+        {hasContainer ? (
+          <ContainerContext value={() => props.container}>
+            {props.children}
+          </ContainerContext>
+        ) : (
+          props.children
+        )}
       </Context>
     ))
   })
@@ -106,10 +117,7 @@ function createDialogParts(
       controller?: DialogController<any, any> | AlertDialogController<any, any>
     }
   ) {
-    const dialog = useControllerTarget(
-      () => props.controller,
-      useContext(Context)
-    )
+    const nearest = useContext(Context)
     const rest = omit(
       props,
       "disabled",
@@ -118,6 +126,27 @@ function createDialogParts(
       "shortcut",
       "controller"
     )
+    const triggerProps = (id: string) => () => ({
+      id,
+      disabled: props.disabled,
+      focusableWhenDisabled: props.focusableWhenDisabled,
+      payload: props.payload,
+      shortcut: props.shortcut,
+    })
+    if (
+      nearest &&
+      !mayHaveProp(props, "controller") &&
+      !mayHaveProp(props, "shortcut")
+    ) {
+      return usePart(
+        nearest,
+        "trigger",
+        triggerProps(createUniqueId()),
+        rest,
+        "button"
+      )
+    }
+    const dialog = useControllerTarget(() => props.controller, nearest)
     return (
       <TriggerContext value={{ shortcut: () => props.shortcut, dialog }}>
         <Show
@@ -143,17 +172,15 @@ function createDialogParts(
             })
           )}
         >
-          {(dialog) => {
-            const id = createUniqueId()
-            const trigger = () => ({
-              id,
-              disabled: props.disabled,
-              focusableWhenDisabled: props.focusableWhenDisabled,
-              payload: props.payload,
-              shortcut: props.shortcut,
-            })
-            return usePart(dialog, "trigger", trigger, rest, "button")
-          }}
+          {(dialog) =>
+            usePart(
+              dialog,
+              "trigger",
+              triggerProps(createUniqueId()),
+              rest,
+              "button"
+            )
+          }
         </Show>
       </TriggerContext>
     )
@@ -165,8 +192,7 @@ function createDialogParts(
   }
 
   function Content<Payload = unknown>(props: ContentPartProps<Payload>) {
-    const fromRoot = useContext(ContainerContext)
-    const target = usePopupContainer(() => props.container ?? fromRoot())
+    const target = resolvePopupContainer(props, useContext(ContainerContext))
     const content = () => ({
       initialFocus: props.initialFocus,
       finalFocus: props.finalFocus,

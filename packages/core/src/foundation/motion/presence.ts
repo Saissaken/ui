@@ -213,7 +213,9 @@ function exit(
   el.removeAttribute("data-starting-style")
   el.setAttribute("data-ending-style", "")
   const wasInert = el.hasAttribute("inert")
-  el.setAttribute("inert", "")
+  if (!wasInert) {
+    el.setAttribute("inert", "")
+  }
   // An owner that writes `inert` during the exit, like `inert={!open}` on a panel
   // kept mounted, keeps what it wrote.
   const Observer = el.ownerDocument?.defaultView?.MutationObserver

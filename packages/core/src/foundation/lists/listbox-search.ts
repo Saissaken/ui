@@ -175,6 +175,7 @@ function announceResults({
   loading,
   shown,
   silent,
+  empty,
   announcement,
 }: {
   store: Store<object>
@@ -183,6 +184,7 @@ function announceResults({
   loading: () => boolean
   shown: () => boolean
   silent: () => boolean
+  empty: () => boolean
   announcement: () =>
     ((change: ListAnnouncement) => string | null | undefined) | undefined
 }) {
@@ -201,6 +203,11 @@ function announceResults({
       count: count(),
       query: query(),
       loading: loading(),
+    }
+    // An empty part is a live region of its own, which says no match in the author's words.
+    if (!change.count && !change.loading && empty()) {
+      waiting = false
+      return
     }
     const message = (announcement() ?? describeList)(change)
     if (message) {

@@ -19,9 +19,18 @@ const docsFrameworks = [
   "svelte",
   "solid",
   "web-components",
+  "angular",
   "effect",
 ]
-const fixtureFrameworks = ["react", "vue", "web", "solid", "svelte", "effect"]
+const fixtureFrameworks = [
+  "react",
+  "vue",
+  "web",
+  "solid",
+  "svelte",
+  "angular",
+  "effect",
+]
 
 const hasSpec = (name, kind) =>
   specs.has(kind ? `${name}.${kind}.spec.ts` : `${name}.spec.ts`)

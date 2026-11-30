@@ -22,6 +22,7 @@ import {
 import { guardedActions } from "./guard"
 import {
   bound,
+  canceled,
   commitStep,
   componentLabel,
   rowElementOf,
@@ -133,6 +134,17 @@ const synonyms: Record<string, string[]> = {
   toggle: ["setOpen", "setChecked", "setPressed"],
   select: ["setValue"],
 }
+// Actions that move a component from where it is. One whose method answers
+// false moved nothing, like an increment at the max, where a clear of an
+// empty field leaves it as the step asked.
+const moves =
+  /^(increment|decrement|next|previous|toggle|insert|remove)([A-Z]|$)/
+const openAfter: Record<string, boolean> = {
+  open: true,
+  show: true,
+  close: false,
+  hide: false,
+}
 // State worth showing beside the controlled keys.
 const shown = [
   "min",
@@ -220,11 +232,19 @@ function fromData(
         value?: unknown
         label?: string
         disabled?: boolean
+        element?: Element
       }
       if (entry.type === "group") {
         entry.items?.forEach(add)
-      } else if (entry.type !== "separator") {
-        push(entry.value, entry.label ?? "")
+      } else if (
+        entry.type !== "separator" &&
+        (!entry.element || onPage(entry.element))
+      ) {
+        push(
+          entry.value,
+          entry.label ??
+            (entry.element ? nameOf(entry.element) || String(entry.value) : "")
+        )
         if (entry.disabled === true) {
           disabled?.add(key(entry.value))
         }
@@ -367,6 +387,8 @@ function takes(entry: Entry, action: string) {
 // like "3" for a page, but never as true or false: an attribute's parser reads
 // any text but "false" as true. Without an option, like an app's own
 // `setRating`, the value passes unchecked.
+const textFields = new Set(["input", "textarea", "password-input"])
+
 function valueFor(entry: Entry, action: string, value: unknown) {
   const spec = entry.options?.[action[3].toLowerCase() + action.slice(4)]
   const refuse = (expected?: string) => {
@@ -429,16 +451,55 @@ const isItem = (part: Bound) =>
 // The items on the page, named by their trigger when they have one, like an
 // accordion's sections, else by their text.
 function renderedItems(parts: Bound[]) {
+  const triggers = new Map(
+    parts
+      .filter((part) => part.slot === "trigger")
+      .map((part) => [part.key, part.el])
+  )
+  const links = parts.filter((part) => part.slot === "link")
+  // An item holding a link and no trigger, like a navigation menu's
+  // top-level link, opens nothing.
   const items = inDocumentOrder(
-    parts.filter((part) => isItem(part) && reachable(part.el))
+    parts.filter(
+      (part) =>
+        isItem(part) &&
+        reachable(part.el) &&
+        (triggers.has(part.key) ||
+          !links.some((link) => part.el.contains(link.el)))
+    )
   )
   const nested = items.map((part) => part.el)
   return items.map((part) => {
-    const el =
-      parts.find((other) => other.slot === "trigger" && other.key === part.key)
-        ?.el ?? part.el
+    const el = triggers.get(part.key) ?? part.el
     return { value: part.key, label: textOf(el, nested) || nameOf(el) }
   })
+}
+
+// Nodes in separate shadow roots don't compare, so each one is placed by
+// the hosts around it: a host comes before what its shadow root holds.
+function composedOrder(a: Node, b: Node) {
+  const path = (node: Node) => {
+    const nodes = [node]
+    for (
+      let root = node.getRootNode() as Node & { host?: Element };
+      root.host;
+      root = root.host.getRootNode()
+    ) {
+      nodes.unshift(root.host)
+    }
+    return nodes
+  }
+  const from = path(a)
+  const to = path(b)
+  let at = 0
+  while (at < from.length && at < to.length && from[at] === to[at]) {
+    at++
+  }
+  return at === from.length
+    ? -1
+    : at === to.length
+      ? 1
+      : documentOrder(from[at], to[at])
 }
 
 // `visibility: hidden` hides an element too. Chrome before 121 names the option `checkVisibilityCSS`.
@@ -450,6 +511,11 @@ const visible = { visibilityProperty: true, checkVisibilityCSS: true }
 const isShown = (el: HTMLElement) =>
   (el.checkVisibility?.(visible) ?? !el.closest("[hidden]")) &&
   !el.closest('[aria-hidden="true"], [data-ending-style]')
+
+// An item's own element, like a group's checkbox, lists it only where the
+// checkbox would be listed itself.
+const onPage = (el: Element) =>
+  isShown(el as HTMLElement) && !el.closest("[inert]") && !isOffLimits([el])
 
 // Inert content takes nothing from a person, like the page behind a modal
 // dialog or a carousel's slide out of view, so it takes nothing from an agent.
@@ -789,6 +855,11 @@ function malformed(input: unknown) {
   }
 }
 
+function errorText(parts: Bound[], error: unknown) {
+  const part = parts.find((part) => part.el.id === error)
+  return (part && textOf(part.el)) || error
+}
+
 function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   const state = instance.get() as Record<string, unknown>
   const api = instance.api as Record<string, unknown>
@@ -822,6 +893,14 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   ) {
     out.value = redact(entry, state.value ?? null)
   }
+  // A checkbox or switch submits "on" unless the page names a value, which
+  // says nothing beside `checked`.
+  if (
+    (entry.component === "checkbox" || entry.component === "switch") &&
+    out.value === "on"
+  ) {
+    delete out.value
+  }
   // The rest only when they say something, like `required: true`. A secret
   // field's search text and errors can repeat its value.
   const root = rootState(parts)
@@ -833,8 +912,11 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
     }
     if (entry.secret && key === "query") {
       out[key] = "[redacted]"
-    } else if (entry.secret && key === "errors" && Array.isArray(value)) {
-      out[key] = value.map(() => "[redacted]")
+    } else if (key === "errors" && Array.isArray(value)) {
+      // A field's errors are its error parts' ids, for `aria-describedby`.
+      out[key] = value.map((error) =>
+        entry.secret ? "[redacted]" : errorText(parts, error)
+      )
     } else {
       out[key] = value
     }
@@ -879,7 +961,10 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   ) {
     const asks = parts
       .find(
-        (part) => part.slot !== "segment" && part.el.matches("input, textarea")
+        (part) =>
+          part.slot !== "segment" &&
+          part.slot !== "form-input" &&
+          part.el.matches("input, textarea")
       )
       ?.el.getAttribute("placeholder")
     if (asks) {
@@ -1022,13 +1107,17 @@ function createAgent(
         keepOffPage(entry, entry.seen)
       }
     }
-    inDocumentOrder(
-      found.map(({ entry, parts }) => ({
-        entry,
-        el: parts.find((part) => isShown(part.el))!.el,
-      }))
-    ).forEach(({ entry }, index) => (entry.listed = index))
-    return found
+    const placed = found.map(({ entry, parts }) => ({
+      entry,
+      el: parts.find((part) => isShown(part.el))!.el,
+    }))
+    const ordered = placed.some(
+      ({ el }) => el.getRootNode() !== el.ownerDocument
+    )
+      ? placed.sort((a, b) => composedOrder(a.el, b.el))
+      : inDocumentOrder(placed)
+    ordered.forEach(({ entry }, index) => (entry.listed = index))
+    return found.sort((a, b) => a.entry.listed! - b.entry.listed!)
   }
   // The components on the page for `act` and `query`, read once until the
   // code next waits or the agent calls something: names and rows walk the
@@ -2072,14 +2161,33 @@ function createAgent(
   }
 
   // Waits while a component's work runs, like a button's or a form's save, 15 seconds at most.
-  async function settle(instance: PrimitiveInstance | undefined) {
-    const pending = () =>
-      (instance?.get() as { pending?: boolean } | undefined)?.pending === true
+  // An item's work, like a menu item's action, is pending and fails by its key.
+  async function settle(
+    owners: { instance: PrimitiveInstance | undefined; key?: string }[]
+  ) {
+    const work = () =>
+      owners.map(({ instance, key }) => {
+        const { pending, error } = (instance?.get() ?? {}) as {
+          pending?: unknown
+          error?: unknown
+        }
+        if (key === undefined) {
+          return { pending: pending === true, error }
+        }
+        const failed = error as { key?: unknown; reason?: unknown } | null
+        return {
+          pending: Array.isArray(pending) && pending.includes(key),
+          error: failed?.key === key ? failed.reason : undefined,
+        }
+      })
+    const pending = () => work().some((owner) => owner.pending)
     for (let waited = 0; pending() && waited < 15000; waited += 50) {
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
-    const { error } = (instance?.get() ?? {}) as { error?: unknown }
-    return { pending: pending(), error }
+    return {
+      pending: pending(),
+      error: work().find((owner) => owner.error != null)?.error,
+    }
   }
 
   // `registerTools`' own `allow`, for the calls the browser's agent makes,
@@ -2167,10 +2275,14 @@ function createAgent(
     // its row text is what the step says, or the steps after it don't run.
     if (action === "expect") {
       const state = instance.get() as Record<string, unknown>
-      const key = fieldKey(
-        stateKeys(entry, state).filter((key) => key in state)
-      )
-      const held = key ? state[key] : undefined
+      // A reading nothing sets, like a progress bar's, is its value too, as the snapshot shows it.
+      const reading =
+        "value" in state &&
+        typeof (instance.api as Record<string, unknown>).setValue !== "function"
+      const key =
+        fieldKey(stateKeys(entry, state).filter((key) => key in state)) ??
+        (reading ? "value" : undefined)
+      const held = key ? (state[key] ?? null) : undefined
       const name = `${entry.label ?? entry.component} (${entry.ref})`
       // Guesses at a private value would read it, one check at a time.
       if (redact(entry, held) !== held) {
@@ -2334,6 +2446,12 @@ function createAgent(
           `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes one of its items: ${items?.map((item) => item.label).join(", ") || "none"}.`
         )
       }
+      // An expand or collapse takes one item or panel, and the api would hold a list as one.
+      if (/^(expand|collapse|toggle)$/.test(action) && Array.isArray(args[0])) {
+        throw new Error(
+          `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes one item, not a list.`
+        )
+      }
       // Command's `run` takes one of its commands. Another component's own `run` takes what it says.
       const runsCommand = action === "run" && entry.component === "command"
       // A run with no command runs the highlighted one, so it's named here, where its marks are read
@@ -2359,11 +2477,7 @@ function createAgent(
         entry.agent?.closed && !internalOf(instance)?.allowCustomValue?.()
       const opens = "setOpen" in (instance.api as object)
       // A number from text, like "90 days" on a slider, since a slider or number field given text would hold no number.
-      const state = instance.get() as {
-        value?: unknown
-        min?: unknown
-        max?: unknown
-      }
+      const state = instance.get() as Record<string, unknown>
       const key = keyFor(instance)
       // A value it already holds stays, like a chip whose item the list no longer shows.
       const holds = (value: unknown) =>
@@ -2384,6 +2498,26 @@ function createAgent(
       ) {
         args = [String(args[0]), ...args.slice(1)]
       }
+      // A person types only text into a field, and no more than its `maxLength`.
+      if (action === "setValue" && textFields.has(entry.component)) {
+        const name = `${entry.label ?? entry.component} (${entry.ref})`
+        if (typeof args[0] !== "string") {
+          throw new Error(
+            `setValue on ${name} takes text, not ${JSON.stringify(args[0]) ?? "nothing"}.`
+          )
+        }
+        const control = bound(instance).find(
+          (part) =>
+            part.el instanceof HTMLInputElement ||
+            part.el instanceof HTMLTextAreaElement
+        )?.el as HTMLInputElement | undefined
+        const most = control?.maxLength ?? -1
+        if (most >= 0 && args[0].length > most) {
+          throw new Error(
+            `setValue on ${name} takes at most ${most} characters, not ${args[0].length}.`
+          )
+        }
+      }
       if (action === "setValue" && numeric && typeof args[0] === "string") {
         const number = Number.parseFloat(args[0])
         // Grouped digits, like "1,499.5", would read as their first group.
@@ -2401,6 +2535,25 @@ function createAgent(
             Array.isArray(state.value) ? [number] : number,
             ...args.slice(1),
           ]
+        }
+      }
+      // A range's api takes one number per thumb, and gives its thumbs any other list as is.
+      if (action === "setValue" && numeric && Array.isArray(state.value)) {
+        const count = state.value.length
+        const given = Array.isArray(args[0])
+          ? args[0]
+          : count === 1
+            ? [args[0]]
+            : []
+        if (
+          given.length !== count ||
+          given.some(
+            (value) => typeof value !== "number" || !Number.isFinite(value)
+          )
+        ) {
+          throw new Error(
+            `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes ${count === 1 ? "a number" : `a list of ${count} numbers, one for each thumb`}.`
+          )
         }
       }
       // The api would clamp a number past its range and report a change the step didn't ask for.
@@ -2422,6 +2575,17 @@ function createAgent(
           )
         }
       }
+      // A component that holds one value, like a radio group, takes no list.
+      if (
+        action === "setValue" &&
+        closed &&
+        Array.isArray(args[0]) &&
+        !Array.isArray(state.value)
+      ) {
+        throw wrongGuess(
+          `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes one item, not a list.`
+        )
+      }
       // One value for a component that holds a list, like a multiple select's, is a list of one.
       // A token input reads its own text.
       if (
@@ -2432,6 +2596,26 @@ function createAgent(
       ) {
         args = [[args[0]], ...args.slice(1)]
       }
+      // Another set of a list, like a tree's checked items or a command's
+      // pages, takes one value as a list of one, and nothing else that isn't
+      // a list. One that reads text itself, like a layout's "60,40", doesn't.
+      const listKey =
+        action !== "setValue" && /^set[A-Z]/.test(action)
+          ? action[3].toLowerCase() + action.slice(4)
+          : undefined
+      if (
+        listKey &&
+        Array.isArray(state[listKey]) &&
+        !Array.isArray(args[0]) &&
+        typeof entry.options?.[listKey] !== "function"
+      ) {
+        if (typeof args[0] !== "string") {
+          throw new Error(
+            `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes a list, not ${JSON.stringify(args[0]) ?? "nothing"}.`
+          )
+        }
+        args = [[args[0]], ...args.slice(1)]
+      }
       // The disabled items this step saw while it opened the list, if it did.
       let whileOpen: Set<string> | undefined
       const seeOpen = (found: Set<string>, open: Bound[]) => {
@@ -2440,10 +2624,20 @@ function createAgent(
       }
       const askToOpen = () => ask(args, targetsOf(args[0]), "make this change")
       // A value by its item's label, like "Germany (Frankfurt)" or an accordion's "Email", so the agent needn't look up the value first.
-      const label = typeof args[0] === "string" && fold(args[0])
+      // Empty text names no item of a closed list either, unless one's value is "".
+      const label =
+        typeof args[0] === "string" &&
+        (args[0] !== "" ||
+          (closed &&
+            !bound(instance).some(
+              (part) =>
+                (part.props as { value?: unknown } | undefined)?.value === ""
+            )))
+          ? fold(args[0])
+          : undefined
       const values = new Map<object, unknown>()
       const data =
-        label || Array.isArray(args[0])
+        label !== undefined || Array.isArray(args[0])
           ? dataOf(entry, instance, undefined, undefined, values)
           : undefined
       // An item's own value where it's an object, which its key in a step stands for.
@@ -2460,7 +2654,7 @@ function createAgent(
             : (part?.props as { value?: unknown } | undefined)?.value
         return value !== null && typeof value === "object" ? value : item.value
       }
-      if (label) {
+      if (label !== undefined) {
         const items =
           action === "setValue"
             ? await listItems(entry, instance, askToOpen, seeOpen)
@@ -2472,7 +2666,9 @@ function createAgent(
           args = [own(keyed), ...args.slice(1)]
         } else if (!keyed) {
           const name = `${entry.label ?? entry.component} (${entry.ref})`
-          const found = items.filter((item) => fold(item.label) === label)
+          const found = items.filter(
+            (item) => label && fold(item.label) === label
+          )
           if (found.length > 1) {
             throw new Error(
               `"${args[0]}" names ${found.length} items in ${name}: ${found.map((item) => item.value).join(", ")}. Use a value.`
@@ -2750,16 +2946,25 @@ function createAgent(
     stepped = { entry, secret }
     const failure = (error: unknown) =>
       secret ? "[redacted]" : messageOf(error)
+    const before = instance.get() as Record<string, unknown>
     // A set whose value stays as it was, and isn't what the step asked for,
-    // didn't take, like one a controlled component's parent turned down.
-    const setKey =
-      !press && /^set[A-Z]/.test(action)
-        ? action[3].toLowerCase() + action.slice(4)
-        : undefined
-    const was = setKey
-      ? (instance.get() as Record<string, unknown>)[setKey]
-      : undefined
+    // didn't take, like one a controlled component's parent turned down. A clear is a
+    // set to nothing, and an open or close a set of `open`, where that is true or false.
+    const goal = press
+      ? undefined
+      : /^set[A-Z]/.test(action)
+        ? { key: action[3].toLowerCase() + action.slice(4), value: args[0] }
+        : action === "clear"
+          ? { key: "value", value: null }
+          : !args.length &&
+              Object.hasOwn(openAfter, action) &&
+              typeof before.open === "boolean"
+            ? { key: "open", value: openAfter[action] }
+            : undefined
+    const setKey = goal?.key
+    const was = setKey ? before[setKey] : undefined
     let result: unknown
+    canceled.clear()
     try {
       result = asAgent(run)
     } catch (error) {
@@ -2770,6 +2975,8 @@ function createAgent(
         `${action} on ${entry.label ?? entry.component} (${entry.ref}) failed: [redacted]`
       )
     }
+    // Read before any wait, while another agent's step can't clear it.
+    const refused = canceled.get(entry.id)
     // Some calls settle later, like a popup's `open()`, which resolves once it
     // closes. One that fails before the step ends fails the step. One that
     // fails later is the page's, unhandled as if the page had made the call.
@@ -2789,7 +2996,7 @@ function createAgent(
     await frames()
     if (!press) {
       // A component's own work, like a button's action, finishes before the step does.
-      const settled = await settle(instance)
+      const settled = await settle([{ instance }])
       ended = true
       const failed =
         rejected ??
@@ -2812,19 +3019,22 @@ function createAgent(
           !entry.secret &&
           !!setKey &&
           setKey in state &&
-          isPlain(state[setKey]) &&
-          isPlain(args[0]) &&
+          isPlain(goal!.value) &&
+          // Nothing compares with any value, like a clear with a file input's files.
+          (isEmpty(goal!.value) || isPlain(state[setKey])) &&
           !differs(was, state[setKey]) &&
-          !sameValue(state[setKey], args[0])
+          !sameValue(state[setKey], goal!.value)
         )
       }
       // A parent can take a controlled value after work of its own, like a
       // React action, so one that stays gets about a second before it didn't take.
-      for (
-        let tries = 0;
-        tries < patience && stays() && !callerSignal?.aborted;
-        tries++
-      ) {
+      let tries = 0
+      for (; tries < patience && stays() && !callerSignal?.aborted; tries++) {
+        await frames()
+      }
+      // A late change renders after it takes, like a modal making the page
+      // behind it inert, and the next step must find the page that way.
+      if (tries && !stays()) {
         await frames()
       }
       const { step, min } = instance.get() as { step?: unknown; min?: unknown }
@@ -2848,8 +3058,9 @@ function createAgent(
               (value - (typeof min === "number" ? min : 0)) / (step as number)
             return Math.abs(along - Math.round(along)) > 1e-9
           })
+        const held = state[setKey!]
         throw new Error(
-          `${action} on ${entry.label ?? entry.component} (${entry.ref}) didn't take: it is still ${JSON.stringify(redact(entry, state[setKey!]) ?? null)}${off ? `, and ${steps}` : ""}.`
+          `${action} on ${entry.label ?? entry.component} (${entry.ref}) didn't take${isPlain(held) ? `: it is still ${JSON.stringify(redact(entry, held) ?? null)}` : ""}${off ? `, and ${steps}` : ""}.`
         )
       }
       // A number the component moved, like a slider's to its nearest step, isn't the one asked for.
@@ -2870,22 +3081,92 @@ function createAgent(
           `${action} on ${entry.label ?? entry.component} (${entry.ref}) took ${JSON.stringify(now)}, not ${JSON.stringify(args[0])}${steps && `: ${steps}`}. It is ${JSON.stringify(now)} now.`
         )
       }
+      // A change the app canceled, like a crop or an accordion's item, fails
+      // the step, unless the value already is what it asked for or the app
+      // makes a change itself a moment later.
+      const turnedDown =
+        goal && sameValue(now, goal.value) ? undefined : refused
+      // An expand or collapse with nowhere to go, like a leaf's expand or a
+      // panel that can't collapse, moved nothing. One already there did as asked.
+      const checks = instance.api as {
+        isExpanded?: (value: unknown) => boolean
+        isCollapsed?: (value: unknown) => boolean
+      }
+      // A panel the group doesn't have is neither, so either fails.
+      const has = (panel: unknown) => {
+        const { ids = [] } = instance.get() as { ids?: unknown[] }
+        return typeof panel === "number"
+          ? Number.isInteger(panel) && panel >= 0 && panel < ids.length
+          : ids.includes(panel)
+      }
+      const expanded =
+        result !== false || !/^(expand|collapse)$/.test(action)
+          ? undefined
+          : checks.isExpanded
+            ? checks.isExpanded(args[0])
+            : checks.isCollapsed
+              ? has(args[0])
+                ? !checks.isCollapsed(args[0])
+                : null
+              : undefined
+      const stuck = expanded !== undefined && expanded !== (action === "expand")
+      // A private component says nothing of what it holds, not even that it stayed.
+      if (
+        !secret &&
+        (turnedDown !== undefined ||
+          (result === false && moves.test(action)) ||
+          stuck)
+      ) {
+        // A page can turn a move down and make it itself a moment later, like
+        // a router that owns the page number, so it gets the same second.
+        const still = () => {
+          const state = instance.get() as Record<string, unknown>
+          return (
+            entries.get(entry.ref) === entry &&
+            Object.keys(state).every((key) =>
+              Object.is(state[key], before[key])
+            )
+          )
+        }
+        for (
+          let tries = 0;
+          tries < patience && still() && !callerSignal?.aborted;
+          tries++
+        ) {
+          await frames()
+        }
+        if (still()) {
+          const key =
+            turnedDown ??
+            stateKeys(entry, before).find(
+              (key) => key !== "open" && key in before
+            )
+          throw new Error(
+            `${action} on ${entry.label ?? entry.component} (${entry.ref}) changed nothing${key ? `: it is still ${JSON.stringify(redact(entry, before[key], key) ?? null)}` : ""}.`
+          )
+        }
+      }
       return { ref: entry.ref, result: result ?? null }
     }
     const pressed = press.opened
       ? `${press.pressed}, after opening ${entry.ref}`
       : press.pressed
-    // A button's action finishes before the step does, and a failed one fails the step.
+    // A button's or an item's action finishes before the step does, and a failed one fails the step.
     const settled = await settle(
-      [...entries.values()]
-        .map((entry) => entry.instance.deref())
-        .find(
-          (found) =>
-            found &&
-            bound(found).some(
-              (part) => part.slot === "root" && part.el === press.button
-            )
-        )
+      [...entries.values()].flatMap((entry) => {
+        const instance = entry.instance.deref()
+        return instance
+          ? bound(instance)
+              .filter(
+                (part) =>
+                  part.el === press.button && (part.slot === "root" || part.key)
+              )
+              .map((part) => ({
+                instance,
+                key: part.slot === "root" ? undefined : part.key,
+              }))
+          : []
+      })
     )
     ended = true
     if (settled.error != null) {

@@ -18,6 +18,7 @@ const documentedPackages = [
   "vue",
   "svelte",
   "web",
+  "angular",
   "effect",
 ]
 

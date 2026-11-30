@@ -180,6 +180,13 @@ const appleGlyphs: Record<string, string> = {
   End: "↘",
 }
 
+// Apple writes modifiers as ⌃⌥⇧⌘, in that order, whatever order the shortcut lists them.
+const appleModifiers = ["Control", "Alt", "Shift", "Meta"]
+const appleRank = (key: string) => {
+  const rank = appleModifiers.indexOf(key)
+  return rank === -1 ? appleModifiers.length : rank
+}
+
 const names: Record<string, string> = {
   Control: "Ctrl",
   Delete: "Del",
@@ -203,7 +210,10 @@ function formatShortcut(shortcut: string, apple = isApple()) {
   }
   const keys = aria.split("+")
   const text = apple
-    ? keys.map((key) => appleGlyphs[key] ?? key).join("")
+    ? keys
+        .sort((a, b) => appleRank(a) - appleRank(b))
+        .map((key) => appleGlyphs[key] ?? key)
+        .join("")
     : keys.map((key) => names[key] ?? key).join("+")
   return `\u2066${text}\u2069`
 }

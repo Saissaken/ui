@@ -37,6 +37,7 @@ import {
 } from "./popup"
 import { createParts, withElement } from "./create-parts"
 import {
+  copyProps,
   optionalBoolean,
   useHandle,
   usePart,
@@ -110,12 +111,7 @@ function defineDialogParts(
     { slots, emit }: SetupContext<typeof emits>
   ) => {
     provide(ContainerKey, () => props.container)
-    const dialog = usePrimitive(primitive, () => ({
-      ...(props as Record<string, any>),
-      container: undefined,
-      open:
-        (props as { open?: boolean }).open ??
-        (props as { modelValue?: boolean }).modelValue,
+    const callbacks = {
       onOpenChange: (open: boolean, details: OpenDetails) => {
         // The change event runs first, so canceling it also keeps v-model as it was.
         emit("openChange", open, details)
@@ -130,6 +126,13 @@ function defineDialogParts(
         emit("payloadChange", payload, details),
       onDismissAttempt: (details: DialogDismissAttemptDetails) =>
         emit("dismissAttempt", details),
+    }
+    const dialog = usePrimitive(primitive, () => ({
+      ...copyProps(props as Record<string, any>, "container"),
+      open:
+        (props as { open?: boolean }).open ??
+        (props as { modelValue?: boolean }).modelValue,
+      ...callbacks,
     }))
     useControllerEntry(() => props.controller, dialog)
     return () => slots.default?.()

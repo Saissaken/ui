@@ -14,6 +14,7 @@ import type {
 } from "../../foundation/kernel/primitive-types"
 import { sameValue } from "../../foundation/kernel/store"
 import { watchEarlier, watchers } from "../../foundation/kernel/watchers"
+import { labelElements } from "../../foundation/text/accessible-name"
 import {
   checkMarks,
   isOffLimits,
@@ -111,6 +112,8 @@ const placeOf = new WeakMap<AgentComponent, string[]>()
 const leftFrom = new WeakMap<AgentComponent, number>()
 const partsOf = new WeakMap<PrimitiveInstance, ReadonlyMap<string, Part>>()
 const optionsOf = new WeakMap<PrimitiveInstance, () => object>()
+// The key of each component whose change the app canceled in the agent's step.
+const canceled = new Map<string, string>()
 // What an agent's step changed on a key its component commits, like a
 // slider's value, with no commit since, and the value before the step.
 type Uncommitted = Map<string, { details: Details; from: unknown }>
@@ -341,10 +344,14 @@ function remember(entry: Entry, parts: Bound[]) {
   entries.set(ref, entry)
 }
 
+// The map can hold parts out of the kernel's order, like a trigger menu's
+// input made again after its list.
 function bound(instance: PrimitiveInstance) {
-  return [...(partsOf.get(instance)?.values() ?? [])].filter(
-    (part) => part.el?.isConnected
-  ) as Bound[]
+  return (
+    [...(partsOf.get(instance)?.values() ?? [])] as (Part & { rank?: number })[]
+  )
+    .filter((part) => part.el?.isConnected)
+    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)) as Bound[]
 }
 
 // The parts every step on a component touches: the ones with no key, and
@@ -417,9 +424,17 @@ function labelOf(parts: Bound[], entry?: Entry) {
       ? found[0].el
       : found.find((part) => !part.key)?.el
   }
+  // An item's label, like a tree's only one, names the item, not what holds it.
+  const ownLabel = () => {
+    const el = first("label")
+    const key = parts.find((part) => part.el === el)?.key
+    return parts.some((part) => part.slot === "item" && part.key === key)
+      ? undefined
+      : el
+  }
   const text = (el: Element | undefined) =>
     (el && textOf(el).slice(0, 80)) || undefined
-  const label = text(first("label"))
+  const label = text(ownLabel())
   if (label) {
     return label
   }
@@ -430,8 +445,8 @@ function labelOf(parts: Bound[], entry?: Entry) {
     return name
   }
   // Then its field's name, like a date picker's input labelled "Due date",
-  // before a heading that changes with what it shows, like "November 2026",
-  // and a step button before it. Not a search field in its popup, which comes and goes.
+  // before a heading that changes and a step button. Not a search field in its
+  // popup, which comes and goes, but one a sheet moved there with no trigger.
   const input =
     parts.find(
       (part) =>
@@ -439,7 +454,12 @@ function labelOf(parts: Bound[], entry?: Entry) {
         (part.slot === "control" && part.el.matches("input, textarea"))
     )?.el ?? fieldInput(entry)
   const popup = parts.find((part) => part.slot === "content")?.el
-  const field = input && !popup?.contains(input) && nameOf(input)
+  const header = parts.find((part) => part.slot === "header")?.el
+  const trigger = parts.some((part) => part.slot === "trigger")
+  const field =
+    input &&
+    (!popup?.contains(input) || (!trigger && header?.contains(input))) &&
+    nameOf(input)
   if (field) {
     return field
   }
@@ -478,6 +498,8 @@ function labelOf(parts: Bound[], entry?: Entry) {
   )
   for (const part of [
     ...parts.filter((part) => !part.key),
+    // A popup's content names it while hidden too, as React's keyless one does.
+    ...parts.filter((part) => trigger && part.key && part.el === popup),
     ...sole,
     ...keyed,
   ]) {
@@ -501,7 +523,8 @@ const headerRow = (row: Element) =>
         cell.localName === "th" || cell.getAttribute("role") === "columnheader"
     ))
 
-const regions = "[role=tabpanel], [role=region], [role=group], fieldset"
+const regions =
+  "[role=tabpanel], [role=region], [role=group], fieldset, section"
 
 // The names of the labelled regions a component is in, so two with one
 // label, like a switch under Email and under Slack, are told apart.
@@ -524,11 +547,20 @@ function sectionsOf(parts: Bound[]) {
 
 // The row a component is on, when it's on one that isn't a header's or its own.
 function rowElementOf(parts: Bound[]) {
-  const el = (
+  const around = (part: Bound | undefined) =>
+    part?.el?.closest("li, tr, [role=row], [role=listitem]")
+  const triggers = parts.filter((part) => part.slot === "trigger")
+  // A popup the rows share, like one delete dialog, is on the row it opened
+  // from, and on none while closed, so a step naming a row never reaches it.
+  let row = around(
     parts.find((part) => part.slot === "trigger" || part.slot === "root") ??
-    parts[0]
-  )?.el
-  const row = el?.closest("li, tr, [role=row], [role=listitem]")
+      parts[0]
+  )
+  if (new Set(triggers.map((part) => part.key)).size > 1) {
+    const open = triggers.filter((part) => part.el.hasAttribute("data-open"))
+    const rows = new Set((open.length ? open : triggers).map(around))
+    row = rows.size === 1 ? [...rows][0] : undefined
+  }
   if (!row || headerRow(row) || parts.some((part) => part.el.contains(row))) {
     return
   }
@@ -543,10 +575,7 @@ function rowOf(parts: Bound[]) {
   if (!row) {
     return
   }
-  const own = parts.flatMap(({ el }) => [
-    el,
-    ...((el as HTMLInputElement).labels ?? []),
-  ])
+  const own = parts.flatMap(({ el }) => [el, ...labelElements(el)])
   const words: string[] = []
   const walker = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -715,6 +744,11 @@ function install() {
   watchers.add = watch
   watchers.change = report
   watchers.commit = settle
+  watchers.cancel = (id, key, source) => {
+    if (source === "agent") {
+      canceled.set(id, key)
+    }
+  }
   watchEarlier()
 }
 
@@ -739,6 +773,7 @@ function elementsOf(ref: string) {
 export {
   bound,
   type Bound,
+  canceled,
   commitStep,
   componentLabel,
   elementsOf,

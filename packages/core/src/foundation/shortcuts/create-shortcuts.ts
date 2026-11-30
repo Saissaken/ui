@@ -99,7 +99,9 @@ function escapesLayerAbove(order: number) {
   const top = activeLayers()
     .filter((layer) => (layer.el?.ownerDocument ?? document) === document)
     .at(-1)
-  return !!top?.onEscape && (top.order ?? 0) > order
+  return (
+    !!top?.onEscape && top.takesEscape?.() !== false && (top.order ?? 0) > order
+  )
 }
 
 // The same keys on every platform, to tell conflicting registrations apart.

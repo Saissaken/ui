@@ -16,6 +16,16 @@ function warnAttributes(
   attrs: SetupContext["attrs"],
   read: string[] = []
 ) {
+  let hasExtra = false
+  for (const key in attrs) {
+    if (!read.includes(key)) {
+      hasExtra = true
+      break
+    }
+  }
+  if (!hasExtra) {
+    return
+  }
   const keys = Object.keys(attrs)
     .filter((key) => !read.includes(key))
     .join(", ")

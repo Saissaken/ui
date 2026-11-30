@@ -28,6 +28,12 @@ const parts = createParts(treePrimitive, {
 // The item the items in a group belong to.
 const ItemContext = React.createContext<string | null>(null)
 
+// A group the item can't see among its children, like one inside a component
+// of your own, says it's there. The server renders it as a leaf until then.
+const GroupContext = React.createContext<((present: boolean) => void) | null>(
+  null
+)
+
 // Element props that mean something else on a tree part.
 type Clashing =
   "value" | "defaultValue" | "defaultChecked" | "onChange" | "onSelect"
@@ -121,7 +127,7 @@ function Tree<Mode extends TreeMode = "single">({
 /**
  * An item. Put its text in a `TreeItemLabel` and its children in a
  * `TreeGroup`, which makes it a branch. Set `branch` for one whose children
- * load later, or whose group is inside a component of your own.
+ * load later.
  * @stable
  */
 function TreeItem({
@@ -134,21 +140,21 @@ function TreeItem({
 }: Omit<PartProps<"div", TreeItemState>, Clashing> &
   Omit<TreeItemProps, "parent">) {
   const parent = React.useContext(ItemContext)
+  const [grouped, setGrouped] = React.useState(false)
+  // A branch is one with a group among its children.
+  const found = typeof children !== "function" && hasChild(children, TreeGroup)
   const item = {
     value,
     parent,
-    // A branch is one with a group among its children.
-    branch:
-      branch ??
-      (typeof children === "function"
-        ? undefined
-        : hasChild(children, TreeGroup) || undefined),
+    branch: branch ?? (found || grouped || undefined),
     disabled,
     label,
   }
   return (
     <ItemContext.Provider value={value}>
-      {usePart(treePrimitive, "item", item, { ...props, children })}
+      <GroupContext.Provider value={found ? null : setGrouped}>
+        {usePart(treePrimitive, "item", item, { ...props, children })}
+      </GroupContext.Provider>
     </ItemContext.Provider>
   )
 }
@@ -175,7 +181,17 @@ const TreeItemCheckbox = parts.Checkbox
  * A branch's children. Rendered while the branch is expanded or animating closed.
  * @stable
  */
-const TreeGroup = parts.Group
+function TreeGroup(props: React.ComponentProps<typeof parts.Group>) {
+  const setGrouped = React.useContext(GroupContext)
+  React.useLayoutEffect(() => {
+    if (!setGrouped) {
+      return
+    }
+    setGrouped(true)
+    return () => setGrouped(false)
+  }, [setGrouped])
+  return <parts.Group {...props} />
+}
 
 /**
  * Renders data items. Used by data trees, and available for custom layouts.

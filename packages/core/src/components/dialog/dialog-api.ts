@@ -64,13 +64,23 @@ type Nesting = {
 // Open dialogs by their layer, so a dialog opened from inside another finds it.
 const dialogLayers = new WeakMap<Layer, Nesting>()
 
-// Every content part built on Dialog. Keys from one nested inside another
-// bubble through both, and only the innermost handles them.
-const ownContent = [
-  '[data-slot="dialog-content"]',
-  '[data-slot="alert-dialog-content"]',
-  '[data-slot="drawer-content"]',
-].join(",")
+// Every content element built on Dialog, by element, since an author's
+// `render` can give one its own `data-slot`. Keys from one nested inside
+// another bubble through both, and only the innermost handles them.
+const contents = new WeakSet<Element>()
+
+function ownsKey(el: Element, event: Event) {
+  for (
+    let node = event.target as Element | null;
+    node;
+    node = node.parentElement
+  ) {
+    if (contents.has(node)) {
+      return node === el
+    }
+  }
+  return false
+}
 
 // What a running action lets close the dialog: the controller, the action
 // itself, and the dialog it's nested in.
@@ -192,14 +202,11 @@ function dialogApiBody(
       role: alert ? "alertdialog" : "dialog",
       rules: (core) => ({
         persistent: () => resolveElements(options().persistentElements),
+        // A non-modal dialog closes on Escape only while focus is inside it.
+        takesEscape: () =>
+          modal() !== false ||
+          !!core.popup.element()?.contains(activeElement()),
         onEscape(event) {
-          // A non-modal dialog closes on Escape only while focus is inside it.
-          if (
-            modal() === false &&
-            !core.popup.element()?.contains(activeElement())
-          ) {
-            return
-          }
           core.control.hide({ reason: "escape-key", event })
         },
         onShow(layer) {
@@ -391,5 +398,6 @@ export {
   dialogApi,
   type DialogState,
   dialogRefusal,
-  ownContent,
+  contents,
+  ownsKey,
 }

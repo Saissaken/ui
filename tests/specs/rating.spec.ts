@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright"
 import type { Locator, Page } from "@playwright/test"
 import { expect, lastAction, test } from "../fixtures"
 
@@ -166,6 +167,21 @@ test.describe("read-only", () => {
     await expect(average.getByRole("radio")).toHaveCount(0)
     expect(await fills(average)).toEqual([1, 1, 1, 1, 0.2])
     await expect(items(average).nth(4)).toHaveAttribute("data-partial", "")
+  })
+
+  test("a read-only rating holds nothing focusable, as an image must", async ({
+    page,
+    open,
+  }) => {
+    await open("rating")
+    const average = page.getByRole("img", {
+      name: "Average rating: 4.2 out of 5",
+    })
+    await expect(average).toBeVisible()
+    const results = await new AxeBuilder({ page })
+      .include('[data-slot="rating"][role="img"]')
+      .analyze()
+    expect(results.violations.map((violation) => violation.id)).toEqual([])
   })
 })
 

@@ -77,7 +77,7 @@ The group owns which toggles are pressed, so a toggle's own `pressed` and `defau
 
 ## Single Selection
 
-Without `multiple`, pressing a toggle unpresses the others. Pressing the pressed toggle again clears the selection, unless you set `deselectable="false"`, as this alignment group does. `deselectable` doesn't choose an initial value for you, so pair it with `default-value`.
+Without `multiple`, pressing a toggle unpresses the others. Pressing the pressed toggle again clears the selection, unless you set `deselectable="false"`, as this alignment group does. `deselectable` doesn't choose an initial value for you, so pair it with `default-value`. It only limits what people can do: the element's `api.setValue([])` still clears the group.
 
 <ComponentExample
   name="toggle/group-single"

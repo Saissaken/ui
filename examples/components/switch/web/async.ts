@@ -19,8 +19,8 @@ function mount(root: HTMLElement) {
   let saving = false
 
   backups.addEventListener("checkedchange", (event) => {
-    const { value, reason } = event.detail
-    if (reason === "imperative") {
+    const { value, reason, source } = event.detail
+    if (reason === "imperative" && source !== "agent") {
       return
     }
     event.preventDefault()

@@ -54,6 +54,28 @@ describe("image cropper", () => {
     })
   })
 
+  test.each([
+    { x: 10, y: 10 },
+    {},
+    "10,10,100,100",
+    [10, 10, 100, 100],
+    5,
+    { x: 10, y: 10, width: Number.NaN, height: 100 },
+  ])("setCrop throws for %j and keeps the crop", (value) => {
+    const onCropChange = vi.fn()
+    const cropper = make({ onCropChange })
+    load(cropper, 640, 420)
+    const crop = cropper.api.getCrop()
+    onCropChange.mockClear()
+    expect(() =>
+      cropper.api.setCrop(
+        value as unknown as Parameters<typeof cropper.api.setCrop>[0]
+      )
+    ).toThrow(TypeError)
+    expect(cropper.api.getCrop()).toBe(crop)
+    expect(onCropChange).not.toHaveBeenCalled()
+  })
+
   test("setCrop of the crop it has changes nothing, and a rounded crop stays inside the image", () => {
     const onCropChange = vi.fn()
     const cropper = make({ aspectRatio: 16 / 9, onCropChange })

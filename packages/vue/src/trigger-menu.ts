@@ -186,10 +186,7 @@ const TriggerMenuContent = withElement(
       usePlaceContent()
       const menu = useTriggerMenu()
       const inherited = inject(ContainerKey, () => undefined)
-      const content = () => {
-        const { container, ...content } = props
-        return content
-      }
+      const content = () => copyProps(props, "container")
       const part = usePart(menu, "content", content, undefined, {
         tag: "div",
         children: (state) =>

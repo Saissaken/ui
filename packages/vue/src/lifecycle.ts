@@ -1,10 +1,12 @@
 import {
   getCurrentInstance,
+  getCurrentScope,
   onActivated,
   onDeactivated,
   shallowRef,
   watch,
   type ComponentInternalInstance,
+  type ShallowRef,
   type SuspenseBoundary,
 } from "vue"
 
@@ -37,19 +39,35 @@ type PartRef = (el: HTMLElement | null) => void
  */
 function useBindings() {
   const bound = new Map<PartRef, HTMLElement>()
-  const isAway = useKeptAway()
-  // Follows `isAway` once Vue has updated the page. A popup binds only once
-  // Vue has moved it back into its container, since a browser takes a popover
-  // out of the top layer when it moves, so refs Vue calls before then wait.
-  let isReleased = isAway.value
-  watch(
-    isAway,
-    () => {
-      isReleased = isAway.value
-      bound.forEach((el, ref) => ref(isReleased ? null : el))
-    },
-    { flush: "post" }
-  )
+  const scope = getCurrentScope()
+  // A browser takes a popover out of the top layer when it moves, so a popup
+  // binds only once Vue has moved it back, after the page updates. The watcher
+  // is made on the first KeepAlive transition, so other trees pay for none.
+  let isReleased = inDeactivatedPage(getCurrentInstance())
+  let isAway: ShallowRef<boolean> | undefined
+  const setAway = (next: boolean) => {
+    if (!isAway) {
+      const state = shallowRef(isReleased)
+      isAway = state
+      const setup = () =>
+        watch(
+          state,
+          () => {
+            isReleased = state.value
+            bound.forEach((el, ref) => ref(isReleased ? null : el))
+          },
+          { flush: "post" }
+        )
+      if (scope) {
+        scope.run(setup)
+      } else {
+        setup()
+      }
+    }
+    isAway.value = next
+  }
+  onDeactivated(() => setAway(true))
+  onActivated(() => setAway(false))
   // Cached, so a part's ref stays the same across renders and Vue never
   // detaches it. One per component rendering the part, since a part can move
   // to another component in one update, like a command whose group is keyed

@@ -39,6 +39,22 @@ const reserveId = (id: string) => {
 const isToken = (segment: string | Token | undefined): segment is Token =>
   typeof segment === "object" && segment !== null
 
+// A value from outside the types, like an agent's, is checked before anything
+// changes: a token without its text breaks every render after it.
+function checkValue(value: unknown) {
+  const valid = (segment: unknown) =>
+    typeof segment === "string" ||
+    (isToken(segment as Token) &&
+      ["type", "value", "label"].every(
+        (key) => typeof (segment as Record<string, unknown>)[key] === "string"
+      ))
+  if (!Array.isArray(value) || !value.every(valid)) {
+    throw new TypeError(
+      "A token input's value is a list of text and tokens, each token with a type, a value and a label."
+    )
+  }
+}
+
 /**
  * Merges adjacent strings, drops empty ones and gives tokens without one an id. Tokens that have an id keep their identity, except one repeating an earlier token's id, which gets a new one.
  */
@@ -336,6 +352,7 @@ function fromText(text: string, codec: TokenCodec = defaultCodec) {
 }
 
 export {
+  checkValue,
   defaultCodec,
   fromText,
   isToken,

@@ -18,7 +18,7 @@
     controller={backups}
     aria-busy={saving}
     onCheckedChange={(next, details) => {
-      if (details.reason === "imperative") {
+      if (details.reason === "imperative" && details.source !== "agent") {
         return
       }
       details.cancel()

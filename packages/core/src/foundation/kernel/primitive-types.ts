@@ -633,6 +633,8 @@ type PrimitiveInstance = {
   /** @internal Switches on a feature, for the parts our components ship. */
   use: (feature: Feature) => void
   preview: (options: any) => object | undefined
+  /** @internal Whether it derives state, which `preview` of its first options can hold. */
+  derives: boolean
   /**
    * Runs `read` with the instance's state reading as `state`, like a preview a
    * framework renders, and the parts in `around`, by slot, reading as those props.

@@ -311,7 +311,13 @@ function createVirtualizer(options: VirtualizerOptions) {
     const above = !!scroller && (starts[index] ?? 0) + margin() < offset
     const change = size - sizeOf(index)
     sizes.set(key, size)
-    dirty = true
+    // Only the rows after this one move, so a measurement reads no keys.
+    if (index < starts.length) {
+      for (let i = index + 1; i < starts.length; i++) {
+        starts[i] += change
+      }
+      total += change
+    }
     if (above && scroller) {
       if (options.horizontal) {
         scroller.scrollLeft += change

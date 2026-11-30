@@ -85,7 +85,7 @@ Wrap an option's content in its label to make the whole card clickable. `:has([d
 
 ## Fieldset and Legend
 
-Use `FieldSet` and `FieldLegend` to describe a set of choices together. Connect the group to the legend with `aria-labelledby`, and to the description with `aria-describedby`.
+Use `FieldSet` and `FieldLegend` to describe a set of choices together. The legend names the group, so it needs no label of its own. Connect the group to the description with `aria-describedby`.
 
 <ComponentExample
   name="radio/legend"

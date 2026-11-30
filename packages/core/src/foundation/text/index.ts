@@ -5,6 +5,7 @@ export {
   accessibleName,
   apart,
   hasAccessibleName,
+  labelElements,
   namedByContent,
   roleOf,
 } from "./accessible-name"

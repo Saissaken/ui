@@ -2,9 +2,9 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import path from "node:path"
 import type { Plugin } from "vite"
 
-// Answers /__ssr?fixture=&framework=<svelte|vue|effect>&url= for the *-ssr
-// fixtures, rendered in Node so markup uses Node's ICU as a real server's
-// does. Dev loads the renderer through Vite; preview, used by CI, dist-ssr.
+// Answers /__ssr?fixture=<name>&framework=<name>&url=<page url> with the
+// fixture rendered in Node, as a real server would, for the *-ssr fixtures.
+// Development loads the renderer through Vite. Preview loads dist-ssr's build.
 type Renderer = {
   renderFixture: (fixture: string, url: string) => Promise<string>
 }
@@ -12,6 +12,7 @@ type Renderer = {
 const renderers: Record<string, string> = {
   svelte: "/src/ssr.ts",
   vue: "/src/ssr/vue.ts",
+  angular: "/src/ssr/angular.ts",
   effect: "/src/ssr/effect.ts",
 }
 

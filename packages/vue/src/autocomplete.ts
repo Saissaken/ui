@@ -275,10 +275,7 @@ const AutocompleteContent = withElement(
       usePlaceContent()
       const autocomplete = useAutocomplete()
       const inherited = inject(ContainerKey, () => undefined)
-      const content = () => {
-        const { container, ...content } = props
-        return content
-      }
+      const content = () => copyProps(props, "container")
       const header = useSheetHeader(autocomplete)
       const part = usePart(autocomplete, "content", content, undefined, {
         tag: "div",

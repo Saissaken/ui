@@ -141,11 +141,15 @@ function defineComboboxElements() {
         adoptDefaultValue(el, target.items, api)
         // Setting `items` renders the chips again.
         renderChips(target, api, { force: true })
-        renderData(target, api)
+        if (target.items || generated.has(el)) {
+          renderData(target, api)
+        }
         // Chips and data items follow the value and the text.
         return subscribe(() => {
           renderChips(target, api)
-          renderData(target, api)
+          if (target.items || generated.has(el)) {
+            renderData(target, api)
+          }
         })
       },
     },

@@ -41,6 +41,21 @@ function specsThatSkip(framework: string) {
   })
 }
 
+/**
+ * The fixtures all five frameworks have, like "menu", for a spec that reads
+ * each of them. Perf pages and the leak page are left out: they measure work,
+ * with hundreds of components on a page.
+ */
+function sharedFixtures() {
+  return readdirSync(fixtureRoot).filter(
+    (fixture) =>
+      !/-perf$|^leaks$/.test(fixture) &&
+      ["react", "vue", "web", "svelte", "solid"].every((framework) =>
+        hasFixture(fixture, framework)
+      )
+  )
+}
+
 // Each spec file and the fixtures it opens, read once per process.
 let opened: { file: string; fixtures: string[] }[] | undefined
 function specFixtures() {
@@ -66,4 +81,15 @@ const countGates = "**/*.counts.spec.ts"
 /** Leak specs, which read the heap through the Chrome DevTools Protocol. */
 const leakSpecs = "**/leaks.spec.ts"
 
-export { countGates, hasFixture, kitchenSinks, leakSpecs, specsThatSkip }
+/** The agent rules, which compare the frameworks' own pages, so the data, SSR and engine projects would only repeat them. */
+const agentRules = "**/agent.rules.spec.ts"
+
+export {
+  agentRules,
+  countGates,
+  hasFixture,
+  kitchenSinks,
+  leakSpecs,
+  sharedFixtures,
+  specsThatSkip,
+}

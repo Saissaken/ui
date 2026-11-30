@@ -1,5 +1,6 @@
 import { later } from "../kernel/bound-keys"
 import type { Store } from "../kernel/store"
+import { labelElements } from "../text/accessible-name"
 
 // How the field is named when no label part names it. A list labelled by the
 // input itself would be named by the text typed in it.
@@ -10,7 +11,7 @@ function fieldNameOf(el: HTMLElement, id: string) {
   if (labelledBy && labelledBy !== `${id}-label`) {
     return { labelledBy }
   }
-  const labels = [...((el as HTMLInputElement).labels ?? [])]
+  const labels = labelElements(el)
     .map((label) => label.id)
     .filter(Boolean)
   if (labels.length) {

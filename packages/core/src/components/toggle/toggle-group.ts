@@ -97,7 +97,8 @@ type ToggleGroupOptions<T extends string = string> = {
   multiple?: boolean
   /**
    * Whether the pressed toggle can be unpressed when only one may be pressed.
-   * With `false`, one toggle stays pressed once any is. Ignored with `multiple`.
+   * With `false`, one toggle stays pressed once any is, though `setValue([])`
+   * still clears it. Ignored with `multiple`.
    * @defaultValue true
    */
   deselectable?: boolean
@@ -282,7 +283,9 @@ function toggleGroupApiBody(
       const order = ordered().map((item) => item.key)
       return change(
         "value",
-        store.get().multiple ? inOrder(value, order) : value.slice(0, 1),
+        store.get().multiple
+          ? inOrder([...new Set(value)], order)
+          : value.slice(0, 1),
         {
           reason,
           event,
@@ -290,7 +293,9 @@ function toggleGroupApiBody(
       )
     },
     isPressed,
+    // A value none of the toggles on the page has is one a person can't press.
     toggle: (value: string, details: ToggleGroupChangeOptions = {}) =>
+      (isPressed(value) || !ordered().length || !!items.get(value)) &&
       press(value, !isPressed(value), details),
     focus(value?: string) {
       if (value !== undefined) {

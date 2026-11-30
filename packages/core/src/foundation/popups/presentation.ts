@@ -35,7 +35,9 @@ type SheetConfig = AttachConfig & {
 
 let loading: Promise<typeof import("./sheet-presentation")> | undefined
 const load = () => (loading ??= import("./sheet-presentation"))
-const matches = (query: string) => isBrowser && matchMedia(query).matches
+// Test environments like jsdom have a window without `matchMedia`.
+const matches = (query: string) =>
+  isBrowser && typeof matchMedia === "function" && matchMedia(query).matches
 
 /**
  * A popup's presentation, kept in its state as `presentation`. Call `open()`

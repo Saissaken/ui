@@ -113,7 +113,10 @@ test.describe("announcements", { tag: "@enhancement" }, () => {
     await page
       .getByRole("combobox", { name: "Country" })
       .pressSequentially("zz")
-    await expect(announced(page, "No results")).toBeAttached()
+    await expect(announced(page, "No countries found")).toBeAttached()
+    // The empty part says it, so the count waits out its delay and stays quiet.
+    await page.waitForTimeout(1000)
+    await expect(announced(page, "No results")).toHaveCount(0)
   })
 
   test("autocomplete and searchable select announce counts too", async ({

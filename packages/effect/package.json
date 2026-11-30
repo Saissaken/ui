@@ -1,6 +1,6 @@
 {
   "name": "@ui-sdk/effect",
-  "version": "0.1.0-beta.19",
+  "version": "0.1.0-beta.20",
   "description": "UI SDK for Effect UI.",
   "keywords": [
     "effect",
@@ -399,7 +399,7 @@
     "effect": "^4.1.4"
   },
   "devDependencies": {
-    "@effect/ui": "file:../../vendor/effect-ui-c9f4f6e.tgz",
+    "@effect/ui": "file:../../vendor/effect-ui-6679263.tgz",
     "@types/node": "^26.6.4",
     "@ui-sdk/core": "workspace:*",
     "effect": "^4.1.6",

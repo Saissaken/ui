@@ -93,7 +93,7 @@ function Tree<Mode extends TreeMode = "single">(props: TreeProps<Mode>) {
 /**
  * An item. Put its text in a `TreeItemLabel` and its children in a
  * `TreeGroup`, which makes it a branch. Set `branch` for one whose children
- * load later, or whose group is inside a component of your own.
+ * load later.
  * @stable
  */
 function TreeItem(

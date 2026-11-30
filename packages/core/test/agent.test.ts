@@ -25,6 +25,7 @@ import { menu } from "../src/components/menu/menu"
 import { numberInput } from "../src/components/number-input/number-input"
 import { pagination } from "../src/components/pagination/pagination"
 import { passwordInput } from "../src/components/password-input/password-input"
+import { meter } from "../src/components/meter/meter"
 import { progress } from "../src/components/progress/progress"
 import { attrs, bind, partState } from "../src/foundation/kernel/part"
 import { definePrimitive } from "../src/foundation/kernel/primitive"
@@ -1858,6 +1859,28 @@ describe("agent", () => {
     })
   })
 
+  test.each([
+    ["progress", progress],
+    ["meter", meter],
+  ] as const)(
+    "expect checks a %s's reading, the value the snapshot shows",
+    async (_, create) => {
+      const agent = createAgent()
+      const instance = create({ id: "storage", value: 60 })
+      const el = document.body.appendChild(document.createElement("div"))
+      el.setAttribute("aria-label", "Storage")
+      cleanups.push(bind(instance.part("root"), el), () => instance.destroy())
+      const held = await agent.act({
+        steps: [{ ref: "Storage", action: "expect", args: [60] }],
+      })
+      expect(held.error).toBeUndefined()
+      const other = await agent.act({
+        steps: [{ ref: "Storage", action: "expect", args: [40] }],
+      })
+      expect(other.error?.message).toMatch(/Storage \(c\d+\) is 60, not 40\./)
+    }
+  )
+
   test("a step without a ref or an action fails with a message the model can act on", async () => {
     const agent = createAgent()
     mountCheckbox({ id: "terms" })
@@ -2022,6 +2045,31 @@ describe("agent", () => {
     )
     expect(await set([3, 7])).toMatchObject({ ok: true })
     expect(instance.get().value).toEqual([3, 7])
+  })
+
+  test.each([
+    ["text", ["a", "b"]],
+    ["one number", [3]],
+    ["one number alone", 3],
+    ["three numbers", [1, 3, 5]],
+  ])("a range slider refuses %s and keeps its thumbs", async (_, value) => {
+    const agent = createAgent()
+    const instance = slider({
+      id: "price",
+      min: 0,
+      max: 10,
+      defaultValue: [2, 6],
+    })
+    const root = document.body.appendChild(document.createElement("div"))
+    root.setAttribute("aria-label", "Price")
+    cleanups.push(bind(instance.part("root"), root), () => instance.destroy())
+    const result = await agent.act({
+      steps: [{ ref: "Price", action: "setValue", args: [value] }],
+    })
+    expect(result.error?.message).toMatch(
+      /^setValue on Price \(c\d+\) takes a list of 2 numbers, one for each thumb\.$/
+    )
+    expect(instance.get().value).toEqual([2, 6])
   })
 
   test("a private field a callback keeps as it is passes a right guess and a wrong one alike", async () => {
@@ -5123,8 +5171,8 @@ describe("agent act behind a closed tab or section", () => {
     expect(screen.map((component) => [component.label, component.row])).toEqual(
       [
         ["Notes", undefined],
-        [undefined, "Jane"],
         ["Plan", undefined],
+        [undefined, "Jane"],
         [undefined, "Jane"],
       ]
     )
@@ -5496,8 +5544,8 @@ describe("agent act behind a closed tab or section", () => {
       steps: [
         {
           changes: [
-            { component: "pagination", key: "page", value: 3 },
             { label: "Order 3", key: "checked", value: true },
+            { component: "pagination", key: "page", value: 3 },
           ],
         },
       ],

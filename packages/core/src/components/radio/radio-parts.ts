@@ -4,6 +4,7 @@ import {
   hiddenInputStyle,
   isDisabled,
   nameFromLabels,
+  nameFromLegend,
   valueMissingMessage,
 } from "../../foundation/forms/form"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
@@ -71,7 +72,9 @@ function bindRadioGroup(
   el.addEventListener("click", onClick)
   el.addEventListener("focusin", onFocusIn)
   doc.addEventListener("pointerdown", onPointerDown, true)
+  const unname = nameFromLegend(el)
   return () => {
+    unname()
     unbind()
     el.removeEventListener("click", onClick)
     el.removeEventListener("focusin", onFocusIn)

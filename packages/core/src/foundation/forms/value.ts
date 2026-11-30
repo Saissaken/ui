@@ -17,6 +17,13 @@ function prototypeValue(el: TextControl) {
   return Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!
 }
 
+// An element still in a template's inert document, before it's in the page,
+// listens on the page's document, where its form will be.
+function pageDocument(el: Element) {
+  const doc = el.ownerDocument
+  return doc.defaultView ? doc : (globalThis.document ?? doc)
+}
+
 // Runs once a form reset has put every control back, unless it was canceled.
 // The reset event fires before the controls reset, and when the user pressed
 // the button, microtasks run in between, so this waits a task.
@@ -147,11 +154,12 @@ function intercept(el: TextControl) {
       afterReset(event, () => notify(el, "reset"))
     }
   }
+  const doc = pageDocument(el)
   el.addEventListener("input", onInput)
-  el.ownerDocument.addEventListener("reset", onReset, true)
+  doc.addEventListener("reset", onReset, true)
   restores.set(el, () => {
     el.removeEventListener("input", onInput)
-    el.ownerDocument.removeEventListener("reset", onReset, true)
+    doc.removeEventListener("reset", onReset, true)
     if (Object.getOwnPropertyDescriptor(el, "value")?.set === wrapper.set) {
       unwrap()
       wrapped.delete(el)
@@ -174,6 +182,7 @@ function keepsValueOnReset(value: unknown, defaultValue: unknown) {
 export {
   afterReset,
   keepsValueOnReset,
+  pageDocument,
   type TextControl,
   type ValueSource,
   watchValue,

@@ -1,5 +1,12 @@
 # @ui-sdk/vue
 
+## 0.1.0-beta.20
+
+### Patch Changes
+
+- 438e5a9: Vue components do less work as they mount and update, which speeds up pages with many parts, like long lists and menus.
+- Updated @ui-sdk/core to 0.1.0-beta.20
+
 ## 0.1.0-beta.19
 
 ### Patch Changes

@@ -181,6 +181,20 @@ function createGridFocus<State extends object>(
     return cell
   }
 
+  // The grid's first allowed cell, or its last, searched row by row, since a
+  // year grid's last row or a month's first may not be full.
+  function end(forward: boolean) {
+    const rows = options.rows()
+    const col = forward ? -1 : options.cols()
+    for (let i = 0; i < rows; i++) {
+      const row = forward ? i : rows - 1 - i
+      const cell = step({ row, col }, 0, forward ? 1 : -1)
+      if (cell.col !== col) {
+        return cell
+      }
+    }
+  }
+
   // A cell whose part's props hold its row and column is where it last
   // rendered, since a keyed cell can move and keep its element without binding
   // again. Any other element stays where it joined.
@@ -312,12 +326,10 @@ function createGridFocus<State extends object>(
       } else if (event.key === "ArrowRight" && !ctrl) {
         to = step(from, 0, rtl ? -1 : 1)
       } else if (event.key === "Home") {
-        to = ctrl
-          ? step({ row: -1, col: 0 }, 1, 0)
-          : step({ row: from.row, col: -1 }, 0, 1)
+        to = ctrl ? end(true) : step({ row: from.row, col: -1 }, 0, 1)
       } else if (event.key === "End") {
         to = ctrl
-          ? step({ row: last.row + 1, col: last.col }, -1, 0)
+          ? end(false)
           : step({ row: from.row, col: last.col + 1 }, 0, -1)
       } else if (event.key === "PageUp") {
         to = step(

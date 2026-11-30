@@ -43,7 +43,7 @@ Toggles that share one value, with one tab stop and arrow keys between them.
     defaultValue?: T[]
     /** Whether several toggles can be pressed at once. Otherwise pressing one unpresses the others. */
     multiple?: boolean
-    /** Whether the pressed toggle can be unpressed when only one may be pressed. With `false`, one toggle stays pressed once any is. Ignored with `multiple`. */
+    /** Whether the pressed toggle can be unpressed when only one may be pressed. With `false`, one toggle stays pressed once any is, though `setValue([])` still clears it. Ignored with `multiple`. */
     deselectable?: boolean
     /** Stops every toggle from being pressed. They stay focusable with `aria-disabled`, so the group keeps its tab stop and stays discoverable. */
     disabled?: boolean

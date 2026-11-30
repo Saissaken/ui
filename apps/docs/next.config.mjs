@@ -15,6 +15,7 @@ const frameworks = [
   "svelte",
   "web-components",
   "solid",
+  "angular",
   "effect",
 ]
 

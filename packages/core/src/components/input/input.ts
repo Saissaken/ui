@@ -438,7 +438,7 @@ const inputGroupPrimitive = /* @__PURE__ */ definePrimitive({
         }
         // Frameworks may render the field after the group binds, or swap it.
         const find = () => {
-          // The first find waits a microtask, which may run after an unbind.
+          // The find a microtask runs may come after an unbind.
           if (!active) {
             return
           }
@@ -464,6 +464,7 @@ const inputGroupPrimitive = /* @__PURE__ */ definePrimitive({
           ]
           update()
         }
+        find()
         queueMicrotask(find)
         const children = new MutationObserver(find)
         children.observe(el, { childList: true, subtree: true })

@@ -43,16 +43,18 @@ import {
 } from "solid-js"
 import { MenubarContext } from "./menubar-context"
 import {
+  noContainer,
   renderPopup,
+  resolvePopupContainer,
   sheetViewport,
   useControllerEntry,
   useControllerTarget,
-  usePopupContainer,
   type PopupContainer,
 } from "./popup"
 import {
   createChildFlag,
   createParts,
+  mayHaveProp,
   providePrimitive,
   renderStatic,
   rootScope,
@@ -129,12 +131,11 @@ const Menu = /* @__PURE__ */ rootScope(function Menu(props: MenuProps) {
   ) {
     useControllerEntry(() => props.controller, menu)
   }
-  const hasData = untrack(
-    () => !isStatic(props, "items") || props.items != null
-  )
+  const hasData = mayHaveProp(props, "items")
   const ownContent = hasData ? createChildFlag() : undefined
+  const hasContainer = mayHaveProp(props, "container", true)
   menuMeta.set(menu, {
-    container: () => props.container,
+    container: hasContainer ? () => props.container : noContainer,
     apple: appleSignal(menu),
     setOwnContent: ownContent?.[1],
   })
@@ -363,8 +364,9 @@ function renderMenuContent<Payload = unknown>(
         if (nested) {
           return element()
         }
-        const target = usePopupContainer(
-          () => props.container ?? meta?.container?.()
+        const target = resolvePopupContainer(
+          props,
+          meta?.container ?? noContainer
         )
         return renderPopup(() => sheetViewport(menu, element), target)
       })()}

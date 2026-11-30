@@ -16,7 +16,7 @@ Everything you need to work on ui-sdk, for people and agents alike. Start with t
 
 ## The repo
 
-- `packages/core`: the behaviors, primitives and kernel, with no framework, and in `skills/` the skill that ships to people building with ui-sdk (`ui-sdk`). `packages/react`, `vue`, `svelte`, `solid`, `web` and `effect` render them.
+- `packages/core`: the behaviors, primitives and kernel, with no framework, and in `skills/` the skill that ships to people building with ui-sdk (`ui-sdk`). `packages/react`, `vue`, `svelte`, `solid`, `web`, `angular` and `effect` render them.
 - `apps/docs`: the docs site, which also serves the compiled examples.
 - `apps/playground`: the fixtures the browser specs open, one folder per component and framework.
 - `examples`: every docs example, in every framework, compiled by Vite into `apps/docs/public/examples`.
@@ -26,13 +26,13 @@ Everything you need to work on ui-sdk, for people and agents alike. Start with t
 
 ## Where things stand
 
-Every component in `packages/core/src/components/` ships in all six frameworks: React, Vue, Svelte 5, Solid 2, web components and Effect UI. Each has specs, a kitchen sink, docs and examples in every framework. Finishing what exists comes before new components.
+Every component in `packages/core/src/components/` ships in seven frameworks: React, Vue, Svelte 5, Solid 2, web components, Angular and Effect UI. Each has specs, docs and examples in every framework, and a kitchen sink in React, Vue and web components. Finishing what exists comes before new components.
 
 ## How we work
 
 - **Small steps, each green.** A change ships with the tests that prove it, and a fix with the test that fails without it.
 - **Behavior first, then looks.** Core decides behavior; examples decide how it looks.
-- **Start from a component that exists.** A new component copies Menu or Tabs, or Popover when it opens a popup: core, the six adapters, the playground fixtures and kitchen sink, the specs, the examples and one docs page per framework.
+- **Start from a component that exists.** A new component copies Menu or Tabs, or Popover when it opens a popup: core, the seven adapters, the playground fixtures and kitchen sink, the specs, the examples and one docs page per framework.
 - **One shape everywhere.** Every component follows the same composable shape, and every framework gets the same contract. When something is right for one component or framework and not the rest, the shape is wrong.
 - **Ask before changing what users see.** A public API's name or shape, a new component, a new dependency or a change to a principle needs a maintainer's sign-off. Internal layout, tests and tooling don't.
 - **Parallel sessions** each get their own git worktree and their own ports, and run tests through `scripts/test-slot.sh`.

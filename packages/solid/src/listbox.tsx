@@ -103,7 +103,7 @@ const Listbox = /* @__PURE__ */ rootScope(function Listbox<
         joinField(field, rest, "div"),
         "div"
       )}
-      {formInputs(listbox, () => props.multiple)}
+      {formInputs(listbox, props)}
     </>
   )
 })

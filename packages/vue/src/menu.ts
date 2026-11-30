@@ -81,6 +81,9 @@ const ItemKey: InjectionKey<
     group?: string
   }
 > = Symbol("menu-item")
+// A radio group's controlled value, which its items' indicators read.
+const RadioValueKey: InjectionKey<() => string | null | undefined> =
+  Symbol("menu-radio-value")
 
 type OpenDetails = ChangeDetails<MenuOpenChangeReason>
 type PayloadDetails = ChangeDetails<MenuPayloadChangeReason>
@@ -143,11 +146,7 @@ const Menu = /* @__PURE__ */ renderless(
       const menubar = inject(MenubarKey, null)
       // A menu inside this one's content is no item of the menubar.
       provide(MenubarKey, null)
-      const menu = usePrimitive(menuPrimitive, () => ({
-        ...copyProps(props),
-        open: orModel(props.open, props.modelValue),
-        container: undefined,
-        menubar: menubar ? () => menubar.api : undefined,
+      const callbacks = {
         onOpenChange: (open: boolean, details: OpenDetails) => {
           // The change event runs first, so canceling it also keeps v-model as it was.
           emit("openChange", open, details)
@@ -169,6 +168,12 @@ const Menu = /* @__PURE__ */ renderless(
         ) => emit("checkedChange", checked, details),
         onValueChange: (value: string, details: MenuValueChangeDetails) =>
           emit("valueChange", value, details),
+      }
+      const menu = usePrimitive(menuPrimitive, () => ({
+        ...copyProps(props, "container"),
+        open: orModel(props.open, props.modelValue),
+        menubar: menubar ? () => menubar.api : undefined,
+        ...callbacks,
       }))
       useControllerEntry(() => props.controller, menu)
       const placed = usePlacedContent()
@@ -301,10 +306,7 @@ const MenuContent = withPayload(
         const menu = useMenu()
         const fromRoot = inject(ContainerKey, () => undefined)
         const target = usePopupContainer(() => props.container ?? fromRoot())
-        const position = () => {
-          const { container, ...position } = props
-          return position
-        }
+        const position = () => copyProps(props, "container")
         const part = usePart(menu, "content", position)
         // Submenus render inside their parent's popup. Read once, since the
         // render would otherwise run again for every change to the menu's state.
@@ -398,7 +400,15 @@ const MenuCheckboxItem = /* @__PURE__ */ withElement(
     setup(props, { emit }) {
       const menu = useMenu()
       menu.instance.use(menuCheckable)
-      provide(ItemKey, () => ({ item: "checkbox-item", itemKey: props.value }))
+      // A controlled item changes `checked` without writing the store its
+      // indicator selects, so the indicator reads the prop to follow it.
+      provide(
+        ItemKey,
+        () => (
+          orModel(props.checked, props.modelValue),
+          { item: "checkbox-item", itemKey: props.value }
+        )
+      )
       const item = () => ({
         ...copyProps(props),
         checked: orModel(props.checked, props.modelValue),
@@ -458,6 +468,7 @@ const MenuRadioGroup = /* @__PURE__ */ withElement(
       const name = props.name ?? generated
       // Its items and label take its `name`.
       provideProps(menuPrimitive, "radio-group", () => ({ name }))
+      provide(RadioValueKey, () => orModel(props.value, props.modelValue))
       const group = () => ({
         value: orModel(props.value, props.modelValue),
         defaultValue: props.defaultValue,
@@ -506,11 +517,14 @@ const MenuRadioItem = /* @__PURE__ */ withElement(
       if (!group) {
         throw new Error("<MenuRadioItem> must be used inside <MenuRadioGroup>.")
       }
-      provide(ItemKey, () => ({
-        item: "radio-item",
-        itemKey: props.value,
-        group,
-      }))
+      const groupValue = inject(RadioValueKey)!
+      provide(
+        ItemKey,
+        () => (
+          groupValue(),
+          { item: "radio-item", itemKey: props.value, group }
+        )
+      )
       const item = () => ({ ...copyProps(props), group })
       return usePart(menu, "radio-item", item)
     },

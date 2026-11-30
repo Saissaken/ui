@@ -11,10 +11,11 @@ const frameworks = [
   "svelte",
   "web-components",
   "solid",
+  "angular",
   "effect",
 ]
 const root = path.join(import.meta.dirname, "../../examples/components/tooltip")
-const folders = ["react", "vue", "svelte", "web", "solid", "effect"]
+const folders = ["react", "vue", "svelte", "web", "solid", "angular", "effect"]
 const examplesIn = (folder: string) =>
   readdirSync(path.join(root, folder), { withFileTypes: true })
     .filter((entry) => entry.isFile())

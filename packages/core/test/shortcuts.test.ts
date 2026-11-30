@@ -192,8 +192,17 @@ describe("matching shortcuts", () => {
 })
 
 describe("formatting shortcuts", () => {
+  test("Apple platforms order modifiers as Control, Option, Shift, Command", () => {
+    expect(plain(formatShortcut("mod+shift+o", true))).toBe("⇧⌘O")
+    expect(plain(formatShortcut("shift+mod+o", true))).toBe("⇧⌘O")
+    expect(plain(formatShortcut("mod+alt+i", true))).toBe("⌥⌘I")
+    expect(plain(formatShortcut("mod+ctrl+f", true))).toBe("⌃⌘F")
+    expect(plain(formatShortcut("shift+alt+ctrl+mod+k", true))).toBe("⌃⌥⇧⌘K")
+    expect(plain(formatShortcut("mod+shift+o", false))).toBe("Ctrl+Shift+O")
+  })
+
   test("Apple platforms show glyphs", () => {
-    expect(plain(formatShortcut("mod+shift+n", true))).toBe("⌘⇧N")
+    expect(plain(formatShortcut("mod+shift+n", true))).toBe("⇧⌘N")
     expect(plain(formatShortcut("mod+n", true))).toBe("⌘N")
     expect(plain(formatShortcut("alt+n", true))).toBe("⌥N")
     expect(plain(formatShortcut("mod+backspace", true))).toBe("⌘⌫")

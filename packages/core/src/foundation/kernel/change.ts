@@ -154,6 +154,7 @@ function changeFrom<Options, State extends object>(
       })
     }
     if (callbackDetails.canceled) {
+      watchers.cancel?.(context.id, key, callbackDetails.source)
       return false
     }
     watchers.change?.(context.id, key, value, callbackDetails, previous)

@@ -569,6 +569,7 @@ const waterfallPrimitive = /* @__PURE__ */ definePrimitive({
       "expandAll",
       "collapseAll",
     ],
+    closed: true,
     items: (api) => api.internal.items(),
   },
 })

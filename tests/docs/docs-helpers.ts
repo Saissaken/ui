@@ -9,9 +9,10 @@ const frameworks = [
   "web-components",
   "svelte",
   "solid",
+  "angular",
   "effect",
 ]
-const folders = ["react", "vue", "web", "svelte", "solid", "effect"]
+const folders = ["react", "vue", "web", "svelte", "solid", "angular", "effect"]
 
 // The folder a framework's docs keep a section in: React's utilities are hooks.
 const docsFolder = (framework: string, section: string) =>

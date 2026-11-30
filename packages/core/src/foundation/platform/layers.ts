@@ -16,10 +16,10 @@ type Layer = {
   // False once the layer starts to close. Closed layers ignore dismissal.
   active: () => boolean
   // True while the layer animates out. It's inert then, so presses fall through
-  // it to the page. A modal one swallows those on its backdrop, so a double
-  // click that dismissed it can't land on the page, and shields the layers beneath it.
+  // it to the page. A modal one a press closed swallows those on its backdrop, so
+  // a double click that dismissed it can't land on the page, and shields the layers beneath it.
   exiting?: () => boolean
-  // Whether a point is on the layer's backdrop, outside its popup.
+  // Whether a point is on the backdrop of a layer a press closed, outside its popup.
   overBackdrop?: (x: number, y: number) => boolean
   // "pointer" and true consume the outside press, so it only closes the layer.
   modal: boolean | "pointer"
@@ -41,6 +41,8 @@ type Layer = {
     strict?: boolean
   ) => HTMLElement | undefined
   onEscape?: (event: KeyboardEvent) => void
+  // Whether Escape is the layer's right now. When not, the page keeps the key.
+  takesEscape?: () => boolean
   onOutsidePress?: (event: Event) => void
   onBlur?: (event: FocusEvent) => void
   // Pauses keyboard shortcuts registered outside it, like a modal dialog does
@@ -481,7 +483,11 @@ function escapeTop(doc: Document, event: KeyboardEvent, from?: Layer) {
   const top = active()
     .filter((layer) => documentOf(layer) === doc)
     .at(-1)
-  if (!top?.onEscape || (from && top !== from)) {
+  if (
+    !top?.onEscape ||
+    top.takesEscape?.() === false ||
+    (from && top !== from)
+  ) {
     return
   }
   realm.escapeAt = performance.now()

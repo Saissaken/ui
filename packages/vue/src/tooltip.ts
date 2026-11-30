@@ -88,10 +88,7 @@ const Tooltip = /* @__PURE__ */ renderless(
     },
     setup(props, { slots, emit }) {
       provide(ContainerKey, () => props.container)
-      const tooltip = usePrimitive(tooltipPrimitive, () => ({
-        ...copyProps(props),
-        open: orModel(props.open, props.modelValue),
-        container: undefined,
+      const callbacks = {
         onOpenChange: (open: boolean, details: OpenDetails) => {
           // The change event runs first, so canceling it also keeps v-model as it was.
           emit("openChange", open, details)
@@ -105,6 +102,11 @@ const Tooltip = /* @__PURE__ */ renderless(
           emit("openChangeComplete", open),
         onPayloadChange: (payload: unknown, details: PayloadDetails) =>
           emit("payloadChange", payload, details),
+      }
+      const tooltip = usePrimitive(tooltipPrimitive, () => ({
+        ...copyProps(props, "container"),
+        open: orModel(props.open, props.modelValue),
+        ...callbacks,
       }))
       useControllerEntry(() => props.controller, tooltip)
       return () => slots.default?.()
@@ -182,10 +184,7 @@ const TooltipContent = withPayload(
         const tooltip = useHandle(tooltipPrimitive)
         const fromRoot = inject(ContainerKey, () => undefined)
         const target = usePopupContainer(() => props.container ?? fromRoot())
-        const content = () => {
-          const { container, ...content } = copyProps(props)
-          return content
-        }
+        const content = () => copyProps(props, "container")
         const part = usePart(tooltip, "content", content)
         return () => {
           const element = part()

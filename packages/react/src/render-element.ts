@@ -40,10 +40,11 @@ function mergeProps(...sources: Record<string, any>[]) {
         typeof value === "function"
       ) {
         result[key] = (...args: unknown[]) => {
-          value(...args)
+          const returned = value(...args)
           if (!prevented(args[0])) {
             earlier(...args)
           }
+          return returned
         }
       } else {
         result[key] = value
@@ -180,4 +181,12 @@ function renderElement<State>(
   return React.createElement(tag, props)
 }
 
-export { mergeProps, mergeRefs, renderElement, resolveLazy, type RenderProp }
+export {
+  mergeProps,
+  mergeRefs,
+  mergeStyles,
+  prevented,
+  renderElement,
+  resolveLazy,
+  type RenderProp,
+}

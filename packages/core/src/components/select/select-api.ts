@@ -280,6 +280,8 @@ function selectApiBody(
   })
   keepListing(store, listbox, {
     entry: (key, value) => (selection.isSelected(key, value) ? "s" : ""),
+    selectedKeys: () =>
+      options().isItemEqualToValue ? undefined : selection.keys(),
     inputs: () => [store.get().value],
   })
   // What the features the parts register add, like select-all to choosing.
@@ -415,10 +417,54 @@ function selectApiBody(
       return
     }
     const first = listbox.firstEnabled() ?? null
-    if (store.get().highlighted !== first) {
-      listbox.highlight(first, { focus: false, event })
+    settling = true
+    try {
+      if (store.get().highlighted !== first) {
+        listbox.highlight(first, { focus: false, event })
+      }
+    } finally {
+      settling = false
     }
+    placed = first
   }
+
+  // The highlight the search placed last, until the user moves it. It follows
+  // the list, like results arriving from a server after typing, and so does a
+  // highlight whose item left.
+  let placed: string | null | undefined
+  let settling = false
+  let highlighted = store.get().highlighted
+  let listed = { items: store.get().items, mounts: store.get().mounts }
+  store.subscribe(() => {
+    const state = store.get()
+    if (
+      !state.open ||
+      (state.highlighted !== highlighted && state.highlighted && !settling)
+    ) {
+      placed = undefined
+    }
+    highlighted = state.highlighted
+    if (state.items === listed.items && state.mounts === listed.mounts) {
+      return
+    }
+    listed = { items: state.items, mounts: state.mounts }
+    queueMicrotask(() => {
+      const { open, searchable, highlighted } = store.get()
+      if (!open || !searchable) {
+        return
+      }
+      const kept =
+        highlighted !== null &&
+        listbox.entries().some((entry) => entry.key === highlighted)
+      if (
+        highlighted === null
+          ? placed !== undefined
+          : !kept || highlighted === placed
+      ) {
+        highlightFirst()
+      }
+    })
+  })
 
   // The element that takes part in the form: the custom element, or the hidden input.
   const formElement = () => {
@@ -506,6 +552,7 @@ function selectApiBody(
     loading: () => store.get().status === "loading",
     shown: () => store.get().open && store.get().searchable,
     silent: () => elements(context, "status").length > 0,
+    empty: () => elements(context, "empty").length > 0,
     announcement: () => options().announcement,
   })
 

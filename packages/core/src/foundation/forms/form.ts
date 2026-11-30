@@ -11,7 +11,12 @@
 import { takeEarlyText } from "../kernel/early-text"
 import { documentOrder } from "../kernel/order"
 import { trusted } from "../kernel/trusted"
-import { afterReset, writeValue, writingFromScript } from "./value"
+import {
+  afterReset,
+  pageDocument,
+  writeValue,
+  writingFromScript,
+} from "./value"
 import type { bindElementInternals } from "./form-internals"
 
 type InternalsBinder = typeof bindElementInternals
@@ -240,7 +245,7 @@ function submitImplicitly(form: HTMLFormElement | null | undefined) {
 // of a form with no other, submits it, which the browser doesn't.
 function bindSegmentSubmit(input: HTMLInputElement) {
   segments.add(input)
-  const doc = input.ownerDocument
+  const doc = pageDocument(input)
   const onKeydown = (event: KeyboardEvent) => {
     const target = event.composedPath()[0]
     const form = input.form
@@ -325,34 +330,65 @@ type Association = {
   disabled: (disabled: boolean) => void
 }
 
+type ResetEntry = {
+  input: HTMLInputElement
+  run: () => void
+}
+
+type DocumentReset = {
+  entries: Set<ResetEntry>
+  listen: (event: Event) => void
+}
+
+const documentResets = new WeakMap<Document, DocumentReset>()
+
+function watchDocumentReset(input: HTMLInputElement, run: () => void) {
+  const doc = pageDocument(input)
+  let watcher = documentResets.get(doc)
+  if (!watcher) {
+    const entries = new Set<ResetEntry>()
+    const listen = (event: Event) => {
+      for (const entry of entries) {
+        if (event.target === entry.input.form) {
+          afterReset(event, entry.run)
+        }
+      }
+    }
+    doc.addEventListener("reset", listen, true)
+    watcher = { entries, listen }
+    documentResets.set(doc, watcher)
+  }
+  const entry: ResetEntry = { input, run }
+  watcher.entries.add(entry)
+  return () => {
+    watcher.entries.delete(entry)
+    if (!watcher.entries.size) {
+      doc.removeEventListener("reset", watcher.listen, true)
+      documentResets.delete(doc)
+    }
+  }
+}
+
 // The form side of a hidden native input: a form reset, the browser focusing
 // it (like on an invalid submit), and ancestor fieldsets disabling it.
 function associate(
   input: HTMLInputElement,
   options: Association & { focus: () => void; write: () => void }
 ) {
-  const cleanups: (() => void)[] = []
-
-  const onReset = (event: Event) => {
-    if (event.target !== input.form) {
-      return
-    }
-    afterReset(event, () => {
-      options.reset()
-      options.write()
-    })
-  }
-  input.ownerDocument.addEventListener("reset", onReset, true)
-  cleanups.push(() =>
-    input.ownerDocument.removeEventListener("reset", onReset, true)
-  )
+  const unwatchReset = watchDocumentReset(input, () => {
+    options.reset()
+    options.write()
+  })
 
   const onFocus = () => options.focus()
   input.addEventListener("focus", onFocus)
-  cleanups.push(() => input.removeEventListener("focus", onFocus))
 
-  cleanups.push(watchFieldsets(input, options.disabled))
-  return () => cleanups.forEach((cleanup) => cleanup())
+  const unwatchFieldsets = watchFieldsets(input, options.disabled)
+  return () => {
+    unwatchReset()
+    input.removeEventListener("focus", onFocus)
+    unwatchFieldsets()
+  }
 }
 
 // What a watched element checks again once it moves, for a renderer that
@@ -369,20 +405,34 @@ function watchFieldsets(el: Element, onChange: (disabled: boolean) => void) {
   // A move out of a fieldset removes `el`, or a node between it and the
   // fieldset, from its parent, so those parents are watched too.
   const check = () => {
-    if (observer) {
+    let lastFieldset: HTMLFieldSetElement | null = null
+    let now = false
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      if (node instanceof HTMLFieldSetElement) {
+        lastFieldset = node
+        if (!now && node.disabled) {
+          const legend = node.querySelector(":scope > legend")
+          if (!legend?.contains(el)) {
+            now = true
+          }
+        }
+      }
+    }
+    if (lastFieldset && typeof MutationObserver !== "undefined") {
+      observer ??= new MutationObserver(check)
       observer.disconnect()
-      for (
-        let node = el.parentElement;
-        node?.closest("fieldset");
-        node = node.parentElement
-      ) {
+      for (let node = el.parentElement; node; node = node.parentElement) {
         observer.observe(node, {
           childList: true,
           attributeFilter: ["disabled"],
         })
+        if (node === lastFieldset) {
+          break
+        }
       }
+    } else {
+      observer?.disconnect()
     }
-    const now = fieldsetDisabled(el)
     if (now !== disabled) {
       onChange((disabled = now))
     }
@@ -390,9 +440,6 @@ function watchFieldsets(el: Element, onChange: (disabled: boolean) => void) {
   const watch = () => {
     if (!active) {
       return
-    }
-    if (typeof MutationObserver !== "undefined") {
-      observer = new MutationObserver(check)
     }
     check()
     moves.set(el, check)
@@ -559,6 +606,27 @@ function nameFromLabels(el: HTMLElement, target: HTMLElement = el) {
     : () => {}
 }
 
+// A field set's legend names only the <fieldset>, so a group inside it, like a
+// radio group, takes the legend's name when nothing else names it. A label
+// pointing at a form-associated group still comes first.
+const setSelector = 'fieldset, [data-slot="field-set"]'
+function nameFromLegend(el: HTMLElement) {
+  return labelledBy(el, () => {
+    const labels = formInternals(el) ? labelsOf(el) : []
+    const set = el.parentElement?.closest<HTMLElement>(setSelector)
+    if (labels.length || !set || el instanceof HTMLFieldSetElement) {
+      return labels
+    }
+    return [
+      ...set.querySelectorAll<HTMLElement>(
+        ':scope > legend, [data-slot="field-legend"]'
+      ),
+    ].filter(
+      (legend) => legend.closest(setSelector) === set && !legend.contains(el)
+    )
+  })
+}
+
 // The <label> elements that name a labelable element, in document order,
 // like its `labels`. Chromium finds those by walking the whole document on
 // every read, which made mounting many controls quadratic. Only a label
@@ -593,10 +661,14 @@ function labelledBy(
   let written: string | undefined
   const update = () => {
     const current = el.getAttribute("aria-labelledby")
-    if (
-      el.hasAttribute("aria-label") ||
-      (current !== null && current !== written)
-    ) {
+    if (current !== null && current !== written) {
+      return
+    }
+    if (el.hasAttribute("aria-label")) {
+      if (written !== undefined) {
+        el.removeAttribute("aria-labelledby")
+      }
+      written = undefined
       return
     }
     const labels = findLabels()
@@ -677,6 +749,7 @@ export {
   labelledBy,
   labelsOf,
   nameFromLabels,
+  nameFromLegend,
   onValidityChange,
   setComponentValidity,
   submitImplicitly,

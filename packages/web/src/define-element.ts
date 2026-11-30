@@ -32,6 +32,7 @@ import {
   warn,
   writeFromScript,
   writeStyle,
+  yieldToAuthor,
 } from "@ui-sdk/core/renderer"
 import { waitList } from "./action"
 
@@ -187,23 +188,64 @@ function parseAttribute(type: AttributeType, value: string | null) {
 // form-associated element with `disabled="false"`, so the option agrees.
 const presence = new Set(["disabled", "required"])
 
-// An option or prop from its attribute, undefined when it's missing.
-function readAttribute(el: HTMLElement, name: string, type: AttributeType) {
-  const value = el.getAttribute(kebab(name))
-  if (type === "boolean" && presence.has(name)) {
+function compileSchema(schema: Record<string, AttributeType>) {
+  return Object.entries(schema).map(
+    ([name, type]) =>
+      [
+        name,
+        kebab(name),
+        type,
+        type === "boolean" && presence.has(name),
+      ] as const
+  )
+}
+
+function readCompiledAttribute(
+  el: HTMLElement,
+  attr: string,
+  type: AttributeType,
+  isPresence: boolean
+) {
+  const value = el.getAttribute(attr)
+  if (isPresence) {
     return value === null ? undefined : true
   }
   return parseAttribute(type, value)
 }
 
+// A parser reads an attribute's text, which can't hold an object or a list,
+// so the element keeps those as they were set on the property.
+const held = new WeakMap<HTMLElement, Record<string, unknown>>()
+
+// An option or prop from its attribute, undefined when it's missing.
+function readAttribute(el: HTMLElement, name: string, type: AttributeType) {
+  const own = held.get(el)
+  if (own && name in own) {
+    return own[name]
+  }
+  return readCompiledAttribute(
+    el,
+    kebab(name),
+    type,
+    type === "boolean" && presence.has(name)
+  )
+}
+
 // Options or props from an element's attributes, by schema.
 function readAttributes(
   el: HTMLElement,
-  schema: Record<string, AttributeType>
+  entries: ReturnType<typeof compileSchema>
 ) {
   const result: Record<string, unknown> = {}
-  for (const [name, type] of Object.entries(schema)) {
-    const value = readAttribute(el, name, type)
+  const own = held.get(el)
+  if (!entries.length || (!own && !el.hasAttributes())) {
+    return result
+  }
+  for (const [name, attr, type, isPresence] of entries) {
+    const value =
+      own && name in own
+        ? own[name]
+        : readCompiledAttribute(el, attr, type, isPresence)
     if (value !== undefined) {
       result[name] = value
     }
@@ -246,6 +288,25 @@ function reflectAttributes(
         )
       },
       set(this: HTMLElement, value: unknown) {
+        const own = held.get(this)
+        const before = this.getAttribute(attribute)
+        if (
+          typeof type === "function" &&
+          typeof value === "object" &&
+          value !== null
+        ) {
+          held.set(this, { ...own, [name]: value })
+          if (before === null) {
+            changed(this, attribute)
+          } else {
+            this.removeAttribute(attribute)
+          }
+          return
+        }
+        const dropped = !!own && name in own
+        if (dropped) {
+          delete own[name]
+        }
         // A missing attribute takes the value from around the part, so `false` stays written.
         const removes =
           value === false &&
@@ -264,10 +325,26 @@ function reflectAttributes(
                 : String(value)
           )
         }
+        if (dropped && this.getAttribute(attribute) === before) {
+          changed(this, attribute)
+        }
       },
     })
   }
 }
+
+// Reads the options again after a property the element holds changed, as
+// an attribute change would.
+const changed = (el: HTMLElement, attribute: string) =>
+  (
+    el as {
+      attributeChangedCallback?: (
+        name: string,
+        previous: string | null,
+        value: string | null
+      ) => void
+    }
+  ).attributeChangedCallback?.(attribute, null, null)
 
 // A property set before the element upgraded is the element's own and hides
 // the accessor. Sets it again through the accessor.
@@ -351,6 +428,9 @@ function detailsOnly(value: unknown, details: unknown) {
   )
 }
 
+const emptyList: string[] = []
+const emptyNames: Record<string, string> = {}
+
 // Option and prop callbacks become DOM events on `el`: onAction fires "action",
 // onOpenChange fires "openchange". Canceling an event calls the change's
 // `details.cancel()`, or cancels the event a callback receives, like onSelect's.
@@ -362,25 +442,32 @@ function detailsOnly(value: unknown, details: unknown) {
 function withEvents<T extends object>(
   el: HTMLElement,
   target: T,
-  silent: string[] = [],
-  actions: string[] = [],
-  names: Record<string, string> = {}
+  silent: string[] = emptyList,
+  actions: string[] = emptyList,
+  names: Record<string, string> = emptyNames
 ) {
+  let handlers: Record<string, unknown> | undefined
   return new Proxy(target, {
     get(target, key) {
       if (key in target || typeof key !== "string" || !/^on[A-Z]/.test(key)) {
         return target[key as keyof T]
       }
-      if (silent.includes(key)) {
+      if (silent.length && silent.includes(key)) {
         return undefined
       }
-      return (
+      if (handlers && key in handlers) {
+        return handlers[key]
+      }
+      const eventName = names[key] ?? key.slice(2).toLowerCase()
+      const complete = key.endsWith("ChangeComplete")
+      const isAction = actions.length > 0 && actions.includes(key)
+      const handler = (
         value: unknown,
         details?: { cancel?: () => void; canceled?: boolean }
       ) => {
         // A write from script fires no change event, but still reports when
         // it finishes, whether or not it animates.
-        if (quietNow(el) && !key.endsWith("ChangeComplete")) {
+        if (quietNow(el) && !complete) {
           return
         }
         const only = detailsOnly(value, details)
@@ -390,7 +477,7 @@ function withEvents<T extends object>(
           canceled?: boolean
         }
         const detail: Record<string, unknown> = only ? rest : { ...rest, value }
-        const wait = actions.includes(key) ? waitList() : undefined
+        const wait = isAction ? waitList() : undefined
         if (wait) {
           detail.waitUntil = wait.waitUntil
         }
@@ -398,18 +485,15 @@ function withEvents<T extends object>(
         // the change of a dialog inside it for its own. A listener on an
         // ancestor hears every element inside it with `{ capture: true }`.
         // Composed, so a page that renders the element in a shadow root hears it on the host.
-        const event = new CustomEvent(
-          names[key] ?? key.slice(2).toLowerCase(),
-          {
-            detail,
-            bubbles: false,
-            // Only a change with details or an event to cancel is cancelable.
-            cancelable:
-              typeof cancel === "function" ||
-              typeof (value as Event)?.preventDefault === "function",
-            composed: true,
-          }
-        )
+        const event = new CustomEvent(eventName, {
+          detail,
+          bubbles: false,
+          // Only a change with details or an event to cancel is cancelable.
+          cancelable:
+            typeof cancel === "function" ||
+            typeof (value as Event)?.preventDefault === "function",
+          composed: true,
+        })
         const proceed = el.dispatchEvent(event)
         const waiting = wait?.done() ?? []
         if (!proceed) {
@@ -427,6 +511,8 @@ function withEvents<T extends object>(
           ? Promise.all(waiting).then((values) => values.at(-1))
           : waiting[0]
       }
+      ;(handlers ??= {})[key] = handler
+      return handler
     },
   })
 }
@@ -589,14 +675,29 @@ function sharedSheet(doc: Document) {
   return entry.sheet
 }
 
+const copiedStyles = new WeakMap<
+  Document,
+  { el: HTMLElement | null; version: number }
+>()
+
 // The element's document gets the rules, and any defined since they were
 // copied: another document an element moves into, like an iframe's, and this
 // one again after the page replaces its adopted sheets, which take them when
 // the page's csp-nonce tag has no nonce. Unchanged, it's one lookup.
 function copyStyles(doc: Document) {
-  if (css) {
-    writeStyle(doc, documentStyle(), css)
+  if (!css) {
+    return
   }
+  const entry = copiedStyles.get(doc)
+  if (entry && entry.version === rulesVersion && entry.el?.isConnected) {
+    return
+  }
+  const id = documentStyle()
+  writeStyle(doc, id, css)
+  copiedStyles.set(doc, {
+    el: doc.getElementById(id),
+    version: rulesVersion,
+  })
 }
 
 type Part = {
@@ -619,6 +720,10 @@ type Part = {
   version?: number
   // Whether it was present when it last synced.
   shown?: boolean
+  // Last rendered attributes applied to `el`, so unchanged syncs skip DOM diffs.
+  lastAttrs?: Record<string, string | undefined>
+  // What `el` held then for each attribute an author may write over or remove.
+  authored?: [string, string | null][]
   // The `data-slot` it last wrote, which a part around it on the same element writes too.
   dataSlot?: string
   // Syncs it again through its owner, once a part on the same element lets go.
@@ -628,6 +733,59 @@ type Part = {
   keyed?: boolean
   // Watches a native child's attributes that its props follow.
   observer?: MutationObserver
+}
+
+function sameAttrs(
+  a: Record<string, string | undefined> | undefined,
+  b: Record<string, string | undefined>
+) {
+  if (!a) {
+    return false
+  }
+  let countA = 0
+  for (const key in a) {
+    if (a[key] === undefined) {
+      continue
+    }
+    countA++
+    if (b[key] !== a[key]) {
+      return false
+    }
+  }
+  let countB = 0
+  for (const key in b) {
+    if (b[key] === undefined) {
+      continue
+    }
+    countB++
+  }
+  return countA === countB
+}
+
+function readAuthored(
+  el: HTMLElement,
+  attrs: Record<string, string | undefined>
+) {
+  let authored: [string, string | null][] | undefined
+  yieldToAuthor(attrs, (name) => {
+    ;(authored ??= []).push([name, el.getAttribute(name)])
+    return false
+  })
+  return authored
+}
+
+// An author can write or remove a name, like `aria-label`, at any time, and
+// the same render then gives way to it or puts the part's own back.
+function sameAuthored(part: Part) {
+  if (!part.authored) {
+    return true
+  }
+  for (const [name, value] of part.authored) {
+    if (part.el.getAttribute(name) !== value) {
+      return false
+    }
+  }
+  return true
 }
 
 // Owners whose options come from their surroundings, like a toggle's toolbar
@@ -738,6 +896,7 @@ function handOver(part: Part) {
   part.el.removeAttribute("data-slot")
   markAuthored(part.el, "data-slot")
   for (const other of sharing) {
+    other.lastAttrs = undefined
     other.sync?.()
   }
 }
@@ -800,6 +959,30 @@ function propsAround(el: Element, slot: string, owner?: OwnerElement) {
   }
 }
 
+const ownerMatchers = new Map<string, (node: Element) => boolean>()
+const simpleTag = /^[a-z][a-z0-9-]*$/
+
+function matcherFor(selector: string) {
+  let match = ownerMatchers.get(selector)
+  if (match) {
+    return match
+  }
+  const parts = selector.split(",").map((part) => part.trim())
+  if (parts.every((part) => simpleTag.test(part))) {
+    if (parts.length === 1) {
+      const tag = parts[0]
+      match = (node: Element) => node.localName === tag
+    } else {
+      const tags = new Set(parts)
+      match = (node: Element) => tags.has(node.localName)
+    }
+  } else {
+    match = (node: Element) => node.matches(selector)
+  }
+  ownerMatchers.set(selector, match)
+  return match
+}
+
 /**
  * The nearest owner above `el`, or the owner of the nearest part above it.
  * Popups may have moved to a portal, so the DOM alone can't answer. A part with
@@ -808,23 +991,24 @@ function propsAround(el: Element, slot: string, owner?: OwnerElement) {
  * inside a tooltip trigger.
  */
 function findOwner(el: Element, selector: string) {
+  const match = matcherFor(selector)
   const target = el.getAttribute("for")
   if (target) {
     // Looked up in the element's own tree, like a native `for`, so it works in a shadow root.
     const root = el.getRootNode() as Document | ShadowRoot
     const owner = "getElementById" in root ? root.getElementById(target) : null
-    if (owner?.matches(selector)) {
+    if (owner && match(owner)) {
       return owner as OwnerElement
     }
   }
   for (let node = el.parentElement; node; node = node.parentElement) {
-    if (node.matches(selector)) {
+    if (match(node)) {
       return node as OwnerElement
     }
     // A part of another kind of owner, like a field's label inside a number
     // field's scrub area, keeps looking past that owner's parts.
     const owner = partOwners.get(node)
-    if (owner?.matches(selector)) {
+    if (owner && match(owner)) {
       return owner
     }
   }
@@ -1062,8 +1246,21 @@ function defineRootElement<P extends Primitive>(
     debug: "boolean",
     ...config.attributes,
   }
+  const schemaEntries = compileSchema(schema)
   setDisplay(tagName, config.display, "align" in schema)
   const state = config.state ?? {}
+  const stateEntries = Object.entries(state)
+  const stateKeys = stateEntries.map(([name]) => name)
+  const stateDefaults = stateKeys.map(defaultOf)
+  const hostEntries = Object.entries(config.host ?? {})
+  const childEntries = Object.entries(config.children ?? {})
+  const upgradeKeys = [
+    ...stateKeys,
+    ...(config.properties ?? []),
+    ...schemaEntries.map(([name]) => name),
+  ]
+  const ownPrefix = `ui-sdk-${tagName.replace(/^ui-/, "")}-`
+  const hasSurroundingOptions = !!config.options && config.options.length > 0
   // Options from attributes and properties. A state attribute, like `open`,
   // sets where the state starts, unless its `default-` attribute does.
   const optionsOf = (
@@ -1071,26 +1268,34 @@ function defineRootElement<P extends Primitive>(
     properties: Record<string, unknown>,
     rendered: Set<string>
   ) => {
-    const options = readAttributes(el, schema)
-    for (const name of rendered) {
-      delete options[name]
+    const options = readAttributes(el, schemaEntries)
+    if (rendered.size) {
+      for (const name of rendered) {
+        delete options[name]
+      }
     }
-    for (const [name, value] of Object.entries(properties)) {
+    for (const name in properties) {
+      const value = properties[name]
       if (value !== undefined) {
         options[name] = value
       }
     }
-    for (const name of Object.keys(state)) {
+    for (let i = 0; i < stateKeys.length; i++) {
+      const name = stateKeys[i]
       if (!(name in options)) {
         continue
       }
-      const fallback = defaultOf(name)
+      const fallback = stateDefaults[i]
       if (!(fallback in options)) {
         options[fallback] = options[name]
       }
       delete options[name]
     }
-    return { ...options, ...config.options?.(el) } as Partial<OptionsOf<P>>
+    const extra = config.options?.(el)
+    if (extra) {
+      Object.assign(options, extra)
+    }
+    return options as Partial<OptionsOf<P>>
   }
   customElements.define(
     tagName,
@@ -1098,7 +1303,7 @@ function defineRootElement<P extends Primitive>(
       ? formAssociated(HTMLElement)
       : HTMLElement) {
       static observedAttributes = [
-        ...Object.keys(schema).map(kebab),
+        ...schemaEntries.map(([, attr]) => attr),
         ...semantics,
       ]
       #view?: object
@@ -1137,7 +1342,7 @@ function defineRootElement<P extends Primitive>(
       #saved?: string
 
       static {
-        for (const [name, { get, set }] of Object.entries(state)) {
+        for (const [name, { get, set }] of stateEntries) {
           Object.defineProperty(Owner.prototype, name, {
             get(this: Owner) {
               if (name in this.#state) {
@@ -1272,12 +1477,8 @@ function defineRootElement<P extends Primitive>(
           }
           return
         }
-        upgradeProperties(this, [
-          ...Object.keys(state),
-          ...(config.properties ?? []),
-          ...Object.keys(schema),
-        ])
-        for (const [name, value] of Object.entries(config.host ?? {})) {
+        upgradeProperties(this, upgradeKeys)
+        for (const [name, value] of hostEntries) {
           if (!this.hasAttribute(name)) {
             this.setAttribute(name, value)
           }
@@ -1287,25 +1488,22 @@ function defineRootElement<P extends Primitive>(
         // the way a native element keeps its state. A form-associated one
         // starts from its defaults, which a form reset returns to, and
         // restores its state as the browser would.
-        const restore =
-          this.#gone && !Object.keys(this.#state).length
-            ? this.#saved
-            : undefined
+        const hasPendingState = Object.keys(this.#state).length > 0
+        const restore = this.#gone && !hasPendingState ? this.#saved : undefined
         const starts: Record<string, unknown> = {}
+        let hasStarts = false
         if (this.#gone && restore === undefined) {
-          for (const [name, { get }] of Object.entries(state)) {
+          for (const [name, { get }] of stateEntries) {
             starts[name] = get(this.#instance!.api)
+            hasStarts = true
           }
         }
         // A state property set while it was away, or before it connected, wins.
-        Object.assign(starts, this.#state)
-        this.#state = {}
-        const last = Object.fromEntries(
-          Object.entries(starts).map(([name, value]) => [
-            defaultOf(name),
-            value,
-          ])
-        )
+        if (hasPendingState) {
+          Object.assign(starts, this.#state)
+          this.#state = {}
+          hasStarts = true
+        }
         if (this.#gone) {
           instances.delete(this)
           this.#view = undefined
@@ -1317,16 +1515,23 @@ function defineRootElement<P extends Primitive>(
         if (instance) {
           this.#configure()
         } else {
+          const initialOptions = optionsOf(
+            this,
+            this.#properties,
+            this.#rendered
+          )
+          if (hasStarts) {
+            for (const name in starts) {
+              ;(initialOptions as Record<string, unknown>)[defaultOf(name)] =
+                starts[name]
+            }
+          }
+          ;(initialOptions as Record<string, unknown>).id =
+            this.id || (this.#ownId ??= `${ownPrefix}${++count}`)
           instance = primitive(
             withEvents(
               this,
-              {
-                ...optionsOf(this, this.#properties, this.#rendered),
-                ...last,
-                id:
-                  this.id ||
-                  (this.#ownId ??= `ui-sdk-${tagName.replace(/^ui-/, "")}-${++count}`),
-              },
+              initialOptions,
               config.silent,
               config.actions,
               config.events
@@ -1336,18 +1541,18 @@ function defineRootElement<P extends Primitive>(
         }
         // A form reset returns to the defaults the attributes give, not to
         // where properties set before connecting started it, like a native input.
-        if (config.formAssociated && Object.keys(starts).length) {
+        if (config.formAssociated && hasStarts) {
           const base = instance.startState(
             optionsOf(this, this.#properties, this.#rendered)
           ) as Record<string, unknown>
-          this.#configure(
-            Object.fromEntries(
-              Object.keys(starts).map((name) => [defaultOf(name), base[name]])
-            )
-          )
+          const defaults: Record<string, unknown> = {}
+          for (const name in starts) {
+            defaults[defaultOf(name)] = base[name]
+          }
+          this.#configure(defaults)
         }
         this.#connected = true
-        if (config.options) {
+        if (hasSurroundingOptions) {
           dependents.add(this)
         }
         if (config.self) {
@@ -1358,7 +1563,7 @@ function defineRootElement<P extends Primitive>(
             warn(`<${tagName}> needs an element inside it.`)
           }
         }
-        for (const [slot, find] of Object.entries(config.children ?? {})) {
+        for (const [slot, find] of childEntries) {
           const child = find(this)
           if (child) {
             this.#registerChild(slot, child)
@@ -1514,7 +1719,10 @@ function defineRootElement<P extends Primitive>(
       }
 
       #flush() {
-        const parts = inDocumentOrder([...this.#pending])
+        const parts =
+          this.#pending.size > 1
+            ? inDocumentOrder([...this.#pending])
+            : [...this.#pending]
         this.#pending.clear()
         for (const part of parts) {
           if (!this.#parts.has(part)) {
@@ -1564,18 +1772,21 @@ function defineRootElement<P extends Primitive>(
       }
 
       unregister(part: Part) {
+        this.#parts.delete(part)
         part.unwatch?.()
         part.unwatch = undefined
         part.observer?.disconnect()
         part.observer = undefined
         this.#unbind(part)
         // An element the part lets go of, like a button moved out of a tab, keeps
-        // nothing the owner wrote, and gets back what the owner wrote over.
-        releaseAttrs(part.el, this.#channel)
+        // nothing the owner wrote, except a src out of the page: Chrome never
+        // collects a detached <img> whose src is removed.
+        releaseAttrs(part.el, this.#channel, part.el.isConnected ? [] : ["src"])
+        part.record = undefined
+        part.lastAttrs = undefined
         part.disconnect?.()
         part.disconnect = undefined
         this.#restore(part)
-        this.#parts.delete(part)
         registered.delete(part)
         this.#pending.delete(part)
         handOver(part)
@@ -1589,6 +1800,8 @@ function defineRootElement<P extends Primitive>(
         )
         for (const part of parts) {
           this.#unbind(part)
+          part.record = undefined
+          part.lastAttrs = undefined
         }
         for (const part of parts) {
           this.#sync(part)
@@ -1600,7 +1813,7 @@ function defineRootElement<P extends Primitive>(
       // attributes, like toolbar items on their group's `disabled`, so they
       // read their props again and sync too.
       update(part: Part, rebind: boolean) {
-        if (this.#pending.has(part)) {
+        if (this.#pending.has(part) || !this.#parts.has(part)) {
           return
         }
         this.#rewatch(part, rebind)
@@ -1622,9 +1835,13 @@ function defineRootElement<P extends Primitive>(
       #rewatch(part: Part, rebind: boolean) {
         if (rebind) {
           this.#unbind(part)
+          part.lastAttrs = undefined
         }
         const record = this.#instance!.part(part.slot, part.props)
-        if (record !== part.record || selectedKeys(record) !== part.selected) {
+        const changed =
+          record !== part.record || selectedKeys(record) !== part.selected
+        part.record = record
+        if (changed) {
           this.#watch(part)
         }
       }
@@ -1638,6 +1855,7 @@ function defineRootElement<P extends Primitive>(
         adoptStyles(part.el)
         const instance = this.#instance!
         const record = instance.part(part.slot, part.props)
+        part.record = record
         // A part stays in the page while it isn't present, like a closed popup's content.
         part.disconnect ??= connect(record, part.el)
         part.shown = isPresent(record)
@@ -1661,7 +1879,10 @@ function defineRootElement<P extends Primitive>(
           if (binds) {
             binds.push(() => {
               if (!part.unbind && part.shown && this.#parts.has(part)) {
-                this.#bind(part, this.#instance!.part(part.slot, part.props))
+                this.#bind(
+                  part,
+                  part.record ?? this.#instance!.part(part.slot, part.props)
+                )
               }
             })
           } else if (!part.unbind) {
@@ -1674,6 +1895,7 @@ function defineRootElement<P extends Primitive>(
             this.#apply(part, partAttrs(record))
             this.#unbind(part)
           }
+          part.lastAttrs = undefined
           if (!part.el.hasAttribute("hidden")) {
             part.el.setAttribute("hidden", "")
           }
@@ -1745,12 +1967,17 @@ function defineRootElement<P extends Primitive>(
         if (inner?.dataSlot) {
           attrs = { ...attrs, "data-slot": inner.dataSlot }
         }
+        if (sameAttrs(part.lastAttrs, attrs) && sameAuthored(part)) {
+          return
+        }
+        part.lastAttrs = attrs
         part.dataSlot = attrs["data-slot"]
         const rendering = this.#rendering
         this.#rendering = part.el === this
         this.#applying.add(part)
         try {
           applyAttrs(part.el, attrs, this.#channel)
+          part.authored = readAuthored(part.el, attrs)
         } finally {
           this.#rendering = rendering
           this.#applying.delete(part)
@@ -1840,9 +2067,13 @@ function definePartElement(tagName: string, config: SlotConfig) {
     return
   }
   const schema = config.props ?? {}
-  const fromAttribute = (config.properties ?? []).filter((name) =>
-    stringAttributes.has(name)
-  )
+  const schemaEntries = compileSchema(schema)
+  const properties = config.properties ?? []
+  const fromAttribute = properties.filter((name) => stringAttributes.has(name))
+  const fromAttributeSet = new Set(fromAttribute)
+  const fromEntries = Object.entries(config.from ?? {})
+  const ids = config.ids ?? []
+  const upgradeKeys = [...properties, ...schemaEntries.map(([name]) => name)]
   setDisplay(tagName, config.display, "align" in schema)
 
   customElements.define(
@@ -1851,30 +2082,22 @@ function definePartElement(tagName: string, config: SlotConfig) {
       ? formAssociated(HTMLElement)
       : HTMLElement) {
       static observedAttributes = [
-        ...Object.keys(schema).map(kebab),
+        ...schemaEntries.map(([, attr]) => attr),
         ...fromAttribute,
         "for",
         ...semantics,
       ]
       #owner?: OwnerElement
       #part?: Part
-      #properties: Record<string, unknown> = {}
-
-      constructor() {
-        super()
-        findOwnerAgain.set(this, () => {
-          if (this.isConnected) {
-            this.connectedCallback()
-          }
-        })
-      }
+      #properties?: Record<string, unknown>
 
       static {
-        for (const name of config.properties ?? []) {
+        for (const name of properties) {
+          const fromAttr = fromAttributeSet.has(name)
           Object.defineProperty(PartElement.prototype, name, {
             get(this: PartElement) {
-              const value = this.#properties[name]
-              if (fromAttribute.includes(name)) {
+              const value = this.#properties?.[name]
+              if (fromAttr) {
                 return value !== undefined
                   ? value
                   : (this.getAttribute(name) ?? undefined)
@@ -1885,7 +2108,7 @@ function definePartElement(tagName: string, config: SlotConfig) {
               )
             },
             set(this: PartElement, value: unknown) {
-              this.#properties[name] = value
+              ;(this.#properties ??= {})[name] = value
               this.attributeChangedCallback("")
             },
           })
@@ -1894,30 +2117,34 @@ function definePartElement(tagName: string, config: SlotConfig) {
           PartElement.prototype,
           schema,
           config.defaults,
-          Object.keys(config.from ?? {})
+          fromEntries.map(([name]) => name)
         )
       }
 
       // What the element says itself, its attributes and properties, wins
       // over what its surroundings give it.
       #props() {
-        const props: Record<string, unknown> = {
-          ...config.context?.(this),
-          ...readAttributes(this, schema),
+        const props = readAttributes(this, schemaEntries)
+        if (config.context) {
+          const ctx = config.context(this)
+          for (const key in ctx) {
+            if (!(key in props)) {
+              props[key] = ctx[key]
+            }
+          }
         }
-        for (const name of config.properties ?? []) {
-          if (this.#properties[name] !== undefined) {
-            props[name] = this.#properties[name]
-          } else if (fromAttribute.includes(name) && this.hasAttribute(name)) {
+        for (const name of properties) {
+          const value = this.#properties?.[name]
+          if (value !== undefined) {
+            props[name] = value
+          } else if (fromAttributeSet.has(name) && this.hasAttribute(name)) {
             props[name] = this.getAttribute(name)
           }
         }
-        for (const [name, { slot, prop }] of Object.entries(
-          config.from ?? {}
-        )) {
+        for (const [name, { slot, prop }] of fromEntries) {
           props[name] ??= propsAround(this, slot, this.#owner)?.[prop]
         }
-        for (const name of config.ids ?? []) {
+        for (const name of ids) {
           props[name] ??= autoId(this)
         }
         // Parts without a value, their own or from their surroundings, still need a stable key.
@@ -1930,7 +2157,7 @@ function definePartElement(tagName: string, config: SlotConfig) {
             props.value
           )
         }
-        return withEvents(this, props, [], config.actions)
+        return withEvents(this, props, emptyList, config.actions)
       }
 
       // Watches the children for the element the part binds, which can come
@@ -1941,10 +2168,7 @@ function definePartElement(tagName: string, config: SlotConfig) {
         if (inDragPreview(this)) {
           return
         }
-        upgradeProperties(this, [
-          ...(config.properties ?? []),
-          ...Object.keys(schema),
-        ])
+        upgradeProperties(this, upgradeKeys)
         adoptStyles(this)
         if (
           (config.target || this.hasAttribute("as-child")) &&
@@ -1993,12 +2217,13 @@ function definePartElement(tagName: string, config: SlotConfig) {
           }
         }
         this.#owner = owner
+        const hasReread = Boolean(config.context || config.from)
         this.#part = {
           slot: config.slot,
           feature: config.feature,
           el,
-          props: this.#props(),
-          reread: (config.context || config.from) && (() => this.#props()),
+          props: hasReread ? {} : this.#props(),
+          reread: hasReread ? () => this.#props() : undefined,
           keyed: config.keyed,
         }
         partOwners.set(this, owner)
@@ -2066,6 +2291,13 @@ function definePartElement(tagName: string, config: SlotConfig) {
         // A new `for` names another owner, or none. Only a portal move keeps an
         // owner the page no longer names.
         if (name === "for") {
+          if (this.hasAttribute("for") && !findOwnerAgain.has(this)) {
+            findOwnerAgain.set(this, () => {
+              if (this.isConnected) {
+                this.connectedCallback()
+              }
+            })
+          }
           if (!this.isConnected) {
             return
           }

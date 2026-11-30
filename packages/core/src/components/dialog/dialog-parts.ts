@@ -10,10 +10,7 @@ import {
   popupTriggerAttrs,
 } from "../../foundation/popups/popup"
 import { styleReset } from "../../foundation/popups/popup-features"
-import {
-  ownsEvent,
-  registerPopupElement,
-} from "../../foundation/popups/popup-elements"
+import { registerPopupElement } from "../../foundation/popups/popup-elements"
 import {
   bindPopupContent,
   bindTrigger,
@@ -29,7 +26,12 @@ import {
   shortcutOf,
   shortcutSlot,
 } from "../../foundation/shortcuts/shortcut-slot"
-import { ownContent, type DialogApi, type DialogState } from "./dialog-api"
+import {
+  contents,
+  ownsKey,
+  type DialogApi,
+  type DialogState,
+} from "./dialog-api"
 import type {
   DialogBackdropState,
   DialogCloseProps,
@@ -89,7 +91,7 @@ function dialogSlots(
           ? ariaKeyshortcuts(part.props.shortcut, state.apple)
           : undefined,
       }),
-      on: trigger.on,
+      on: { keydown: trigger.on!.keydown },
       press: trigger.press,
       asleep(el, part) {
         const { key, id, store } = part
@@ -178,7 +180,7 @@ function dialogSlots(
       on: {
         keydown(event, { api, el }) {
           // Keys from a dialog or drawer nested inside bubble through this one. Only the owner handles them.
-          if (ownsEvent(el!, event, ownContent)) {
+          if (ownsKey(el!, event)) {
             api.internal.popup.keydown(event)
           }
         },
@@ -195,6 +197,7 @@ function dialogSlots(
             { component: name, id }
           )
         }
+        contents.add(el)
         const unbind = bindPopupContent(el, api.internal, key)
         settleFlag(store, "titled")
         // How much the on-screen keyboard covers, so the dialog can move above it. A sheet follows it itself.
@@ -204,6 +207,7 @@ function dialogSlots(
           offStack()
           offKeyboard?.()
           unbind()
+          contents.delete(el)
           el.style.removeProperty("--dialog-stack")
         }
       },

@@ -34,10 +34,12 @@ import {
   createEffect,
   createSignal,
   createUniqueId,
+  isStatic,
   merge,
   omit,
   onCleanup,
   Show,
+  untrack,
   useContext,
   type ComponentProps,
 } from "solid-js"
@@ -46,15 +48,18 @@ import { formInputs } from "./form-inputs"
 import { ListItems, type ListParts } from "./list-items"
 import { markSegments, textToMark } from "./list-text"
 import {
+  noContainer,
+  providesContainer,
   renderPopup,
+  resolvePopupContainer,
   sheetViewport,
   useControllerEntry,
-  usePopupContainer,
   type PopupContainer,
 } from "./popup"
 import { inSheetHeader, sheetHeader, SheetHeaderContext } from "./sheet-header"
 import {
   createParts,
+  mayHaveProp,
   ownChildren,
   providePrimitive,
   rootScope,
@@ -83,7 +88,7 @@ const parts = createParts(comboboxPrimitive, {
 const ComboboxContext = createContext<PrimitiveHandle<
   typeof comboboxPrimitive
 > | null>(null)
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 const ChipContext = createContext<(() => unknown) | null>(null)
 // Where a ComboboxContent among the combobox's children says it's there, so a
 // data combobox renders its own list only when there's none.
@@ -125,47 +130,82 @@ const Combobox = /* @__PURE__ */ rootScope(function Combobox<
 >(props: ComboboxProps<T, Multiple>) {
   const field = useFieldControl()
   const options = omit(props, "children", "container")
-  const combobox = usePrimitive(comboboxPrimitive, () => ({
-    ...(options as ComboboxOptions<any, any>),
-    name: props.name ?? field?.name(),
-    disabled: props.disabled || field?.disabled(),
-  }))
-  useControllerEntry(() => props.controller, combobox)
+  const combobox = usePrimitive(
+    comboboxPrimitive,
+    field
+      ? () => ({
+          ...(options as ComboboxOptions<any, any>),
+          name: props.name ?? field.name(),
+          disabled: props.disabled || field.disabled(),
+        })
+      : () => options as ComboboxOptions<any, any>
+  )
+  if (mayHaveProp(props, "controller")) {
+    useControllerEntry(() => props.controller, combobox)
+  }
   // Solid can't read the items among the children before they render, the
   // way React and Vue find the value's label there. Once mounted, a combobox
   // whose value still lacks a label mounts its list hidden, so the items say theirs.
-  createEffect(
-    () => !props.itemToLabel,
-    (prepare) => {
-      const { internal } = combobox.api
-      if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
-        internal.prepare()
+  if (
+    untrack(() => !isStatic(props, "itemToLabel") || props.itemToLabel == null)
+  ) {
+    createEffect(
+      () => !props.itemToLabel,
+      (prepare) => {
+        const { internal } = combobox.api
+        if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
+          internal.prepare()
+        }
       }
-    }
-  )
+    )
+  }
+  const hasData = mayHaveProp(props, "items")
+  const hasContainer = providesContainer(props, ContainerContext)
   const [header, setHeader] = createSignal<HTMLElement | null>(null)
+  const outerContent = useContext(OwnContentContext)
+  const body = () => (
+    <SheetHeaderContext value={[header, (el) => setHeader(el)]}>
+      {providePrimitive(combobox, () => {
+        if (!hasData) {
+          return (
+            <>
+              {outerContent ? (
+                <OwnContentContext value={null}>
+                  {props.children}
+                </OwnContentContext>
+              ) : (
+                props.children
+              )}
+              {formInputs(combobox, props)}
+            </>
+          )
+        }
+        const [own, hasContent] = ownChildren((register) => (
+          <OwnContentContext value={register}>
+            {props.children}
+          </OwnContentContext>
+        ))
+        return (
+          <>
+            {own()}
+            <Show when={props.items && !hasContent()}>
+              <ComboboxContent />
+            </Show>
+            {formInputs(combobox, props)}
+          </>
+        )
+      })}
+    </SheetHeaderContext>
+  )
   return (
     <ComboboxContext value={combobox}>
-      <ContainerContext value={() => props.container}>
-        <SheetHeaderContext value={[header, (el) => setHeader(el)]}>
-          {providePrimitive(combobox, () => {
-            const [own, hasContent] = ownChildren((register) => (
-              <OwnContentContext value={register}>
-                {props.children}
-              </OwnContentContext>
-            ))
-            return (
-              <>
-                {own()}
-                <Show when={props.items && !hasContent()}>
-                  <ComboboxContent />
-                </Show>
-                {formInputs(combobox, () => props.multiple)}
-              </>
-            )
-          })}
-        </SheetHeaderContext>
-      </ContainerContext>
+      {hasContainer ? (
+        <ContainerContext value={() => props.container}>
+          {body()}
+        </ContainerContext>
+      ) : (
+        body()
+      )}
     </ComboboxContext>
   )
 })
@@ -209,12 +249,13 @@ function ComboboxContent(
   props: PartProps<"div", ComboboxContentState> & ComboboxContentProps
 ) {
   const combobox = useCombobox()
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const [, setHeader] = useContext(SheetHeaderContext)
   const register = useContext(OwnContentContext)
-  register?.(true)
-  onCleanup(() => register?.(false))
+  if (register) {
+    register(true)
+    onCleanup(() => register(false))
+  }
   const content = () => ({
     side: props.side,
     align: props.align,

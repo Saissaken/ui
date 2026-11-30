@@ -235,6 +235,18 @@ function imageCropperApiBody(
       crop: ImageCrop,
       { reason = "imperative", event }: ImageCropperChangeOptions = {}
     ) {
+      // A crop from outside the types, like an agent's, would turn every edge into NaN.
+      if (
+        !crop ||
+        typeof crop !== "object" ||
+        !(["x", "y", "width", "height"] as const).every((edge) =>
+          Number.isFinite(crop[edge])
+        )
+      ) {
+        throw new TypeError(
+          "A crop has a number for each of x, y, width and height."
+        )
+      }
       return step(
         (_, natural) =>
           limitCrop(complete(crop), natural, limitsOf(store.get())),

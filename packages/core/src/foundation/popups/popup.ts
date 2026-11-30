@@ -615,6 +615,8 @@ function createPopupLayer<
     onOpenChangeComplete?: (open: boolean, closed?: PopupClose<Reason>) => void
     // Escape when this is the topmost layer. Closes by default.
     onEscape?: (event: KeyboardEvent) => void
+    // Whether Escape is this popup's while it's the topmost layer. When not, the page keeps the key.
+    takesEscape?: () => boolean
     // Runs when the popup shows, with its layer. Returns a cleanup for when it hides.
     onShow?: (layer: Layer) => (() => void) | void
     // Elements that stay usable while the popup makes the page inert, like a
@@ -635,6 +637,7 @@ function createPopupLayer<
   let shown:
     { el: HTMLElement; cleanup: () => void; backdrop?: HTMLElement } | undefined
   let layer: Layer | undefined
+  let closedByPress = false
   let stopExit: (() => void) | undefined
   let releaseInert: (() => void) | undefined
   let releaseWatcher: (() => void) | undefined
@@ -761,6 +764,7 @@ function createPopupLayer<
     opener = "imperative"
     openedByKey = false
     const closed = observer?.(false)
+    closedByPress = closed?.reason === "outside-press"
     const el = shown?.el
     if (layer) {
       markClosed(returnTarget())
@@ -1201,6 +1205,7 @@ function createPopupLayer<
           ? options.contains(target, event)
           : !!options.trigger()?.contains(target)),
       overBackdrop: (x, y) =>
+        closedByPress &&
         !!shown?.backdrop &&
         !outsideBox({ x, y }, shown.backdrop.getBoundingClientRect()) &&
         outsideBox({ x, y }, el.getBoundingClientRect()),
@@ -1216,6 +1221,7 @@ function createPopupLayer<
           }),
         })
       },
+      takesEscape: options.takesEscape,
       onEscape: (event) => {
         event.preventDefault()
         if (options.onEscape) {
@@ -1448,9 +1454,17 @@ function createPopupLayer<
     }
     // A popup inside this one that showed first, like nested dialogs mounted
     // open in one commit, shows again, so it lands above this one and nests under it.
-    for (const other of activeLayers()) {
-      const shows = showsAgain.get(other)
-      if (other !== own && shows?.inside(el)) {
+    // Only the nearest ones: each shows the popups inside it again in turn.
+    const inside = activeLayers().filter(
+      (other) => other !== own && showsAgain.get(other)?.inside(el)
+    )
+    for (const other of inside) {
+      const shows = showsAgain.get(other)!
+      const nested = inside.some(
+        (mid) =>
+          mid !== other && mid.el instanceof HTMLElement && shows.inside(mid.el)
+      )
+      if (!nested) {
         shows.again()
       }
     }

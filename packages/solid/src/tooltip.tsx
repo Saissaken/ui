@@ -18,14 +18,17 @@ import {
   useContext,
 } from "solid-js"
 import {
+  noContainer,
+  providesContainer,
   renderPopup,
+  resolvePopupContainer,
   useControllerEntry,
   useControllerTarget,
-  usePopupContainer,
   type PopupContainer,
 } from "./popup"
 import {
   createParts,
+  mayHaveProp,
   providePrimitive,
   renderStatic,
   rootScope,
@@ -42,7 +45,7 @@ const parts = createParts(tooltipPrimitive, { arrow: "div" })
 // The tooltip, for the parts that may find it through a controller or render in a popup.
 const TooltipContext = createContext<TooltipContextValue | null>(null)
 // Where the popup renders. Set on <Tooltip> or <TooltipContent>.
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 // The tooltip of the trigger a TooltipShortcut sits in. A trigger connected through a
 // controller sits outside the tooltip, so its tooltip comes from here.
 const TriggerContext = createContext<{
@@ -71,13 +74,20 @@ const Tooltip = /* @__PURE__ */ rootScope(function Tooltip(
   props: TooltipProps
 ) {
   const options = omit(props, "children", "container")
-  const tooltip = usePrimitive(tooltipPrimitive, () => ({ ...options }))
-  useControllerEntry(() => props.controller, tooltip)
+  const tooltip = usePrimitive(tooltipPrimitive, () => options)
+  if (mayHaveProp(props, "controller")) {
+    useControllerEntry(() => props.controller, tooltip)
+  }
+  const hasContainer = providesContainer(props, ContainerContext)
   return providePrimitive(tooltip, () => (
     <TooltipContext value={tooltip}>
-      <ContainerContext value={() => props.container}>
-        {props.children}
-      </ContainerContext>
+      {hasContainer ? (
+        <ContainerContext value={() => props.container}>
+          {props.children}
+        </ContainerContext>
+      ) : (
+        props.children
+      )}
     </TooltipContext>
   ))
 })
@@ -93,11 +103,19 @@ type TriggerPartProps = Omit<
  * @stable
  */
 function TooltipTrigger(props: TriggerPartProps) {
-  const tooltip = useControllerTarget(
-    () => props.controller,
-    useContext(TooltipContext)
-  )
+  const nearest = useContext(TooltipContext)
   const rest = omit(props, "payload", "controller")
+  const triggerProps = (id: string) => () => ({ id, payload: props.payload })
+  if (nearest && !mayHaveProp(props, "controller")) {
+    return usePart(
+      nearest,
+      "trigger",
+      triggerProps(createUniqueId()),
+      rest,
+      "button"
+    )
+  }
+  const tooltip = useControllerTarget(() => props.controller, nearest)
   return (
     <TriggerContext value={{ tooltip }}>
       <Show
@@ -110,16 +128,15 @@ function TooltipTrigger(props: TriggerPartProps) {
           merge(rest, { type: "button" })
         )}
       >
-        {(tooltip) => {
-          const id = createUniqueId()
-          return usePart(
+        {(tooltip) =>
+          usePart(
             tooltip,
             "trigger",
-            () => ({ id, payload: props.payload }),
+            triggerProps(createUniqueId()),
             rest,
             "button"
           )
-        }}
+        }
       </Show>
     </TriggerContext>
   )
@@ -133,8 +150,7 @@ function TooltipContent<Payload = unknown>(
   props: PartProps<"div", TooltipContentState<Payload>> & TooltipContentProps
 ) {
   const tooltip = useTooltip()
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const content = () => ({
     side: props.side,
     align: props.align,

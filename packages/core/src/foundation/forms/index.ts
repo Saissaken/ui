@@ -39,6 +39,7 @@ export {
   isLabelable,
   labelsOf,
   nameFromLabels,
+  nameFromLegend,
   onValidityChange,
   setComponentValidity,
   submitImplicitly,

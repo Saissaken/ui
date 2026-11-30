@@ -6,7 +6,8 @@
 import { dev, warn } from "#dev"
 import { checkName } from "#name-check"
 import {
-  ownContent,
+  contents,
+  ownsKey,
   type DialogApi,
   type DialogState,
 } from "../dialog/dialog-api"
@@ -29,10 +30,7 @@ import {
   type PopupController,
 } from "../../foundation/popups/popup"
 import { modalAttribute } from "../../foundation/popups/modal-attribute"
-import {
-  ownsEvent,
-  registerPopupElement,
-} from "../../foundation/popups/popup-elements"
+import { registerPopupElement } from "../../foundation/popups/popup-elements"
 import { settleFlag } from "../../foundation/kernel/bound-keys"
 import type {
   SheetDriverName,
@@ -522,12 +520,13 @@ const drawerPrimitive = /* @__PURE__ */ definePrimitive({
         on: {
           keydown(event, { api, el }) {
             // Keys from a dialog or drawer nested inside bubble through this one. Only the owner handles them.
-            if (ownsEvent(el!, event, ownContent)) {
+            if (ownsKey(el!, event)) {
               api.internal.popup.keydown(event)
             }
           },
         },
         bind(el, { api, id, store }) {
+          contents.add(el)
           settleFlag(store, "titled")
           if (dev && el.parentElement?.closest("form")) {
             warn(
@@ -574,6 +573,7 @@ const drawerPrimitive = /* @__PURE__ */ definePrimitive({
           return () => {
             cancelled = true
             detach?.()
+            contents.delete(el)
           }
         },
       }),

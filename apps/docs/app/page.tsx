@@ -209,7 +209,7 @@ export default function HomePage() {
           }
         >
           Every component is made from the same behaviors and works in React,
-          Vue, Svelte, Solid, Web Components and Effect UI.
+          Vue, Svelte, Solid, Web Components, Angular and Effect UI.
         </Section>
         <PhoneStrip
           names={components
