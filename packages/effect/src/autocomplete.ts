@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `label`, `input`, `trigger`, `clear`, `content`, `viewport`, `header`, `list`, `item`, `itemText`, `itemIcon`, `group`, `groupLabel`, `separator`, `empty`, `status` and `arrow`.
  * @stable
  */
-const Autocomplete = createParts(
+const Autocomplete = /* @__PURE__ */ createParts(
   autocomplete,
   {
     label: "label",

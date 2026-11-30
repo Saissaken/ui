@@ -6,7 +6,7 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `viewport`, `content`, `item`, `previous`, `next`, `indicatorGroup`, `indicator` and `playToggle`.
  * @stable
  */
-const Carousel = createParts(carousel, {
+const Carousel = /* @__PURE__ */ createParts(carousel, {
   root: "div",
   viewport: "div",
   content: "div",
@@ -24,7 +24,7 @@ const Carousel = createParts(carousel, {
  * the carousel mounts, they're plain elements.
  * @stable
  */
-const ConnectedCarousel = createConnected(carousel, {
+const ConnectedCarousel = /* @__PURE__ */ createConnected(carousel, {
   previous: { type: "button" },
   next: { type: "button" },
   "indicator-group": {},

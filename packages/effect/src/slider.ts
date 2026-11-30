@@ -15,7 +15,7 @@ const sliderInField = slider as WithOptions<
  * its first thumb's input.
  * @stable
  */
-const Slider = createParts(
+const Slider = /* @__PURE__ */ createParts(
   sliderInField,
   {
     root: "div",

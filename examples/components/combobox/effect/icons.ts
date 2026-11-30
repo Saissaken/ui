@@ -1,8 +1,10 @@
 import { Component, Mount } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Combobox } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxItemIcons } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Schema } from "effect"
+
+const ComboboxWithIcons = Combobox.with(comboboxItemIcons)
 
 const statuses = [
   { value: "backlog", label: "Backlog", mirror: false },
@@ -71,7 +73,7 @@ const Example = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) =>
-    Combobox(h, {
+    ComboboxWithIcons(h, {
       view: (combobox) => {
         const anchor = { anchor: field }
         return contents(h).children(

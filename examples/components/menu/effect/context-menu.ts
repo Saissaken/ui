@@ -1,8 +1,10 @@
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuContextTrigger } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
+
+const MenuWithContextTrigger = Menu.with(menuContextTrigger)
 
 const Example = Html.component({
   name: "Example",
@@ -13,7 +15,7 @@ const Example = Html.component({
   init: () => null,
   update: ($, message) => $.emit(message),
   view: (h) =>
-    Menu(h, {
+    MenuWithContextTrigger(h, {
       onEmit: (event) =>
         event._tag === "Action" ? log(`Chose ${event.args[0]}`) : undefined,
       view: (menu) =>

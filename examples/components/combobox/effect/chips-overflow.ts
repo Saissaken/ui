@@ -1,7 +1,9 @@
 import { Html } from "@effect/ui/html"
-import { Combobox } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxChips } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
+
+const ComboboxWithChips = Combobox.with(comboboxChips)
 
 const countries = [
   { value: "ar", label: "Argentina", keywords: ["república argentina"] },
@@ -62,7 +64,7 @@ const Example = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) =>
-    Combobox(h, {
+    ComboboxWithChips(h, {
       props: {
         multiple: true,
         defaultValue: ["fr", "jp", "se", "de", "ch"],

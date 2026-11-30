@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `input`, `hiddenInput`, `trigger`, `content`, `viewport`, `hint`, `clear`, `preset`, `heading`, `previous`, `next`, `monthSelect`, `yearSelect`, `grid`, `weekdays`, `weekday`, `week` and `day`.
  * @stable
  */
-const DatePicker = createParts(
+const DatePicker = /* @__PURE__ */ createParts(
   datePicker,
   {
     root: "div",

@@ -6,7 +6,7 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `title`, `description`, `close`, `shortcut`, `backdrop`, `viewport`, `content`, `handle` and `outlet`.
  * @stable
  */
-const Drawer = createParts(
+const Drawer = /* @__PURE__ */ createParts(
   drawer,
   {
     trigger: "button",
@@ -29,7 +29,7 @@ const Drawer = createParts(
  * trigger is a plain button.
  * @stable
  */
-const ConnectedDrawer = createConnected(drawer, {
+const ConnectedDrawer = /* @__PURE__ */ createConnected(drawer, {
   trigger: { type: "button" },
   shortcut: {},
   outlet: {},

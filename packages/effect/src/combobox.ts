@@ -1,12 +1,13 @@
 import type { PrimitiveInstance } from "@ui-sdk/core"
 import { combobox } from "@ui-sdk/core/combobox"
-import {
+import { createParts } from "./create-parts"
+
+export {
   comboboxChips,
   comboboxCreate,
   comboboxItemIcons,
   comboboxSelectAll,
 } from "@ui-sdk/core/renderer"
-import { createParts } from "./create-parts"
 
 // A chip's key: its value's, since a value may be an object.
 const chipKey = (props: Record<string, unknown>, instance: PrimitiveInstance) =>
@@ -16,10 +17,15 @@ const chipKey = (props: Record<string, unknown>, instance: PrimitiveInstance) =>
 
 /**
  * A text input that filters a list as you type, to select one item, or several with `multiple`.
- * Its `view` gets the parts: `root`, `label`, `input`, `trigger`, `content`, `viewport`, `header`, `list`, `item`, `itemText`, `itemIndicator`, `group`, `groupLabel`, `separator`, `empty`, `status`, `clear`, `value`, `arrow`, `formInput`, `valueInput`, `chips`, `chip`, `chipRemove`, `chipsOverflow`, `create`, `itemIcon`, `valueIcon` and `selectAll`.
+ * Its `view` gets the parts: `root`, `label`, `input`, `trigger`, `content`, `viewport`, `header`, `list`, `item`, `itemText`, `itemIndicator`, `group`, `groupLabel`, `separator`, `empty`, `status`, `clear`, `value`, `arrow`, `formInput` and `valueInput`.
+ * `Combobox.with(...)` adds the parts of optional features, so a combobox
+ * without them ships none of their code: `comboboxChips` adds `chips`, `chip`,
+ * `chipRemove` and `chipsOverflow`, `comboboxCreate` adds `create`,
+ * `comboboxItemIcons` adds `itemIcon` and `valueIcon`, and `comboboxSelectAll`
+ * adds `selectAll`.
  * @stable
  */
-const Combobox = createParts(
+const Combobox = /* @__PURE__ */ createParts(
   combobox,
   {
     root: "div",
@@ -43,26 +49,22 @@ const Combobox = createParts(
     arrow: "div",
     "form-input": "input",
     "value-input": "input",
-    chips: "div",
-    chip: "span",
-    "chip-remove": "button",
-    "chips-overflow": "span",
-    create: "div",
-    "item-icon": "span",
-    "value-icon": "span",
-    "select-all": "div",
   },
   {
     // A chip, and its remove button, keyed by its value's key, since a value
     // may be an object.
     keyBy: { chip: chipKey, "chip-remove": chipKey },
     ownKey: ["viewport"],
-    features: [
-      comboboxChips,
-      comboboxCreate,
-      comboboxItemIcons,
-      comboboxSelectAll,
-    ],
+    optional: {
+      chips: "div",
+      chip: "span",
+      "chip-remove": "button",
+      "chips-overflow": "span",
+      create: "div",
+      "item-icon": "span",
+      "value-icon": "span",
+      "select-all": "div",
+    },
   }
 )
 

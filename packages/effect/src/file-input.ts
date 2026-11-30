@@ -7,7 +7,7 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `input`, `trigger`, `dropzone`, `list`, `item` and `itemRemove`.
  * @stable
  */
-const FileInput = createParts(fileInput, {
+const FileInput = /* @__PURE__ */ createParts(fileInput, {
   root: "div",
   input: "input",
   trigger: "button",
@@ -22,7 +22,7 @@ const FileInput = createParts(fileInput, {
  * `controller`. Until the file input mounts, the trigger is a plain button.
  * @stable
  */
-const ConnectedFileInput = createConnected(fileInput, {
+const ConnectedFileInput = /* @__PURE__ */ createConnected(fileInput, {
   trigger: { type: "button" },
 })
 

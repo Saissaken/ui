@@ -1,10 +1,12 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Combobox, formInputs } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxChips, formInputs } from "@ui-sdk/effect/combobox"
 import { Field } from "@ui-sdk/effect/field"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
+
+const ComboboxWithChips = Combobox.with(comboboxChips)
 
 const countries = [
   { value: "ar", label: "Argentina" },
@@ -85,7 +87,7 @@ const Example = Html.component({
           view: (field) =>
             field.root(h.div).children(
               field.label(h.label).children("Country"),
-              Combobox(h, {
+              ComboboxWithChips(h, {
                 props: {
                   name: "country",
                   required: true,
@@ -151,7 +153,7 @@ const Example = Html.component({
           view: (field) =>
             field.root(h.div).children(
               field.label(h.label).children("Interests"),
-              Combobox(h, {
+              ComboboxWithChips(h, {
                 props: {
                   name: "interests",
                   multiple: true,

@@ -2,8 +2,10 @@ import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { Field } from "@ui-sdk/effect/field"
 import { contents } from "@ui-sdk/effect/primitive"
-import { Select } from "@ui-sdk/effect/select"
+import { Select, selectSelectAll } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
+
+const SelectWithSelectAll = Select.with(selectSelectAll)
 
 const regions = [
   { value: "us-east", label: "US East" },
@@ -51,7 +53,7 @@ const Example = Html.component({
       view: (field) =>
         field.root(h.div).children(
           field.label(h.label).children("Regions"),
-          Select(h, {
+          SelectWithSelectAll(h, {
             props: {
               items: regions,
               multiple: true,

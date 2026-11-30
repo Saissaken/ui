@@ -3,13 +3,7 @@ import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { Field } from "@ui-sdk/effect/field"
 import { contents } from "@ui-sdk/effect/primitive"
-import {
-  ConnectedSelect,
-  createSelectController,
-  formInputs,
-  type ListData,
-  Select,
-} from "@ui-sdk/effect/select"
+import { ConnectedSelect, createSelectController, formInputs, type ListData, Select, selectSelectAll } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
 import { onItemsChange } from "tests/fixtures/items.ts"
 import {
@@ -19,6 +13,8 @@ import {
   selectOptions,
 } from "tests/fixtures/select.ts"
 import { mountEffect } from "../../effect/mount"
+
+const SelectWithSelectAll = Select.with(selectSelectAll)
 
 const Item = Schema.Struct({
   value: Schema.String,
@@ -36,7 +32,7 @@ const FixtureMessage = UiSchema.TaggedEnum({
 type FixtureMessage = typeof FixtureMessage.Type
 type H = Html.H<FixtureMessage>
 
-type Parts = Parameters<NonNullable<Parameters<typeof Select>[1]["view"]>>[0]
+type Parts = Parameters<NonNullable<Parameters<typeof SelectWithSelectAll>[1]["view"]>>[0]
 type Entry = ListData[number]
 
 // The same select, rendered from `items` with `data`.
@@ -252,7 +248,7 @@ function fixture({ data = false }: { data?: boolean } = {}) {
           )
         : model.list
 
-      const select = Select(h, {
+      const select = SelectWithSelectAll(h, {
         props: {
           ...options,
           name: f.name,

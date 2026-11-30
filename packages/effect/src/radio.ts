@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `group`, `root`, `input` and `indicator`.
  * @stable
  */
-const RadioGroup = createParts(
+const RadioGroup = /* @__PURE__ */ createParts(
   radioGroup,
   {
     group: "div",

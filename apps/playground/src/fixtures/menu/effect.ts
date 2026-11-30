@@ -1,18 +1,20 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
-import { createMenuController, Menu } from "@ui-sdk/effect/menu"
+import { createMenuController, Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { menuFixture, type MenuFixtureItem } from "tests/fixtures/menu.ts"
 import { menuOptions } from "tests/fixtures/page.ts"
 import { mountEffect } from "../../effect/mount"
 
+const MenuWithChecks = Menu.with(menuCheckable)
+
 const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },
 })
 
-type Parts = Parameters<NonNullable<Parameters<typeof Menu>[1]["view"]>>[0]
+type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
 type H = Html.H<typeof FixtureMessage.Type>
 
 // The menu's items, a submenu's inside its own `Menu`.
@@ -88,7 +90,7 @@ function items(
           )
       }
       case "submenu":
-        return Menu(h, {
+        return MenuWithChecks(h, {
           key: `submenu-${index}`,
           props: { parent: menu.api },
           view: (sub) =>
@@ -122,7 +124,7 @@ function fixture() {
     view: (h, action) =>
       h.div.class("fixture").children(
         h.button("Before"),
-        Menu(h, {
+        MenuWithChecks(h, {
           props: { ...options, controller },
           onEmit: (event) =>
             event._tag === "Action"

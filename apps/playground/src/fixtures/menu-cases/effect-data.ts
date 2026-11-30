@@ -3,11 +3,13 @@ import { Html } from "@effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
 import type { MenuData, MenuDataItem } from "@ui-sdk/core/menu"
 import { Dialog } from "@ui-sdk/effect/dialog"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 import { casesData } from "./data"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const FixtureModel = Schema.Struct({
   action: Schema.String,
@@ -24,7 +26,7 @@ const FixtureMessage = UiSchema.TaggedEnum({
 })
 type Msg = typeof FixtureMessage.Type
 type H = Html.H<Msg>
-type Parts = Parameters<NonNullable<Parameters<typeof Menu>[1]["view"]>>[0]
+type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
 
 // A menu's trigger and its content, in its viewport when it has one.
 function body(
@@ -127,7 +129,7 @@ function entries(h: H, menu: Parts, items: MenuData): View.Children<Msg> {
             )
           )
       case "submenu":
-        return Menu(h, {
+        return MenuWithChecks(h, {
           key: `submenu-${index}`,
           props: { parent: menu.api },
           view: (sub) =>
@@ -171,7 +173,7 @@ function fixture() {
       const items = casesData({ align: model.align, journal: model.journal })
       return h.div.class("fixture").children(
         h.button("Before"),
-        Menu(h, {
+        MenuWithChecks(h, {
           props: { items, itemShortcuts: model.shortcuts },
           onEmit: (event) =>
             event._tag === "Action"

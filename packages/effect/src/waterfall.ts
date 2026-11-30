@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `headerRow`, `columnHeader`, `axis`, `tick`, `mark`, `row`, `rowHeader`, `indicator`, `cell` and `bar`.
  * @experimental
  */
-const Waterfall = createParts(waterfall, {
+const Waterfall = /* @__PURE__ */ createParts(waterfall, {
   root: "div",
   "header-row": "div",
   "column-header": "div",

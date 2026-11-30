@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `header`, `trigger` and `panel`.
  * @stable
  */
-const Accordion = createParts(accordion, {
+const Accordion = /* @__PURE__ */ createParts(accordion, {
   root: "div",
   item: "div",
   header: "h3",

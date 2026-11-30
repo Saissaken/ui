@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `list`, `item`, `trigger`, `content`, `link`, `linkIcon`, `viewport` and `indicator`.
  * @stable
  */
-const NavigationMenu = createParts(navigationMenu, {
+const NavigationMenu = /* @__PURE__ */ createParts(navigationMenu, {
   root: "div",
   list: "ul",
   item: "li",

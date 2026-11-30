@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `list`, `item`, `link`, `previous`, `next`, `first`, `last` and `ellipsis`.
  * @stable
  */
-const Pagination = createParts(
+const Pagination = /* @__PURE__ */ createParts(
   pagination,
   {
     root: "div",

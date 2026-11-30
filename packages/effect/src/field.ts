@@ -16,7 +16,7 @@ const formTags = new Set(["input", "select", "textarea"])
  * Its `view` gets the parts: `root`, `label`, `description`, `error` and `control`.
  * @stable
  */
-const Field = createParts(
+const Field = /* @__PURE__ */ createParts(
   field,
   {
     root: "div",
@@ -46,7 +46,7 @@ const Field = createParts(
  * Its `view` gets the parts: `group`.
  * @stable
  */
-const FieldGroup = createParts(
+const FieldGroup = /* @__PURE__ */ createParts(
   fieldGroup,
   {
     group: "div",
@@ -60,7 +60,7 @@ const FieldGroup = createParts(
  * Its `view` gets the parts: `set`, `legend` and `description`.
  * @stable
  */
-const FieldSet = createParts(
+const FieldSet = /* @__PURE__ */ createParts(
   fieldSet,
   {
     set: "div",

@@ -13,7 +13,7 @@ const passwordInField = passwordInput as WithOptions<
  * In a Field, pass `controlId: fieldControlId(field)` so the label names it.
  * @stable
  */
-const PasswordInput = createParts(
+const PasswordInput = /* @__PURE__ */ createParts(
   passwordInField,
   {
     root: "div",

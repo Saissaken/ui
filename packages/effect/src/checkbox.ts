@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `input` and `indicator`.
  * @stable
  */
-const Checkbox = createParts(checkbox, {
+const Checkbox = /* @__PURE__ */ createParts(checkbox, {
   root: "button",
   input: "input",
   indicator: "span",
@@ -19,7 +19,7 @@ const Checkbox = createParts(checkbox, {
  * Its `view` gets the parts: `group` and `groupInput`.
  * @stable
  */
-const CheckboxGroup = createParts(
+const CheckboxGroup = /* @__PURE__ */ createParts(
   checkboxGroup,
   {
     group: "div",

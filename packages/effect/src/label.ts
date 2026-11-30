@@ -8,7 +8,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`.
  * @experimental
  */
-const Label = createParts(label, {
+const Label = /* @__PURE__ */ createParts(label, {
   root: "label",
 })
 

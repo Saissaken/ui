@@ -1,10 +1,12 @@
 import { Subscription, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { mountEffect } from "../../effect/mount"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const FixtureModel = Schema.Struct({
   action: Schema.String,
@@ -21,7 +23,7 @@ const FixtureMessage = UiSchema.TaggedEnum({
 })
 type Msg = typeof FixtureMessage.Type
 type H = Html.H<Msg>
-type Parts = Parameters<NonNullable<Parameters<typeof Menu>[1]["view"]>>[0]
+type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
 
 // Messages sent from outside the view: an item's `onSelect` runs as a part's
 // callback, which sends no event, and specs close the controlled menu from
@@ -92,7 +94,7 @@ const submenu = (
   props: { loop?: boolean; disabled?: boolean },
   entries: [string, string][]
 ) =>
-  Menu(h, {
+  MenuWithChecks(h, {
     key,
     props: { parent: menu.api, loop: props.loop },
     view: (sub) =>
@@ -135,7 +137,7 @@ function build() {
     view: (h, model) =>
       h.div.class("fixture").children(
         h.button("Before"),
-        Menu(h, {
+        MenuWithChecks(h, {
           key: "edit",
           onEmit: (event) => {
             switch (event._tag) {
@@ -216,7 +218,7 @@ function build() {
                 )
             ),
         }),
-        Menu(h, {
+        MenuWithChecks(h, {
           key: "offsets",
           view: (menu) =>
             body(
@@ -232,7 +234,7 @@ function build() {
                 )
             ),
         }),
-        Menu(h, {
+        MenuWithChecks(h, {
           key: "controlled",
           props: { open: model.open },
           onEmit: (event) =>

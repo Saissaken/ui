@@ -1,9 +1,11 @@
 import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { expect, it } from "vitest"
-import { Menu } from "../src/menu"
+import { Menu, menuContextTrigger } from "../src/menu"
 import { contents } from "../src/primitive"
 import { mounted } from "./helpers"
+
+const MenuWithContextTrigger = Menu.with(menuContextTrigger)
 
 Object.defineProperty(navigator, "platform", {
   value: "MacIntel",
@@ -18,7 +20,7 @@ const App = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) =>
-    Menu(h, {
+    MenuWithContextTrigger(h, {
       props: { defaultOpen: true },
       view: (menu) =>
         contents(h).children(

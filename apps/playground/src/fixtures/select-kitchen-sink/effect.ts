@@ -2,7 +2,7 @@ import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { contents } from "@ui-sdk/effect/primitive"
-import { formInputs, type ListData, Select } from "@ui-sdk/effect/select"
+import { formInputs, type ListData, Select, selectSelectAll } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
 import * as classes from "./classes"
@@ -17,8 +17,10 @@ import {
   type Variant,
 } from "./variants"
 
+const SelectWithSelectAll = Select.with(selectSelectAll)
+
 type SelectParts = Parameters<
-  NonNullable<Parameters<typeof Select>[1]["view"]>
+  NonNullable<Parameters<typeof SelectWithSelectAll>[1]["view"]>
 >[0]
 
 const VariantMessage = UiSchema.TaggedEnum({
@@ -154,7 +156,7 @@ function variantSelect(variant: Variant, env: Env) {
       }),
     view: (h, model) =>
       contents(h).children(
-        Select(h, {
+        SelectWithSelectAll(h, {
           props: {
             ...options,
             ...(variant.list === "countries" && countryOptions),

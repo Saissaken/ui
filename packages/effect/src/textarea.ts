@@ -6,7 +6,7 @@ import { controlAttrs, createParts } from "./create-parts"
  * Its `view` gets the parts: `root`.
  * @stable
  */
-const Textarea = createParts(
+const Textarea = /* @__PURE__ */ createParts(
   textarea,
   {
     root: "textarea",

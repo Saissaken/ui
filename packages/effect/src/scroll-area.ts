@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `viewport`, `content`, `scrollbar`, `thumb`, `corner` and `scrollToEnd`.
  * @stable
  */
-const ScrollArea = createParts(scrollArea, {
+const ScrollArea = /* @__PURE__ */ createParts(scrollArea, {
   root: "div",
   viewport: "div",
   content: "div",

@@ -14,7 +14,7 @@ const numberInField = numberInput as WithOptions<
  * In a Field, pass `controlId: fieldControlId(field)` so the label names it.
  * @stable
  */
-const NumberInput = createParts(numberInField, {
+const NumberInput = /* @__PURE__ */ createParts(numberInField, {
   root: "div",
   group: "div",
   control: "input",
@@ -31,7 +31,7 @@ const NumberInput = createParts(numberInField, {
  * plain element.
  * @stable
  */
-const ConnectedNumberInput = createConnected(numberInput, {
+const ConnectedNumberInput = /* @__PURE__ */ createConnected(numberInput, {
   "scrub-area": {},
   "scrub-area-cursor": {},
 })

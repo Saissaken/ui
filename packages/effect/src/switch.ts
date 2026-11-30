@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `input` and `thumb`.
  * @stable
  */
-const Switch = createParts(switchPrimitive, {
+const Switch = /* @__PURE__ */ createParts(switchPrimitive, {
   root: "button",
   input: "input",
   thumb: "span",

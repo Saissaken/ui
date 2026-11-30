@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root` and `icon`.
  * @stable
  */
-const Toggle = createParts(toggle, {
+const Toggle = /* @__PURE__ */ createParts(toggle, {
   root: "button",
   icon: "span",
 })
@@ -16,7 +16,7 @@ const Toggle = createParts(toggle, {
  * Its `view` gets the parts: `group`.
  * @stable
  */
-const ToggleGroup = createParts(
+const ToggleGroup = /* @__PURE__ */ createParts(
   toggleGroup,
   {
     group: "div",

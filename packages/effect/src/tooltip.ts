@@ -6,7 +6,7 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `content`, `arrow` and `shortcut`.
  * @stable
  */
-const Tooltip = createParts(tooltip, {
+const Tooltip = /* @__PURE__ */ createParts(tooltip, {
   trigger: "button",
   content: "div",
   arrow: "div",
@@ -18,7 +18,7 @@ const Tooltip = createParts(tooltip, {
  * through the tooltip's `controller`. Until the tooltip mounts, the trigger is a plain button.
  * @stable
  */
-const ConnectedTooltip = createConnected(tooltip, {
+const ConnectedTooltip = /* @__PURE__ */ createConnected(tooltip, {
   trigger: { type: "button" },
   shortcut: {},
 })

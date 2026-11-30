@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `heading`, `previous`, `next`, `monthSelect`, `yearSelect`, `grid`, `weekdays`, `weekday`, `week` and `day`.
  * @stable
  */
-const Calendar = createParts(
+const Calendar = /* @__PURE__ */ createParts(
   calendar,
   {
     root: "div",

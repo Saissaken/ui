@@ -6,7 +6,7 @@ import { controlAttrs, createParts } from "./create-parts"
  * Its `view` gets the parts: `root`.
  * @stable
  */
-const Input = createParts(
+const Input = /* @__PURE__ */ createParts(
   input,
   {
     root: "input",
@@ -20,7 +20,7 @@ const Input = createParts(
  * Its `view` gets the parts: `group` and `clear`.
  * @stable
  */
-const InputGroup = createParts(
+const InputGroup = /* @__PURE__ */ createParts(
   inputGroup,
   {
     group: "div",

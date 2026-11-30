@@ -1,15 +1,17 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 // Counts renders of each custom item, so specs can check what re-renders.
 // Each is built lazily, again only when what it read of its part changed.
 const renders = { watched: 0, plain: 0 }
 
-type MenuParts = PartsOf<typeof Menu>
+type MenuParts = PartsOf<typeof MenuWithChecks>
 
 const watchedView = <M>(h: Html.H<M>, menu: MenuParts) => {
   renders.watched++
@@ -46,7 +48,7 @@ function fixture() {
     view: (h, action) =>
       h.div.class("fixture").children(
         h.button("Before"),
-        Menu(h, {
+        MenuWithChecks(h, {
           onEmit: (event) =>
             event._tag === "Action"
               ? FixtureMessage.Acted({ action: event.args[0] })

@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `input`, `content`, `list`, `item`, `itemIcon`, `group`, `groupLabel`, `separator`, `empty`, `status` and `hint`.
  * @stable
  */
-const TriggerMenu = createParts(triggerMenu, {
+const TriggerMenu = /* @__PURE__ */ createParts(triggerMenu, {
   input: "textarea",
   content: "div",
   list: "div",

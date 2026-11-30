@@ -64,7 +64,7 @@ function elementsOf(markup: string) {
  * Its `view` gets the parts: `root`, `editor`, `token`, `tokenRemove` and `formInput`.
  * @stable
  */
-const TokenInput = createParts(
+const TokenInput = /* @__PURE__ */ createParts(
   tokenInput,
   {
     root: "div",
@@ -117,7 +117,7 @@ type TokenInputRenderToken = (
 ) => View.Content<never>
 
 // A token's parts find their input through its instance.
-const TokenParts = createConnected(tokenInput, tokenTags)
+const TokenParts = /* @__PURE__ */ createConnected(tokenInput, tokenTags)
 
 type TokenInstance = Connected["instance"] & object
 

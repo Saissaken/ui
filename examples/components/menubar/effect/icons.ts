@@ -1,8 +1,10 @@
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuItemIcons } from "@ui-sdk/effect/menu"
 import { Menubar } from "@ui-sdk/effect/menubar"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
+
+const MenuWithIcons = Menu.with(menuItemIcons)
 
 type Shape =
   | { kind: "path"; d: string }
@@ -153,7 +155,7 @@ const Example = Html.component({
       view: (bar) =>
         bar.root(h.div).children(
           ...menus.map((entry) =>
-            Menu(h, {
+            MenuWithIcons(h, {
               key: entry.trigger,
               props: { menubar: () => bar.api },
               view: (menu) =>

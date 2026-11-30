@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `control`, `group`, `slot` and `separator`.
  * @stable
  */
-const OTPInput = createParts(
+const OTPInput = /* @__PURE__ */ createParts(
   otpInput,
   {
     root: "div",

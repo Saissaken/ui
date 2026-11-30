@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `itemIndicator`, `itemIcon`, `group`, `groupLabel`, `separator`, `formInput` and `valueInput`.
  * @stable
  */
-const Listbox = createParts(listbox, {
+const Listbox = /* @__PURE__ */ createParts(listbox, {
   root: "div",
   item: "div",
   "item-indicator": "span",

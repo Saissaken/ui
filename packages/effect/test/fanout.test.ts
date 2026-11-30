@@ -3,14 +3,16 @@ import { press } from "@ui-sdk/core/renderer"
 import { Effect, Schema } from "effect"
 import { expect, test } from "vitest"
 import { budgets } from "../../../tests/perf/budgets"
-import { Menu } from "../src/menu"
+import { Menu, menuCheckable } from "../src/menu"
 import { contents, type PartsOf } from "../src/primitive"
 import { mounted, tick } from "./helpers"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 // Core's fan-out holds: a `lazy` piece builds again only when a key it read
 // of its part changes. Each build counts as a render, with the same bound at
 // every size, so work that grows with the item count fails at the larger one.
-type MenuParts = PartsOf<typeof Menu>
+type MenuParts = PartsOf<typeof MenuWithChecks>
 type Instance = MenuParts["instance"]
 
 const keys = ["checked", "highlighted", "disabled", "open", "selected"]
@@ -45,7 +47,7 @@ for (const n of [10, 500]) {
       init: () => null,
       update: ($) => $.model,
       view: (h) =>
-        Menu(h, {
+        MenuWithChecks(h, {
           props: { defaultOpen: true },
           view: (menu) =>
             contents(h).children(
@@ -131,7 +133,7 @@ for (const n of [10, 500]) {
       init: () => null,
       update: ($) => $.model,
       view: (h) =>
-        Menu(h, {
+        MenuWithChecks(h, {
           view: (menu) => {
             instance = menu.instance
             return contents(h).children(

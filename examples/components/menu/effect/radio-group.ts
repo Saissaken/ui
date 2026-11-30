@@ -1,8 +1,10 @@
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const groups = [
   {
@@ -30,7 +32,7 @@ const Example = Html.component({
   init: () => null,
   update: ($, message) => $.emit(message),
   view: (h) =>
-    Menu(h, {
+    MenuWithChecks(h, {
       onEmit: (event) => {
         if (event._tag !== "ValueChange") {
           return undefined

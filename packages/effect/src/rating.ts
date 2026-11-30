@@ -8,7 +8,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `radio` and `input`.
  * @experimental
  */
-const Rating = createParts(rating, {
+const Rating = /* @__PURE__ */ createParts(rating, {
   root: "div",
   item: "span",
   radio: "input",

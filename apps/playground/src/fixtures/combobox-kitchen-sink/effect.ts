@@ -1,7 +1,7 @@
 import { Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
-import { Combobox, formInputs, type ListData } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxChips, comboboxCreate, comboboxSelectAll, formInputs, type ListData } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
@@ -18,6 +18,8 @@ import {
   search,
   type Variant,
 } from "./variants"
+
+const ComboboxWithChipsAndCreateAndSelectAll = Combobox.with(comboboxChips, comboboxCreate, comboboxSelectAll)
 
 const Status = Schema.Literals(["idle", "loading", "error"])
 
@@ -101,7 +103,7 @@ function fixture(variant: Variant, env: Env) {
       const list = (
         remote ? model.remote.items : listOf(variant)
       ) as ListData<any>
-      const combobox = Combobox(h, {
+      const combobox = ComboboxWithChipsAndCreateAndSelectAll(h, {
         props: {
           ...options,
           ...(variant.list === "objects" && objectOptions),

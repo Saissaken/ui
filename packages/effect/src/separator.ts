@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`.
  * @stable
  */
-const Separator = createParts(separator, {
+const Separator = /* @__PURE__ */ createParts(separator, {
   root: "div",
 })
 

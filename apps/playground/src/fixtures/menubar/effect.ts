@@ -1,7 +1,7 @@
 import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import {
   createMenubarController,
   Menubar,
@@ -12,13 +12,15 @@ import { Schema } from "effect"
 import { menubarFixture as f, menubarOptions } from "tests/fixtures/menubar.ts"
 import { mountEffect } from "../../effect/mount"
 
+const MenuWithChecks = Menu.with(menuCheckable)
+
 const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },
 })
 
 type Msg = typeof FixtureMessage.Type
 type H = Html.H<Msg>
-type Parts = Parameters<NonNullable<Parameters<typeof Menu>[1]["view"]>>[0]
+type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
 type Item = {
   value: string
   label: string
@@ -101,7 +103,7 @@ function fixture(controller: MenubarController = createMenubarController()) {
               .class("menubar")
               .attr("aria-label", f.label)
               .children(
-                Menu(h, {
+                MenuWithChecks(h, {
                   key: "file",
                   props: { menubar },
                   onEmit: onAction,
@@ -112,7 +114,7 @@ function fixture(controller: MenubarController = createMenubarController()) {
                       menu.trigger(h.button).children(f.file.trigger),
                       [
                         ...f.file.items.map((entry) => item(h, menu, entry)),
-                        Menu(h, {
+                        MenuWithChecks(h, {
                           key: "share",
                           props: { parent: menu.api },
                           view: (sub) =>
@@ -135,7 +137,7 @@ function fixture(controller: MenubarController = createMenubarController()) {
                       ]
                     ),
                 }),
-                Menu(h, {
+                MenuWithChecks(h, {
                   key: "edit",
                   props: { menubar },
                   onEmit: onAction,
@@ -147,7 +149,7 @@ function fixture(controller: MenubarController = createMenubarController()) {
                       f.edit.items.map((entry) => item(h, menu, entry))
                     ),
                 }),
-                Menu(h, {
+                MenuWithChecks(h, {
                   key: "view",
                   props: { menubar },
                   onEmit: (event) =>
@@ -177,7 +179,7 @@ function fixture(controller: MenubarController = createMenubarController()) {
                       )
                     ),
                 }),
-                Menu(h, {
+                MenuWithChecks(h, {
                   key: "profiles",
                   props: { menubar },
                   onEmit: (event) =>
@@ -212,7 +214,7 @@ function fixture(controller: MenubarController = createMenubarController()) {
                     )
                   },
                 }),
-                Menu(h, {
+                MenuWithChecks(h, {
                   key: "help",
                   props: { menubar },
                   onEmit: onAction,

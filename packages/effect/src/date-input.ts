@@ -8,7 +8,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `segment` and `hiddenInput`.
  * @stable
  */
-const DateInput = createParts(dateInput, {
+const DateInput = /* @__PURE__ */ createParts(dateInput, {
   root: "div",
   segment: "span",
   "hidden-input": "input",

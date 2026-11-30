@@ -2,7 +2,7 @@ import { UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
 import type { MenuData, MenuDataItem } from "@ui-sdk/core/menu"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"
@@ -10,12 +10,14 @@ import * as classes from "./classes"
 import { kitchenSink, type Env } from "./shell"
 import type { Variant } from "./variants"
 
+const MenuWithChecks = Menu.with(menuCheckable)
+
 const VariantMessage = UiSchema.TaggedEnum({
   SetOpen: { open: Schema.Boolean },
 })
 type Msg = typeof VariantMessage.Type
 type H = Html.H<Msg>
-type Parts = Parameters<NonNullable<Parameters<typeof Menu>[1]["view"]>>[0]
+type Parts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
 
 // An item's indicator, while the item is checked.
 function indicator(
@@ -143,7 +145,7 @@ function entries(
             )
           )
       case "submenu":
-        return Menu(h, {
+        return MenuWithChecks(h, {
           key: `submenu-${index}`,
           props: { parent: menu.api },
           view: (sub) =>
@@ -183,7 +185,7 @@ function variantMenu(variant: Variant, env: Env) {
       h.div.class("flex items-center gap-3").children(
         // A data menu also knows its items, and reports its checkbox items
         // and radio groups.
-        Menu(h, {
+        MenuWithChecks(h, {
           props: {
             ...variant.options,
             controller: env.controller,

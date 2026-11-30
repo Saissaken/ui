@@ -1,7 +1,9 @@
 import { Html } from "@effect/ui/html"
-import { Combobox } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxChips } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
+
+const ComboboxWithChips = Combobox.with(comboboxChips)
 
 const labels = [
   "Bug",
@@ -41,7 +43,7 @@ const Example = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) =>
-    Combobox(h, {
+    ComboboxWithChips(h, {
       props: {
         multiple: true,
         maxSelected: 3,

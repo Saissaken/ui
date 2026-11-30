@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * `root`, `list`, `tab`, `tabIcon`, `indicator` and `panel`.
  * @stable
  */
-const Tabs = createParts(tabs, {
+const Tabs = /* @__PURE__ */ createParts(tabs, {
   root: "div",
   list: "div",
   tab: "button",

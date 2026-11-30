@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `input`, `list`, `item`, `itemText`, `itemIcon`, `group`, `groupLabel`, `separator`, `empty`, `status`, `page` and `shortcut`.
  * @stable
  */
-const Command = createParts(command, {
+const Command = /* @__PURE__ */ createParts(command, {
   root: "div",
   input: "input",
   list: "div",

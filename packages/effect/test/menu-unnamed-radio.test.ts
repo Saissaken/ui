@@ -2,9 +2,11 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { expect, it } from "vitest"
-import { Menu } from "../src/menu"
+import { Menu, menuCheckable } from "../src/menu"
 import { contents } from "../src/primitive"
 import { mounted, tick } from "./helpers"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const Message = UiSchema.TaggedEnum({ SetOpen: { open: Schema.Boolean } })
 
@@ -23,7 +25,7 @@ const App = Html.component({
       h.button
         .class("close")
         .on("click", () => Message.SetOpen({ open: false })),
-      Menu(h, {
+      MenuWithChecks(h, {
         props: { open },
         onEmit: (event) =>
           event._tag === "OpenChange"

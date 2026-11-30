@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `image` and `fallback`.
  * @stable
  */
-const Avatar = createParts(avatar, {
+const Avatar = /* @__PURE__ */ createParts(avatar, {
   root: "span",
   image: "img",
   fallback: "span",

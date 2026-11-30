@@ -8,7 +8,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `marker`, `connector`, `time`, `title` and `description`.
  * @experimental
  */
-const Timeline = createParts(timeline, {
+const Timeline = /* @__PURE__ */ createParts(timeline, {
   root: "div",
   item: "div",
   marker: "div",

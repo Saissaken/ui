@@ -1073,6 +1073,31 @@ type PartsComponent<
   never
 >
 
+// The slots a feature adds, by name.
+type FeatureSlot<F> =
+  F extends Feature<any, infer Slots> ? keyof Slots & string : never
+
+/**
+ * A component `createParts` made, which `with` makes again with features,
+ * each adding a part for each of its slots that `optional` names, like
+ * `Select.with(selectSelectAll)` for a select with a "Select all" item.
+ * @stable
+ */
+type PartsComponentWith<
+  P extends Primitive,
+  Tags extends { [S in SlotName<P>]?: string },
+  Optional extends { [S in SlotName<P>]?: string },
+> = PartsComponent<P, Tags> & {
+  /** This component with the parts of these features' slots too. */
+  with: <const F extends ReadonlyArray<Feature>>(
+    ...features: F
+  ) => PartsComponentWith<
+    P,
+    Tags & Pick<Optional, FeatureSlot<F[number]> & keyof Optional>,
+    Optional
+  >
+}
+
 /**
  * A primitive that also takes `Extra` options, like the control id a Field
  * gives the number input it labels, which the other adapters pass themselves.
@@ -1096,6 +1121,12 @@ type PartsOptions = {
   readonly name?: string
   /** Features that add slots, each used the first time one of its parts renders. */
   readonly features?: ReadonlyArray<Feature>
+  /**
+   * The tags of slots that a feature adds, like a select's `select-all`.
+   * The component leaves these parts out, so its bundle leaves the feature's
+   * code out too, until the author makes it again `with` the feature.
+   */
+  readonly optional?: { readonly [slot: string]: string }
   /**
    * Callback options the instance gets only when the consumer passes them,
    * since having one changes what it does, like a textarea's `onSubmit`,
@@ -1183,7 +1214,12 @@ type PartsOptions = {
 function createParts<
   P extends Primitive,
   const Tags extends { [S in SlotName<P>]?: string },
->(primitive: P, tags: Tags, options: PartsOptions = {}) {
+  const Optional extends { [S in SlotName<P>]?: string } = {},
+>(
+  primitive: P,
+  tags: Tags,
+  options: PartsOptions & { readonly optional?: Optional } = {}
+): PartsComponentWith<P, Tags, Optional> {
   const features = options.features ?? []
   const base = schemaOf(primitive)
   // A feature's slots, like a menu's checkbox items, read like the primitive's own.
@@ -1370,7 +1406,34 @@ function createParts<
     return props
   }
 
-  return Html.component({
+  // `with` makes the component once for each list of features, so an author
+  // who calls it in a view keeps the same component.
+  const made: Array<[ReadonlyArray<Feature>, unknown]> = []
+  const withFeatures = (...more: ReadonlyArray<Feature>) => {
+    const found = made.find(
+      ([list]) =>
+        list.length === more.length &&
+        list.every((feature, i) => feature === more[i])
+    )
+    if (found) {
+      return found[1]
+    }
+    const optional: Record<string, string> = options.optional ?? {}
+    const added = Object.fromEntries(
+      Object.entries(optional).filter(([slot]) =>
+        more.some((feature) => slot in feature.slots)
+      )
+    )
+    const component = createParts(
+      primitive,
+      { ...tags, ...added } as Tags,
+      { ...options, features: [...features, ...more] }
+    )
+    made.push([more, component])
+    return component
+  }
+
+  const component = Html.component({
     name,
     props: Opaque,
     model: CoreModel,
@@ -1700,7 +1763,10 @@ function createParts<
       }
       return parts as Parts<P, Tags>
     },
-  }) as unknown as PartsComponent<P, Tags>
+  })
+  return Object.assign(component, {
+    with: withFeatures,
+  }) as unknown as PartsComponentWith<P, Tags, Optional>
 }
 
 // What a connected component holds: the controller it reads, and whether it
@@ -1975,6 +2041,7 @@ export {
   type Parts,
   type PartsOf,
   type PartsComponent,
+  type PartsComponentWith,
   type PartsEvents,
   type PartsOptions,
   type WithOptions,

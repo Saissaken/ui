@@ -1,14 +1,16 @@
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { countRender, perfItems, perfSize } from "tests/fixtures/perf.ts"
 import { mountEffect } from "../../effect/mount"
 
+const MenuWithChecks = Menu.with(menuCheckable)
+
 // A long menu for the counts specs. Every other item reads `highlighted`, and
 // a last checkbox item changes state only it shows. Each item is built
 // lazily, again only when what it read of its part changed.
-type MenuParts = PartsOf<typeof Menu>
+type MenuParts = PartsOf<typeof MenuWithChecks>
 
 const indicator = {
   id: "wrap",
@@ -60,7 +62,7 @@ function fixture() {
     view: (h) =>
       h.div.class("fixture").children(
         h.button("Before"),
-        Menu(h, {
+        MenuWithChecks(h, {
           view: (menu) =>
             contents(h).children(
               menu.trigger(h.button).children("File"),

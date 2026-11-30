@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `input` and `indicator`.
  * @experimental
  */
-const SegmentedControl = createParts(segmentedControl, {
+const SegmentedControl = /* @__PURE__ */ createParts(segmentedControl, {
   root: "div",
   item: "div",
   input: "input",

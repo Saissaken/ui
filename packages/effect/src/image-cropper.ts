@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `viewport`, `image`, `selection`, `grid`, `handle`, `zoom`, `rotate` and `flip`.
  * @experimental
  */
-const ImageCropper = createParts(
+const ImageCropper = /* @__PURE__ */ createParts(
   imageCropper,
   {
     root: "div",

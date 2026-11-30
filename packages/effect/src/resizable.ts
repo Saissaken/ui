@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `panel` and `handle`.
  * @stable
  */
-const Resizable = createParts(resizable, {
+const Resizable = /* @__PURE__ */ createParts(resizable, {
   root: "div",
   panel: "div",
   handle: "div",

@@ -6,7 +6,7 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `backdrop`, `content`, `title`, `description`, `close`, `shortcut` and `viewport`.
  * @stable
  */
-const Dialog = createParts(
+const Dialog = /* @__PURE__ */ createParts(
   dialog,
   {
     trigger: "button",
@@ -26,7 +26,7 @@ const Dialog = createParts(
  * through the dialog's `controller`. Until the dialog mounts, the trigger is a plain button.
  * @stable
  */
-const ConnectedDialog = createConnected(dialog, {
+const ConnectedDialog = /* @__PURE__ */ createConnected(dialog, {
   trigger: { type: "button" },
   shortcut: {},
 })

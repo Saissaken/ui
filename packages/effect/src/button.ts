@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`.
  * @stable
  */
-const Button = createParts(button, {
+const Button = /* @__PURE__ */ createParts(button, {
   root: "button",
 })
 

@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `label`, `indicator`, `checkbox` and `group`.
  * @stable
  */
-const Tree = createParts(tree, {
+const Tree = /* @__PURE__ */ createParts(tree, {
   root: "div",
   item: "div",
   label: "span",

@@ -2,9 +2,11 @@ import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { expect, it } from "vitest"
-import { Menu } from "../src/menu"
+import { Menu, menuCheckable } from "../src/menu"
 import { contents } from "../src/primitive"
 import { mounted, tick } from "./helpers"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const Message = UiSchema.TaggedEnum({ Toggled: {} })
 
@@ -18,7 +20,7 @@ const App = Html.component({
   view: (h, on) =>
     h.div.children(
       h.button.class("toggle").on("click", () => Message.Toggled()),
-      Menu(h, {
+      MenuWithChecks(h, {
         props: { defaultOpen: true },
         view: (menu) => {
           const indicator = {

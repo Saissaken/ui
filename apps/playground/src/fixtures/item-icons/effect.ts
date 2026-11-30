@@ -1,12 +1,12 @@
 import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Autocomplete } from "@ui-sdk/effect/autocomplete"
-import { Combobox } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxItemIcons } from "@ui-sdk/effect/combobox"
 import { Command } from "@ui-sdk/effect/command"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuItemIcons } from "@ui-sdk/effect/menu"
 import { NavigationMenu } from "@ui-sdk/effect/navigation-menu"
 import { contents } from "@ui-sdk/effect/primitive"
-import { Select } from "@ui-sdk/effect/select"
+import { Select, selectItemIcons } from "@ui-sdk/effect/select"
 import { Tabs } from "@ui-sdk/effect/tabs"
 import { Toggle, ToggleGroup } from "@ui-sdk/effect/toggle"
 import { Effect, Schema, Stream } from "effect"
@@ -17,6 +17,12 @@ import {
   type IconName,
 } from "tests/fixtures/item-icons.ts"
 import { mountEffect } from "../../effect/mount"
+
+const ComboboxWithIcons = Combobox.with(comboboxItemIcons)
+
+const MenuWithIcons = Menu.with(menuItemIcons)
+
+const SelectWithIcons = Select.with(selectItemIcons)
 
 type Entry = {
   value: string
@@ -113,7 +119,7 @@ function fixture() {
           match ? h.mark.key(String(index)).children(text) : text
         )
 
-      const menu = Menu(h, {
+      const menu = MenuWithIcons(h, {
         onEmit: (event) =>
           event._tag === "Action"
             ? FixtureMessage.Acted({ action: `menu:${event.args[0]}` })
@@ -168,7 +174,7 @@ function fixture() {
         },
       })
 
-      const selectPart = Select(h, {
+      const selectPart = SelectWithIcons(h, {
         props: {
           placeholder: f.select.placeholder,
           defaultValue: select,
@@ -228,7 +234,7 @@ function fixture() {
         },
       })
 
-      const comboboxPart = Combobox(h, {
+      const comboboxPart = ComboboxWithIcons(h, {
         props: { defaultValue: combobox },
         onEmit: (event) =>
           event._tag === "ValueChange"

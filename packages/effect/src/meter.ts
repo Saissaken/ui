@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `track`, `indicator`, `label` and `value`.
  * @stable
  */
-const Meter = createParts(meter, {
+const Meter = /* @__PURE__ */ createParts(meter, {
   root: "div",
   track: "div",
   indicator: "div",

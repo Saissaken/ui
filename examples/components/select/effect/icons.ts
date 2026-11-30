@@ -1,8 +1,10 @@
 import { Html } from "@effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import { contents } from "@ui-sdk/effect/primitive"
-import { Select } from "@ui-sdk/effect/select"
+import { Select, selectItemIcons } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
+
+const SelectWithIcons = Select.with(selectItemIcons)
 
 const svg = <M>(h: Html.H<M>) =>
   h.svg.attrs({
@@ -54,7 +56,7 @@ const Example = Html.component({
       view: (field) =>
         field.root(h.div).children(
           field.label(h.label).children("Text alignment"),
-          Select(h, {
+          SelectWithIcons(h, {
             props: {
               items: alignments.map(({ value, label }) => ({ value, label })),
               defaultValue: "start",

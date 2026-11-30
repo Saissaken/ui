@@ -1,8 +1,10 @@
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuItemIcons } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
+
+const MenuWithIcons = Menu.with(menuItemIcons)
 
 const icon = <M>(h: Html.H<M>) =>
   h.svg.attrs({
@@ -80,7 +82,7 @@ const Example = Html.component({
   init: () => null,
   update: ($, message) => $.emit(message),
   view: (h) =>
-    Menu(h, {
+    MenuWithIcons(h, {
       onEmit: (event) =>
         event._tag === "Action" ? log(`Chose ${event.args[0]}`) : undefined,
       view: (menu) =>

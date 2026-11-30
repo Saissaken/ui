@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `button`, `link`, `input`, `group` and `separator`.
  * @stable
  */
-const Toolbar = createParts(toolbar, {
+const Toolbar = /* @__PURE__ */ createParts(toolbar, {
   root: "div",
   button: "button",
   link: "a",

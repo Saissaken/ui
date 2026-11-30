@@ -39,14 +39,18 @@ const tagsOf = new Map<string, Record<string, string>>()
 for (const file of readdirSync(src)) {
   const text = readFileSync(path.join(src, file), "utf8")
   const shared = /const tags = (\{[\s\S]*?\})/.exec(text)?.[1]
-  for (const [, name, tags] of text.matchAll(
-    /const (\w+) = createParts\(\s*\w+,\s*(\{[\s\S]*?\}|tags)/g
+  for (const found of text.matchAll(
+    /const (\w+) = (?:\/\* @__PURE__ \*\/ )?createParts\(\s*\w+,\s*(\{[\s\S]*?\}|tags)/g
   )) {
+    const [, name, tags] = found
     const literal = tags === "tags" ? shared! : tags!
+    // The tags of a feature's slots, which the component has `with` it.
+    const call = text.slice(found.index, text.indexOf("\n)\n", found.index))
+    const optional = /optional: (\{[\s\S]*?\})/.exec(call)?.[1] ?? ""
     tagsOf.set(
       name!,
       Object.fromEntries(
-        [...literal.matchAll(/"?([\w-]+)"?:\s*"(\w+)"/g)].map(
+        [...`${literal}${optional}`.matchAll(/"?([\w-]+)"?:\s*"(\w+)"/g)].map(
           ([, slot, tag]) => [slot!, tag!]
         )
       )
@@ -71,7 +75,24 @@ function componentOf(entry: Case) {
   if (typeof component !== "function" || !tagsOf.has(name)) {
     throw new Error(`The adapter has no component for ${entry.name}.`)
   }
-  return { component: component as Function, tags: tagsOf.get(name)! }
+  // Made with each feature its entry exports, like `selectSelectAll`, so
+  // every slot's part is there.
+  const prefix = name[0]!.toLowerCase() + name.slice(1)
+  const features = Object.entries(exported)
+    .filter(
+      ([key, value]) =>
+        key.startsWith(prefix) &&
+        typeof value === "object" &&
+        value !== null &&
+        "slots" in value
+    )
+    .map(([, value]) => value)
+  const made = features.length
+    ? (component as unknown as { with: (...f: unknown[]) => Function }).with(
+        ...features
+      )
+    : component
+  return { component: made as Function, tags: tagsOf.get(name)! }
 }
 
 type H = Html.H<{ readonly _tag: "Next" }>

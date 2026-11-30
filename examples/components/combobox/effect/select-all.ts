@@ -1,8 +1,10 @@
 import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
-import { Combobox } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxChips, comboboxSelectAll } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
+
+const ComboboxWithChipsAndSelectAll = Combobox.with(comboboxChips, comboboxSelectAll)
 
 const timezones = [
   {
@@ -66,7 +68,7 @@ const Example = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) =>
-    Combobox(h, {
+    ComboboxWithChipsAndSelectAll(h, {
       props: { multiple: true, defaultValue: ["Europe/Paris"] },
       view: (combobox) => {
         const value = combobox.stateOf("value")

@@ -1,13 +1,17 @@
 import { select } from "@ui-sdk/core/select"
-import { selectItemIcons, selectSelectAll } from "@ui-sdk/core/renderer"
 import { createConnected, createParts } from "./create-parts"
+
+export { selectItemIcons, selectSelectAll } from "@ui-sdk/core/renderer"
 
 /**
  * Picks one value, or several with `multiple`, from a list in a popup.
- * Its `view` gets the parts: `root`, `label`, `trigger`, `value`, `content`, `viewport`, `list`, `input`, `item`, `itemText`, `itemIndicator`, `group`, `groupLabel`, `separator`, `empty`, `status`, `clear`, `arrow`, `formInput`, `valueInput`, `itemIcon`, `valueIcon` and `selectAll`.
+ * Its `view` gets the parts: `root`, `label`, `trigger`, `value`, `content`, `viewport`, `list`, `input`, `item`, `itemText`, `itemIndicator`, `group`, `groupLabel`, `separator`, `empty`, `status`, `clear`, `arrow`, `formInput` and `valueInput`.
+ * `Select.with(...)` adds the parts of optional features, so a select
+ * without them ships none of their code: `selectItemIcons` adds `itemIcon`
+ * and `valueIcon`, and `selectSelectAll` adds `selectAll`.
  * @stable
  */
-const Select = createParts(
+const Select = /* @__PURE__ */ createParts(
   select,
   {
     root: "div",
@@ -30,13 +34,14 @@ const Select = createParts(
     arrow: "div",
     "form-input": "input",
     "value-input": "input",
-    "item-icon": "span",
-    "value-icon": "span",
-    "select-all": "div",
   },
   {
     ownKey: ["viewport"],
-    features: [selectItemIcons, selectSelectAll],
+    optional: {
+      "item-icon": "span",
+      "value-icon": "span",
+      "select-all": "div",
+    },
   }
 )
 
@@ -45,7 +50,7 @@ const Select = createParts(
  * through the select's `controller`. Until the select mounts, the trigger is a plain button that shows the placeholder.
  * @stable
  */
-const ConnectedSelect = createConnected(select, {
+const ConnectedSelect = /* @__PURE__ */ createConnected(select, {
   trigger: { type: "button" },
   value: {},
 })

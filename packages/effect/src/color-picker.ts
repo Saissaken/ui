@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `area`, `areaThumb`, `areaCanvas`, `slider`, `sliderThumb`, `input`, `channelInput`, `swatch`, `eyeDropper`, `swatches`, `swatchItem` and `hiddenInput`.
  * @experimental
  */
-const ColorPicker = createParts(colorPicker, {
+const ColorPicker = /* @__PURE__ */ createParts(colorPicker, {
   root: "div",
   area: "div",
   "area-thumb": "div",

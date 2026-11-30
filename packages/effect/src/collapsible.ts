@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `trigger` and `panel`.
  * @stable
  */
-const Collapsible = createParts(collapsible, {
+const Collapsible = /* @__PURE__ */ createParts(collapsible, {
   root: "div",
   trigger: "button",
   panel: "div",

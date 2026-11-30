@@ -1,12 +1,7 @@
 import type { View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
-import {
-  Menu,
-  type MenuData,
-  type MenuDataItem,
-  type MenuOptions,
-} from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable, type MenuData, type MenuDataItem, type MenuOptions } from "@ui-sdk/effect/menu"
 import { createMenubarController, Menubar } from "@ui-sdk/effect/menubar"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Toggle, ToggleGroup } from "@ui-sdk/effect/toggle"
@@ -17,9 +12,11 @@ import * as classes from "./classes"
 import { kitchenSink, type Env } from "./shell"
 import { menus, type Variant } from "./variants"
 
+const MenuWithChecks = Menu.with(menuCheckable)
+
 type Msg = never
 type H = Html.H<Msg>
-type MenuParts = Parameters<NonNullable<Parameters<typeof Menu>[1]["view"]>>[0]
+type MenuParts = Parameters<NonNullable<Parameters<typeof MenuWithChecks>[1]["view"]>>[0]
 type ToolbarParts = Parameters<
   NonNullable<Parameters<typeof Toolbar>[1]["view"]>
 >[0]
@@ -294,7 +291,7 @@ function entries(h: H, menu: MenuParts, items: MenuData): View.Children<Msg> {
             )
           )
       case "submenu":
-        return Menu(h, {
+        return MenuWithChecks(h, {
           key: `submenu-${index}`,
           props: { parent: menu.api },
           view: (sub) =>
@@ -339,7 +336,7 @@ function menubarVariant(variant: Variant, env: Env) {
           menu.trigger(h.button).class(classes.item).children(label)
         const menusOf: View.Children<Msg> = variant.data
           ? [file, edit, view, profiles].map((entry, index) =>
-              Menu(h, {
+              MenuWithChecks(h, {
                 key: entry.trigger,
                 props: { ...props, items: data[index] },
                 view: (menu) =>
@@ -352,13 +349,13 @@ function menubarVariant(variant: Variant, env: Env) {
               })
             )
           : [
-              Menu(h, {
+              MenuWithChecks(h, {
                 key: file.trigger,
                 props,
                 view: (menu) =>
                   menuBody(h, menu, trigger(menu, file.trigger), [
                     ...file.items.map((entry) => item(h, menu, entry)),
-                    Menu(h, {
+                    MenuWithChecks(h, {
                       key: "share",
                       props: { parent: menu.api },
                       view: (sub) =>
@@ -376,7 +373,7 @@ function menubarVariant(variant: Variant, env: Env) {
                     }),
                   ]),
               }),
-              Menu(h, {
+              MenuWithChecks(h, {
                 key: edit.trigger,
                 props,
                 view: (menu) =>
@@ -389,7 +386,7 @@ function menubarVariant(variant: Variant, env: Env) {
                     )
                   ),
               }),
-              Menu(h, {
+              MenuWithChecks(h, {
                 key: view.trigger,
                 props,
                 view: (menu) =>
@@ -407,7 +404,7 @@ function menubarVariant(variant: Variant, env: Env) {
                     )
                   ),
               }),
-              Menu(h, {
+              MenuWithChecks(h, {
                 key: profiles.trigger,
                 props,
                 view: (menu) => {

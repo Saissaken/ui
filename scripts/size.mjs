@@ -206,7 +206,9 @@ const minimalPages = {
     ],
   },
 }
-const minimalChecked = ["react", "vue", "svelte", "solid"]
+// Effect UI's page imports the component alone, whose optional parts come
+// only `with` their features, like `Select.with(selectSelectAll)`.
+const minimalChecked = ["react", "vue", "svelte", "solid", "effect"]
 
 // Core modules an entry must never bundle, by entry. A switch has no indicator
 // to animate and no live attributes. Svelte's adapter writes styles through
@@ -272,7 +274,7 @@ for (const adapter of adapters.filter(({ name }) =>
   minimalChecked.includes(name)
 )) {
   for (const [key, page] of Object.entries(minimalPages)) {
-    const entry = minimalPageEntry(adapter.name, key, page.parts)
+    const entry = minimalPageEntry(adapter, key, page.parts)
     const { modules } = await bundleForProduction(entry, adapter.options)
     for (const module of page.without) {
       if (modules.has(coreFile(module))) {
@@ -374,15 +376,16 @@ function perfPagesEntry({ name, defines, perfParts = (names) => names }) {
 }
 
 // One entry that imports a component's basic parts, from the adapter's subpath.
-function minimalPageEntry(adapter, key, parts) {
+function minimalPageEntry({ name, perfParts = (names) => names }, key, parts) {
   const file = path.join(
     root,
-    `packages/${adapter}`,
-    readManifest(`packages/${adapter}`).exports[`./${key}`]
+    `packages/${name}`,
+    readManifest(`packages/${name}`).exports[`./${key}`]
   )
+  const imported = perfParts(parts)
   return {
-    name: `@ui-sdk/${adapter}/${key} (${parts.join(", ")})`,
-    source: `export { ${parts.join(", ")} } from ${JSON.stringify(file)}`,
+    name: `@ui-sdk/${name}/${key} (${imported.join(", ")})`,
+    source: `export { ${imported.join(", ")} } from ${JSON.stringify(file)}`,
   }
 }
 

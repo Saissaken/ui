@@ -7,7 +7,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`.
  * @stable
  */
-const Menubar = createParts(menubar, {
+const Menubar = /* @__PURE__ */ createParts(menubar, {
   root: "div",
 })
 

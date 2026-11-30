@@ -6,7 +6,7 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `track`, `indicator`, `label` and `value`.
  * @stable
  */
-const Progress = createParts(progress, {
+const Progress = /* @__PURE__ */ createParts(progress, {
   root: "div",
   track: "div",
   indicator: "div",

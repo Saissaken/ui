@@ -1,10 +1,12 @@
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { Menubar } from "@ui-sdk/effect/menubar"
 import { contents } from "@ui-sdk/effect/primitive"
 import { formatShortcut } from "@ui-sdk/effect/shortcuts"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const icon = <M>(h: Html.H<M>) =>
   h.svg.attrs({
@@ -62,7 +64,7 @@ const Example = Html.component({
     Menubar(h, {
       view: (bar) =>
         bar.root(h.div).children(
-          Menu(h, {
+          MenuWithChecks(h, {
             key: "file",
             props: { menubar: () => bar.api },
             onEmit: (event) =>
@@ -91,7 +93,7 @@ const Example = Html.component({
                 label: string,
                 items: Array<{ value: string; label: string }>
               ) =>
-                Menu(h, {
+                MenuWithChecks(h, {
                   key,
                   props: { parent: menu.api },
                   view: (sub) =>
@@ -148,7 +150,7 @@ const Example = Html.component({
               )
             },
           }),
-          Menu(h, {
+          MenuWithChecks(h, {
             key: "edit",
             props: { menubar: () => bar.api },
             onEmit: (event) =>
@@ -187,7 +189,7 @@ const Example = Html.component({
                   : null
               ),
           }),
-          Menu(h, {
+          MenuWithChecks(h, {
             key: "view",
             props: { menubar: () => bar.api },
             onEmit: (event) =>

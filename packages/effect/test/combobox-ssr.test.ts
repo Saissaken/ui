@@ -1,9 +1,11 @@
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
-import { Combobox, type ComboboxOptions, formInputs } from "../src/combobox"
+import { Combobox, comboboxChips, type ComboboxOptions, formInputs } from "../src/combobox"
 import { contents } from "../src/primitive"
 import { renderToString } from "./helpers"
+
+const ComboboxWithChips = Combobox.with(comboboxChips)
 
 // Runs with no DOM: any access to window or document during render throws.
 // A match finds the input first and checks its attributes one by one.
@@ -27,7 +29,7 @@ const page = (props: ComboboxOptions, indicators = false) =>
     init: () => null,
     update: ($) => $.model,
     view: (h) =>
-      Combobox(h, {
+      ComboboxWithChips(h, {
         props,
         view: (combobox) =>
           contents(h).children(
@@ -102,7 +104,7 @@ describe("server rendering a combobox", () => {
       init: () => null,
       update: ($) => $.model,
       view: (h) =>
-        Combobox(h, {
+        ComboboxWithChips(h, {
           props: {
             items: plans,
             multiple: true,

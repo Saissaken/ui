@@ -8,7 +8,7 @@ import { createConnected, createParts } from "./create-parts"
  * inside the `viewport` part while `present("viewport")`, when it shows as a sheet.
  * @stable
  */
-const Popover = createParts(
+const Popover = /* @__PURE__ */ createParts(
   popover,
   {
     trigger: "button",
@@ -29,7 +29,7 @@ const Popover = createParts(
  * is a plain button.
  * @stable
  */
-const ConnectedPopover = createConnected(popover, {
+const ConnectedPopover = /* @__PURE__ */ createConnected(popover, {
   trigger: { type: "button" },
   shortcut: {},
 })

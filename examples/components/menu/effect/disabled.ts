@@ -1,9 +1,11 @@
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { formatShortcut } from "@ui-sdk/effect/shortcuts"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const icon = <M>(h: Html.H<M>) =>
   h.svg.attrs({
@@ -35,7 +37,7 @@ const Example = Html.component({
   update: ($, message) => $.emit(message),
   view: (h) =>
     h.div.attr("data-slot", "row").children(
-      Menu(h, {
+      MenuWithChecks(h, {
         key: "document",
         onEmit: (event) =>
           event._tag === "Action" ? log(`Chose ${event.args[0]}`) : undefined,
@@ -124,7 +126,7 @@ const Example = Html.component({
                       })
                     ),
                   menu.separator(h.div.key("separator-3")),
-                  Menu(h, {
+                  MenuWithChecks(h, {
                     key: "move",
                     props: { parent: menu.api },
                     view: (sub) =>
@@ -147,7 +149,7 @@ const Example = Html.component({
           )
         },
       }),
-      Menu(h, {
+      MenuWithChecks(h, {
         key: "locked",
         view: (menu) =>
           contents(h).children(

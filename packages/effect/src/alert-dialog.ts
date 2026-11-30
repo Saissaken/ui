@@ -7,7 +7,7 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `backdrop`, `content`, `title`, `description`, `close` and `shortcut`.
  * @stable
  */
-const AlertDialog = createParts(alertDialog, {
+const AlertDialog = /* @__PURE__ */ createParts(alertDialog, {
   trigger: "button",
   backdrop: "div",
   content: "div",
@@ -22,7 +22,7 @@ const AlertDialog = createParts(alertDialog, {
  * connected through the alert dialog's `controller`. Until the alert dialog mounts, the trigger is a plain button.
  * @stable
  */
-const ConnectedAlertDialog = createConnected(alertDialog, {
+const ConnectedAlertDialog = /* @__PURE__ */ createConnected(alertDialog, {
   trigger: { type: "button" },
   shortcut: {},
 })

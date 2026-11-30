@@ -30,7 +30,7 @@ type ToastRegionParts = Parts<typeof toastRegion, typeof tags>
  * Its `view` gets the parts: `region`, `list`, `root`, `title`, `description`, `action` and `close`.
  * @stable
  */
-const ToastRegion = createParts(toastRegion, tags, { name: "ToastRegion" })
+const ToastRegion = /* @__PURE__ */ createParts(toastRegion, tags, { name: "ToastRegion" })
 
 export type {
   Toast,

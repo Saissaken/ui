@@ -1,35 +1,33 @@
 import { menu } from "@ui-sdk/core/menu"
-import {
+import { createConnected, createParts } from "./create-parts"
+
+export {
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
 } from "@ui-sdk/core/renderer"
-import { createConnected, createParts } from "./create-parts"
 
 /**
  * A list of actions and options, opened from a button or a right-click. Its
- * `view` gets the parts: `trigger`, `contextTrigger`, `content`, `viewport`,
- * `item`, `checkboxItem`, `radioGroup`, `radioItem`, `itemIndicator`,
- * `itemIcon`, `group`, `groupLabel`, `separator` and `shortcut`. Render the
+ * `view` gets the parts: `trigger`, `content`, `viewport`, `item`, `group`,
+ * `groupLabel`, `separator` and `shortcut`. `Menu.with(...)` adds the parts of
+ * optional features, so a menu without them ships none of their code:
+ * `menuContextTrigger` adds `contextTrigger`, `menuCheckable` adds
+ * `checkboxItem`, `radioGroup`, `radioItem` and `itemIndicator`, and
+ * `menuItemIcons` adds `itemIcon`. Render the
  * content while `present("content")`. A submenu is a `Menu` inside the
  * content, given the menu's `api` as its `parent`: its `trigger` is the item
  * that opens it. A group's label takes the group's `id` as its `group`, and a
  * radio item its radio group's `name`.
  * @stable
  */
-const Menu = createParts(
+const Menu = /* @__PURE__ */ createParts(
   menu,
   {
     trigger: "button",
-    "context-trigger": "div",
     content: "div",
     viewport: "div",
     item: "div",
-    "checkbox-item": "div",
-    "radio-group": "div",
-    "radio-item": "div",
-    "item-indicator": "span",
-    "item-icon": "span",
     group: "div",
     "group-label": "div",
     separator: "div",
@@ -37,7 +35,14 @@ const Menu = createParts(
   },
   {
     ownKey: ["viewport"],
-    features: [menuContextTrigger, menuCheckable, menuItemIcons],
+    optional: {
+      "context-trigger": "div",
+      "checkbox-item": "div",
+      "radio-group": "div",
+      "radio-item": "div",
+      "item-indicator": "span",
+      "item-icon": "span",
+    },
   }
 )
 
@@ -46,7 +51,7 @@ const Menu = createParts(
  * Until the menu mounts, the trigger is a plain button.
  * @stable
  */
-const ConnectedMenu = createConnected(menu, {
+const ConnectedMenu = /* @__PURE__ */ createConnected(menu, {
   trigger: { type: "button" },
 })
 

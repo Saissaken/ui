@@ -1,9 +1,11 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Menu } from "@ui-sdk/effect/menu"
+import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { Menubar } from "@ui-sdk/effect/menubar"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
+
+const MenuWithChecks = Menu.with(menuCheckable)
 
 const check = <M>(h: Html.H<M>) =>
   h.svg
@@ -69,7 +71,7 @@ const Example = Html.component({
           ]
           return bar.root(h.div).children(
             ...menus.map((entry) =>
-              Menu(h, {
+              MenuWithChecks(h, {
                 key: entry.trigger,
                 props: { menubar: () => bar.api },
                 onEmit: (event) =>

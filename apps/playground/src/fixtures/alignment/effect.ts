@@ -1,11 +1,6 @@
 import { Command, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import {
-  ConnectedMenu,
-  createMenuController,
-  Menu,
-  type MenuDataItem,
-} from "@ui-sdk/effect/menu"
+import { ConnectedMenu, createMenuController, Menu, menuCheckable, menuContextTrigger, type MenuDataItem } from "@ui-sdk/effect/menu"
 import { createPopoverController, Popover } from "@ui-sdk/effect/popover"
 import { contents } from "@ui-sdk/effect/primitive"
 import { createTabsController, Tabs } from "@ui-sdk/effect/tabs"
@@ -16,6 +11,8 @@ import {
   renderCounter,
 } from "tests/fixtures/alignment.ts"
 import { mountEffect } from "../../effect/mount"
+
+const MenuWithContextTriggerAndChecks = Menu.with(menuContextTrigger, menuCheckable)
 
 const dataItems: MenuDataItem[] = [
   { type: "checkbox", value: "grid", label: "Grid" },
@@ -118,7 +115,7 @@ function fixture() {
             )
           )
         ),
-        Menu(h, {
+        MenuWithContextTriggerAndChecks(h, {
           key: "menu-1",
           props: { controller: rowMenu },
           onEmit: (event) => {
@@ -192,7 +189,7 @@ function fixture() {
           })
           .children("Show details"),
 
-        Menu(h, {
+        MenuWithContextTriggerAndChecks(h, {
           key: "menu-2",
           onEmit: (event) =>
             event._tag === "Action"
@@ -224,7 +221,7 @@ function fixture() {
             ),
         }),
 
-        Menu(h, {
+        MenuWithContextTriggerAndChecks(h, {
           key: "menu-3",
           props: { items: dataItems },
           onEmit: (event) => {
@@ -308,7 +305,7 @@ function fixture() {
             ),
         }),
 
-        Menu(h, {
+        MenuWithContextTriggerAndChecks(h, {
           key: "menu-4",
           view: (menu) =>
             contents(h).children(

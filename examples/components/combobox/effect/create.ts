@@ -1,8 +1,10 @@
 import { Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Combobox } from "@ui-sdk/effect/combobox"
+import { Combobox, comboboxChips, comboboxCreate } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Queue, Schema, Stream } from "effect"
+
+const ComboboxWithChipsAndCreate = Combobox.with(comboboxChips, comboboxCreate)
 
 const initialLabels = [
   "Bug",
@@ -110,7 +112,7 @@ const Example = Html.component({
     }),
   subscriptions: () => [created],
   view: (h, model) =>
-    Combobox(h, {
+    ComboboxWithChipsAndCreate(h, {
       props: { multiple: true, value: [...model.value] },
       onEmit: (event) =>
         event._tag === "ValueChange"

@@ -3,11 +3,15 @@ import { Html } from "@effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { Effect, Schema } from "effect"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { Combobox } from "../src/combobox"
+import { Combobox, comboboxSelectAll } from "../src/combobox"
 import { Command } from "../src/command"
 import { contents } from "../src/primitive"
-import { Select } from "../src/select"
+import { Select, selectSelectAll } from "../src/select"
 import { mounted, tick } from "./helpers"
+
+const ComboboxWithSelectAll = Combobox.with(comboboxSelectAll)
+
+const SelectWithSelectAll = Select.with(selectSelectAll)
 
 let warn: ReturnType<typeof vi.spyOn>
 
@@ -73,7 +77,7 @@ it("a command in a group its own view function renders reads its group", () =>
 it("a select's select-all in a group reads its group", () =>
   mounted(
     component((h) =>
-      Select(h, {
+      SelectWithSelectAll(h, {
         props: { multiple: true, defaultOpen: true },
         view: (select) => {
           const all = { id: selectAllKey("fruit") }
@@ -114,7 +118,7 @@ it("a select's select-all in a group reads its group", () =>
 it("a combobox's select-all in a group reads its group", () =>
   mounted(
     component((h) =>
-      Combobox(h, {
+      ComboboxWithSelectAll(h, {
         props: { multiple: true, defaultOpen: true },
         view: (combobox) => {
           const all = { id: selectAllKey("fruit") }
