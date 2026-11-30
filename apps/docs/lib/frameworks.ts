@@ -29,7 +29,7 @@ const frameworks = {
     lang: "tsx",
   },
   effect: {
-    label: "Effect UI",
+    label: "Effect",
     short: "Effect",
     example: "effect",
     ext: "ts",
