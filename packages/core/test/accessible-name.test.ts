@@ -166,3 +166,19 @@ test("children that aren't plain inline read as separate words, inline ones run 
     )
   ).toBe("Hel lo")
 })
+
+test("a label of plain text names without reading styles", () => {
+  document.body.innerHTML = `<span id="label">Category</span><div id="target" role="listbox" aria-labelledby="label"></div>`
+  const styles = vi.spyOn(window, "getComputedStyle")
+  expect(accessibleName(document.getElementById("target")!)).toBe("Category")
+  expect(styles).not.toHaveBeenCalled()
+  styles.mockRestore()
+})
+
+test("a hidden label still gives all its text", () => {
+  expect(
+    nameIn(
+      `<span id="label" hidden>Pick <span hidden>a</span> fruit</span><div id="target" role="listbox" aria-labelledby="label"></div>`
+    )
+  ).toBe("Pick a fruit")
+})

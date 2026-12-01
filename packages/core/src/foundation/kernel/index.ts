@@ -15,6 +15,7 @@ export { changeFrom, commitFrom, log } from "./change"
 export { createController, isControllerAttached } from "./controller"
 export { deriveFromOptions, deriveState } from "./derive"
 export {
+  byAgent,
   type ChangeDetails,
   type ChangeOptions,
   type ChangeReason,

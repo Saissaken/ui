@@ -47,6 +47,7 @@ import {
   sheetViewport,
   useControllerEntry,
   useControllerTarget,
+  withTarget,
   type PopupContainer,
 } from "./popup"
 import {
@@ -221,21 +222,23 @@ function SelectTrigger(props: TriggerPartProps) {
   const nearest = useContext(SelectContext)
   const rest = omit(props, "disabled", "controller")
   const field = useFieldControl(rest)
+  const part = (select: SelectContextValue) =>
+    triggerPart(select, () => ({ disabled: props.disabled }), rest, field)
   if (nearest && !mayHaveProp(props, "controller")) {
-    return triggerPart(
-      nearest,
-      () => ({ disabled: props.disabled }),
-      rest,
-      field
-    )
+    return part(nearest)
   }
-  const select = useControllerTarget(() => props.controller, nearest)
-  return (
-    <Show
-      when={select()}
-      keyed
-      // Until the select it names mounts, a trigger outside the select is a plain button.
-      fallback={renderStatic(
+  return withTarget(
+    useControllerTarget(() => props.controller, nearest),
+    // No provider for its own select, so it takes the same hydration ids as the direct path.
+    (select) =>
+      select === nearest ? (
+        part(select)
+      ) : (
+        <SelectContext value={select}>{part(select)}</SelectContext>
+      ),
+    // Until the select it names mounts, a trigger outside the select is a plain button.
+    () =>
+      renderStatic(
         "button",
         () => ({
           attrs: { type: "button", disabled: props.disabled ? "" : undefined },
@@ -248,19 +251,7 @@ function SelectTrigger(props: TriggerPartProps) {
           },
         }),
         joinField(field, rest, "button")
-      )}
-    >
-      {(select) => (
-        <SelectContext value={select}>
-          {triggerPart(
-            select,
-            () => ({ disabled: props.disabled }),
-            rest,
-            field
-          )}
-        </SelectContext>
-      )}
-    </Show>
+      )
   )
 }
 

@@ -49,6 +49,7 @@ import {
   sheetViewport,
   useControllerEntry,
   useControllerTarget,
+  withTarget,
   type PopupContainer,
 } from "./popup"
 import {
@@ -288,24 +289,6 @@ function MenuContextTrigger(
         rest
       )
   )
-}
-
-// Transparent, so a trigger takes the same hydration ids as its direct path:
-// the server reads a `controller` missing from spread props as static, and
-// the client doesn't, so the two can take different paths.
-function withTarget(
-  target: () => MenuContextValue | undefined,
-  render: (menu: MenuContextValue) => JSX.Element,
-  fallback: () => JSX.Element
-) {
-  const menu = createMemo(target, { transparent: true })
-  return createMemo(
-    () => {
-      const current = menu()
-      return untrack(() => (current ? render(current) : fallback()))
-    },
-    { transparent: true }
-  ) as unknown as JSX.Element
 }
 
 // The bound part of a trigger or context area, once its menu is known.

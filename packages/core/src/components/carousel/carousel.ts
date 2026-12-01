@@ -78,7 +78,7 @@ function createCarouselController() {
     getPage: () => number
     /** How many pages there are, or null before the carousel has measured its slides. */
     getPageCount: () => number | null
-    /** Goes to a page, from 1, clamped to the pages there are. Returns false when canceled or already there. */
+    /** Goes to a page, from 1, clamped to the pages there are. Returns false when canceled, already there, or not a whole number. */
     setPage: (page: number, options?: CarouselPageOptions) => boolean
     /** Goes to the next page, or the first one after the last with `loop`. Returns false at the end. */
     next: (options?: CarouselPageOptions) => boolean

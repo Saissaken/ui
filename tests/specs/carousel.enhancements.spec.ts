@@ -580,6 +580,31 @@ test.describe("rotation @enhancement", () => {
     await page.waitForTimeout(50)
     expect(await slideLink(page, 1).boundingBox()).toEqual(box)
   })
+
+  test("a loop with reduced motion keeps its slide through a resize @enhancement", async ({
+    page,
+    open,
+  }) => {
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await open("carousel", { loop: "" })
+    await page.addStyleTag({
+      content: `:is(.carousel, .carousel-viewport) { width: min(720px, calc(100vw - 48px)) !important }`,
+    })
+    await nextButton(page).click()
+    await expectShown(page, 1)
+    await page.setViewportSize({ width: 390, height: 900 })
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        )
+    )
+    await expectShown(page, 1)
+    expect(errors).toEqual([])
+  })
 })
 
 test.describe("pages @enhancement", () => {

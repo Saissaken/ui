@@ -229,7 +229,7 @@ Create a controller with `createToolbarController` and pass it as `controller` i
 
 ## Custom Rendering
 
-Put another component's part on a `toolbar.button` or `toolbar.input` to combine their behavior, as the menu, select and number input examples do: `menu.trigger(toolbar.button(h.button))`. Both parts' attributes and handlers land on the one element. [Parts and Composition](../parts-and-composition) explains how parts merge.
+Put another component's part on a `toolbar.button` or `toolbar.input` to combine their behavior, as the menu, select and number input examples do: `menu.trigger(toolbar.button(h.button))`. Both parts' attributes and handlers land on the one element, which keeps the other part's `data-slot`, like `menu-trigger`. [Parts and Composition](../parts-and-composition) explains how parts merge.
 
 ## Styling
 

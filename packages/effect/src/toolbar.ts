@@ -7,14 +7,20 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `button`, `link`, `input`, `group` and `separator`.
  * @experimental
  */
-const Toolbar = /* @__PURE__ */ createParts(toolbar, {
-  root: "div",
-  button: "button",
-  link: "a",
-  input: "input",
-  group: "div",
-  separator: "div",
-})
+const Toolbar = /* @__PURE__ */ createParts(
+  toolbar,
+  {
+    root: "div",
+    button: "button",
+    link: "a",
+    input: "input",
+    group: "div",
+    separator: "div",
+  },
+  // On another part's element, like a menu's trigger, a button or field keeps
+  // that part's `data-slot`.
+  { yieldTo: { button: ["data-slot"], input: ["data-slot"] } }
+)
 
 export { createToolbarController } from "@ui-sdk/core/toolbar"
 export type {

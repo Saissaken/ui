@@ -162,6 +162,8 @@ function tokenInputApiBody(
   let composing = false
   // The selection to restore once the DOM shows the next value.
   let pendingSelection: TextRange | undefined
+  // The edit an owner last canceled, which it may write back as its own value.
+  let canceled: { value: TokenInputValue; selection?: TextRange } | undefined
   // The value this instance committed last. Edits build on it, since a
   // controlled value comes back only once the owner renders. It also tells
   // this instance's own changes from a value set from outside.
@@ -224,9 +226,11 @@ function tokenInputApiBody(
       // A canceled edit the browser already made comes out of the DOM.
       committed = before
       pendingSelection = undefined
+      canceled = { value, selection: after }
       render()
       return false
     }
+    canceled = undefined
     if (record) {
       history.record({ value, selection: after ?? null }, { group })
     }
@@ -467,12 +471,16 @@ function tokenInputApiBody(
     ) => {
       checkValue(value)
       const next = normalizeValue(value)
+      const kept =
+        canceled && sameValue(canceled.value, next)
+          ? canceled.selection
+          : undefined
       return commit(next, {
         reason,
         event,
         selection: sameValue(committed, next)
           ? undefined
-          : caretAt(valueLength(next)),
+          : (kept ?? caretAt(valueLength(next))),
       })
     },
     getText: (custom?: Parameters<typeof toText>[1]) =>

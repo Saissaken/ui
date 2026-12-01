@@ -17,7 +17,7 @@ Pick the packages it touches, the bump (patch, minor or major) and write one lin
 `.github/workflows/release.yml` runs on every push to main:
 
 1. With changesets on main, it opens or updates the **chore: version packages** pull request. It bumps every package to the new version, writes each `CHANGELOG.md` and removes the changesets.
-2. Merging that pull request runs the full suite on the merge commit, then publishes the new version to npm with provenance, tags it and creates a GitHub release.
+2. Merging that pull request builds and packs the packages, checks the tarballs and runs the security specs. When both pass, it publishes the new version to npm with provenance, tags it and creates a GitHub release. The full suite runs on the merge commit at the same time.
 3. With nothing to version or publish, it does nothing.
 
 Publishing uses npm trusted publishing, so there's no npm token in the repo.

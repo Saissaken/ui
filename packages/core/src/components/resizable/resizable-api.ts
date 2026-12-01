@@ -3,6 +3,7 @@
 // resizable.ts, the pure layout rules in resizable-layout.ts.
 import { isRTL } from "../../foundation/platform/env"
 import { deriveState } from "../../foundation/kernel/derive"
+import { byAgent } from "../../foundation/kernel/details"
 import type { PrimitiveContext } from "../../foundation/kernel/primitive-types"
 import type {
   ResizableChangeOptions,
@@ -209,6 +210,8 @@ function resizableApiBody(
     }
     return result
   }
+  // An agent moves panels only across the handles a person can drag.
+  const agentLocked = () => (byAgent() ? locked() : [])
   const vertical = () => store.get().orientation === "vertical"
   const indexOf = (panel: string | number) =>
     typeof panel === "number" ? panel : store.get().ids.indexOf(panel)
@@ -538,16 +541,27 @@ function resizableApiBody(
       if (layout.length !== constraints.length) {
         return false
       }
-      return commitNow(fitLayout(layout, constraints), reason, event)
+      const next = fitLayout(layout, constraints)
+      const handles = agentLocked()
+      let at = 0
+      let was = 0
+      for (let index = 0; index < next.length - 1; index++) {
+        at += next[index]
+        was += current()[index]
+        if (handles[index] && !sameSize(at, was)) {
+          return false
+        }
+      }
+      return commitNow(next, reason, event)
     },
     collapse: (
       panel: string | number,
       { reason = "imperative", event }: ResizableChangeOptions = {}
-    ) => collapsePanel(indexOf(panel), reason, event),
+    ) => collapsePanel(indexOf(panel), reason, event, agentLocked()),
     expand: (
       panel: string | number,
       { reason = "imperative", event }: ResizableChangeOptions = {}
-    ) => expandPanel(indexOf(panel), reason, event),
+    ) => expandPanel(indexOf(panel), reason, event, agentLocked()),
     resize(
       panel: string | number,
       size: ResizableSize,

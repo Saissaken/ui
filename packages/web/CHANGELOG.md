@@ -1,5 +1,26 @@
 # @ui-sdk/web
 
+## 0.1.0-beta.23
+
+### Patch Changes
+
+- Updated @ui-sdk/core to 0.1.0-beta.23
+
+## 0.1.0-beta.22
+
+### Patch Changes
+
+- Updated @ui-sdk/core to 0.1.0-beta.22
+
+## 0.1.0-beta.21
+
+### Patch Changes
+
+- aa3aa41: An option whose kind is a parser function keeps an object or a list set as its property, instead of writing it into the attribute as text. Strings, numbers and booleans still write the attribute.
+- b74a47e: An image taken out of the page keeps the `src` a component wrote on it, so Chrome can collect a removed Image Cropper.
+- a131f02: A part taken out of an element that stays on the page, like a resizable panel a toggle removes, is let go instead of kept for as long as its owner lives.
+- Updated @ui-sdk/core to 0.1.0-beta.21
+
 ## 0.1.0-beta.20
 
 ### Patch Changes

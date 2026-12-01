@@ -6,7 +6,10 @@
 // difference: the marks change no behavior, style or ARIA, and only the
 // bridge reads them.
 import { checkMarks as warnMarks } from "#dev"
-import { composedClosest } from "../../foundation/platform/platform"
+import {
+  composedClosest,
+  composedContains,
+} from "../../foundation/platform/platform"
 import {
   accessibleName,
   apart,
@@ -82,8 +85,8 @@ const namersOf = (el: Element) => {
 }
 
 // An element's accessible name without what `data-agent-hidden` keeps from
-// agents: a heading inside one names nothing, and one that holds some names
-// with its other text.
+// agents, or a `data-agent-secret` source: a heading inside one names nothing,
+// and one that holds some names with its other text.
 function nameOf(el: Element) {
   const by = namersOf(el)
   const labels = labelElements(el)
@@ -99,17 +102,32 @@ function nameOf(el: Element) {
     [...source.querySelectorAll("[aria-labelledby]")].flatMap(namersOf)
   )
   const read = [...sources, ...within]
+  // A source inside a secret region the element isn't in is secret too, like a heading it points to.
+  const marked = (source: Element) => {
+    const region = composedClosest(source, "[data-agent-secret]")
+    return (
+      source !== el &&
+      !!region &&
+      (region === source || !composedContains(region, el))
+    )
+  }
   if (
     !isOffLimits(read) &&
     !isSecret(legend) &&
-    !read.some((source) => source.querySelector("[data-agent-hidden]"))
+    !read.some(
+      (source) =>
+        marked(source) ||
+        source.querySelector("[data-agent-hidden], [data-agent-secret]")
+    )
   ) {
     return accessibleName(el)
   }
   const shown = (elements: Element[]) =>
     elements
-      .filter((each) => !isOffLimits([each]))
-      .map((each) => textOf(each))
+      .filter((each) => !isOffLimits([each]) && !marked(each))
+      .map((each) =>
+        textOf(each, [...each.querySelectorAll("[data-agent-secret]")])
+      )
       .join(" ")
       .trim()
   return (

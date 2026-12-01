@@ -185,7 +185,11 @@ const internalOf = (instance: PrimitiveInstance) =>
         keyOf?: (value: unknown) => string
         elementOf?: (key: string) => Element | undefined
         allowCustomValue?: () => boolean
-        options?: () => { emptyItems?: unknown }
+        options?: () => { emptyItems?: unknown; disabled?: unknown }
+        isBranch?: (key: string) => boolean
+        keys?: () => string[]
+        editor?: () => { element?: Element } | undefined
+        control?: unknown
       }
     }
   ).internal
@@ -595,7 +599,53 @@ function rootState(parts: Bound[]) {
   return (root ? partState(root) : {}) as Record<string, unknown>
 }
 
-function isComponentDisabled(state: Record<string, unknown>, parts: Bound[]) {
+// Whether a person can type in a field: a text input, or an editor's contenteditable root.
+function isWritable(el: Element) {
+  if (el.matches('[aria-readonly="true"], [aria-disabled="true"]')) {
+    return false
+  }
+  if (el.matches("input, textarea")) {
+    return !el.matches(":disabled, [readonly]")
+  }
+  const editable = el.closest("[contenteditable]")
+  return !!editable && editable.getAttribute("contenteditable") !== "false"
+}
+
+// A person opens a popup from its triggers, so a closed one whose triggers are all disabled stays
+// closed, and so does a disabled tooltip or hover card.
+function staysClosed(instance: PrimitiveInstance, parts: Bound[]) {
+  if ((instance.get() as { open?: unknown }).open !== false) {
+    return false
+  }
+  if (internalOf(instance)?.options?.().disabled === true) {
+    return true
+  }
+  const triggers = parts.filter((part) =>
+    /^(context-)?trigger$/.test(part.slot)
+  )
+  // A field opens it too, like a combobox's input.
+  const typed = parts.some((part) =>
+    part.el.matches("input:read-write, textarea:read-write")
+  )
+  return (
+    !typed &&
+    triggers.length > 0 &&
+    triggers.every(
+      (part) =>
+        (part.props as { disabled?: unknown } | undefined)?.disabled === true ||
+        part.el.matches(":disabled")
+    )
+  )
+}
+
+function isComponentDisabled(
+  state: Record<string, unknown>,
+  parts: Bound[],
+  instance: PrimitiveInstance
+) {
+  if (staysClosed(instance, parts)) {
+    return true
+  }
   if (
     state.disabled === true ||
     state.formDisabled === true ||
@@ -616,6 +666,19 @@ function isComponentDisabled(state: Record<string, unknown>, parts: Bound[]) {
   const fields = parts.filter((part) =>
     part.el.matches("input, textarea, select")
   )
+  // A text field or a trigger menu writes into its own field, which a person can't type in
+  // while it's read-only, even when only the element says so, through a ref or `render`.
+  const internal = internalOf(instance)
+  const control =
+    typeof internal?.control === "function"
+      ? (internal.control() as Element | undefined)
+      : undefined
+  const field =
+    internal?.editor?.()?.element ??
+    (control?.matches("input, textarea") ? control : undefined)
+  if (field && !isWritable(field)) {
+    return true
+  }
   return (
     !!rootOf(parts)?.matches(":disabled") ||
     (fields.length > 0 && fields.every((part) => part.el.matches(":disabled")))
@@ -1019,7 +1082,7 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   if (triggers.length) {
     out.buttons = triggers.map(textOrName)
   }
-  if (isComponentDisabled(state, parts)) {
+  if (isComponentDisabled(state, parts, instance)) {
     out.disabled = true
   } else {
     out.actions = actionsOf(entry, api)
@@ -1622,7 +1685,8 @@ function createAgent(
       !found.button &&
       text !== undefined &&
       api.setOpen &&
-      !(instance.get() as { open?: boolean }).open
+      !(instance.get() as { open?: boolean }).open &&
+      !staysClosed(instance, bound(instance))
     ) {
       await beforeOpen()
       opened = true
@@ -1737,7 +1801,11 @@ function createAgent(
       if (
         !entry.agent?.reveals ||
         known?.has(entry.ref) ||
-        isComponentDisabled(instance.get() as Record<string, unknown>, parts)
+        isComponentDisabled(
+          instance.get() as Record<string, unknown>,
+          parts,
+          instance
+        )
       ) {
         return []
       }
@@ -2556,6 +2624,19 @@ function createAgent(
           )
         }
       }
+      // One number, like a single slider's, takes no object, flag or list.
+      if (
+        action === "setValue" &&
+        numeric &&
+        !Array.isArray(state.value) &&
+        args[0] !== null &&
+        typeof args[0] !== "string" &&
+        !(typeof args[0] === "number" && Number.isFinite(args[0]))
+      ) {
+        throw new Error(
+          `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes a number.`
+        )
+      }
       // The api would clamp a number past its range and report a change the step didn't ask for.
       if (action === "setValue") {
         const { min, max } = state
@@ -2616,6 +2697,11 @@ function createAgent(
         }
         args = [[args[0]], ...args.slice(1)]
       }
+      // A closed list's other set of its items, like a tree's expanded ones,
+      // takes labels and refuses names it doesn't have, like its value.
+      const ofItems =
+        action === "setValue" ||
+        (closed && !!listKey && Array.isArray(state[listKey]))
       // The disabled items this step saw while it opened the list, if it did.
       let whileOpen: Set<string> | undefined
       const seeOpen = (found: Set<string>, open: Bound[]) => {
@@ -2693,7 +2779,7 @@ function createAgent(
             (items.length || data || opens) &&
             closed &&
             action !== "setQuery" &&
-            !holds(args[0])
+            (entry.secret || !holds(args[0]))
           ) {
             throw wrongGuess(
               `No item "${args[0]}" in ${name}. Its items: ${
@@ -2733,7 +2819,7 @@ function createAgent(
       }
       // Each label in a list of values, like a multiple combobox's ["Theo Laurent"], the same way.
       if (
-        action === "setValue" &&
+        ofItems &&
         Array.isArray(args[0]) &&
         args[0].some((value) => typeof value === "string")
       ) {
@@ -2759,28 +2845,53 @@ function createAgent(
       }
       // A closed list refuses values it doesn't have in a list or an object too.
       const elementOf = internalOf(instance)?.elementOf
-      if (
-        action === "setValue" &&
-        closed &&
-        args[0] != null &&
-        typeof args[0] !== "string"
-      ) {
+      if (ofItems && closed && args[0] != null && typeof args[0] !== "string") {
         const known = new Set<string>()
         const data = dataOf(entry, instance, undefined, known)
         const items = await listItems(entry, instance, askToOpen, seeOpen)
         for (const item of items) {
           known.add(item.value)
         }
+        // An item the set already holds stays, like a checked file the list no
+        // longer shows. A secret one's set isn't the agent's to test names against.
+        const kept = (value: unknown) =>
+          !entry.secret &&
+          (action === "setValue"
+            ? holds(value)
+            : [state[listKey!]]
+                .flat()
+                .some((held) => held != null && key(held) === key(value)))
         const unknown = (Array.isArray(args[0]) ? args[0] : [args[0]]).find(
           (value) =>
-            !known.has(key(value)) && !holds(value) && !elementOf?.(key(value))
+            !known.has(key(value)) && !kept(value) && !elementOf?.(key(value))
         )
-        if (
-          (items.length || elementOf || data || opens) &&
-          unknown !== undefined
-        ) {
+        // A tree built from its children knows only the items on the page, not
+        // one in a collapsed branch, so only data tells a name its set lacks.
+        const listed =
+          action === "setValue"
+            ? items.length || elementOf || data || opens
+            : data
+        if (listed && unknown !== undefined) {
           throw wrongGuess(
             `No item ${JSON.stringify(unknown)} in ${entry.label ?? entry.component} (${entry.ref}).`
+          )
+        }
+        // An item with no children has nothing to expand, as `expand` says.
+        const isBranch = internalOf(instance)?.isBranch
+        const leaf =
+          action === "setExpanded" && isBranch
+            ? [args[0]]
+                .flat()
+                .find(
+                  (value) =>
+                    known.has(key(value)) &&
+                    !isBranch(key(value)) &&
+                    !kept(value)
+                )
+            : undefined
+        if (leaf !== undefined) {
+          throw new Error(
+            `setExpanded on ${entry.label ?? entry.component} (${entry.ref}) takes items with children, and ${JSON.stringify(leaf)} has none.`
           )
         }
       }
@@ -2839,18 +2950,66 @@ function createAgent(
             `"${label}" isn't shown in ${entry.label ?? entry.component} (${entry.ref}) now. Set the query that shows it, then choose it.`
           )
         }
-        // Read again once `allow` answers, since an item can turn disabled while the person decides.
+        const group = instance.get() as {
+          multiple?: boolean
+          deselectable?: boolean
+        }
+        const replaces =
+          action === "setValue" &&
+          /^(toggle|checkbox)$/.test(entry.component) &&
+          Array.isArray(value)
+        if (
+          action === "setValue" &&
+          entry.component === "toggle" &&
+          (entry.secret || held.length > 0) &&
+          chosen.length === 0 &&
+          group.multiple === false &&
+          group.deselectable === false
+        ) {
+          throw new Error(
+            `${entry.label ?? entry.component} (${entry.ref}) keeps one toggle pressed. Choose another instead.`
+          )
+        }
+        // Read again once `allow` answers, since an item can turn disabled, or the value
+        // change, while the person decides.
         refuseBlocked = () => {
           const disabled = new Set([
             ...(whileOpen ?? []),
             ...disabledItems(entry, instance),
           ])
-          const blocked = chosen.find((item) => {
-            const el = elementOf?.(item)
-            return (
-              !held.includes(item) &&
-              (disabled.has(item) || (!!el && isDisabledElement(el)))
+          // A secret group answers the same whatever it holds, so a disabled choice is refused
+          // whether it's on or not, and so is replacing the value of a group that has one.
+          if (
+            entry.secret &&
+            replaces &&
+            (disabled.size > 0 ||
+              (internalOf(instance)?.keys?.() ?? []).some((item) => {
+                const el = elementOf?.(item)
+                return !!el && isDisabledElement(el)
+              }))
+          ) {
+            throw new Error(
+              `${entry.label ?? entry.component} (${entry.ref}) has a disabled item, so its value can't be replaced. Change its items one at a time.`
             )
+          }
+          const now = (instance.get() as Record<string, unknown>)[
+            action === "setChecked" ? "checked" : "value"
+          ]
+          const mine = entry.secret
+            ? []
+            : (Array.isArray(now) ? now : [now]).map(key)
+          // A person can't release a disabled toggle or checkbox that's on either, except
+          // by pressing another in a toggle group that holds one.
+          const released =
+            replaces && !(group.multiple === false && chosen.length > 0)
+              ? mine.filter((item) => !chosen.includes(item))
+              : []
+          const blocked = [
+            ...chosen.filter((item) => !mine.includes(item)),
+            ...released,
+          ].find((item) => {
+            const el = elementOf?.(item)
+            return disabled.has(item) || (!!el && isDisabledElement(el))
           })
           if (blocked === undefined) {
             return
@@ -2922,7 +3081,8 @@ function createAgent(
         !press &&
         isComponentDisabled(
           instance.get() as Record<string, unknown>,
-          bound(instance)
+          bound(instance),
+          instance
         )
       ) {
         throw new Error(`${entry.component} ${entry.ref} is disabled now.`)

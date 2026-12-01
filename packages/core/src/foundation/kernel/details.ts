@@ -340,6 +340,9 @@ function withSource<T>(source: ChangeSource | undefined, run: () => T) {
   }
 }
 
+// Whether the change running now is an agent's.
+const byAgent = () => cause === "agent"
+
 /**
  * The details a callback receives: the `reason`, the `event` and anything
  * else `given`, like which item changed, with how the user caused it. A
@@ -377,6 +380,7 @@ function createDetails<
 }
 
 export {
+  byAgent,
   type ChangeDetails,
   type ChangeOptions,
   type ChangeReason,

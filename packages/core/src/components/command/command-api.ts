@@ -50,6 +50,9 @@ type CommandStore = Omit<AutocompleteCoreState, "items"> & {
   error: { key: string; reason: unknown } | null
   // Apple keyboard conventions for shortcut names. Neutral until the client binds.
   apple: boolean
+  // Whether the list is in the page, so the field can point at it. Null until
+  // the field binds, like on a server, where the list renders after it.
+  listed: boolean | null
 }
 
 // What a command part registers with: its props, the group it's in, and the page it's on.
@@ -82,6 +85,7 @@ function initialCommandState(options: CommandOptions): CommandStore {
     apple: initialApple(),
     mounts: 0,
     settled: false,
+    listed: null,
     // Inline, so focus never has to move into the list.
     focusInList: false,
     groupLabels: [],

@@ -68,7 +68,9 @@ jobs:
           pr-title: "chore: version packages"
 
   # The version pull request is opened with the workflow's token, so CI never
-  # runs on it. Its merge commit passes the full suite before anything packs.
+  # runs on it. Its merge commit runs the full suite beside the publish jobs:
+  # a version lands on npm staged, so the suite's result is there to read
+  # before the version is approved, and the tarballs don't wait on it.
   suite:
     name: Full suite
     needs: select-mode
@@ -79,12 +81,33 @@ jobs:
     with:
       suite: full
 
+  # The specs named *.security.spec.ts hold the publish, on Chromium and every
+  # framework they run on. The rest of the suite reports beside it.
+  security:
+    name: Security specs
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browsers: chromium
+      - name: Run Playwright
+        working-directory: tests
+        run: npx playwright test security.spec --project react --project vue --project web --project solid --project svelte --project angular --project "*-data" --project "*-ssr" --project "*-portal" --project "*-sheet"
+
   # Publishing waits for the NPM_PUBLISH repository variable, which is set to
   # true once each package has a trusted publisher on npm. Until then a merged
   # version pull request publishes nothing. See contributing/releasing.md.
   pack:
     name: Pack
-    needs: [select-mode, suite]
+    needs: select-mode
     if: needs.select-mode.outputs.mode == 'publish' && vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -109,11 +132,13 @@ jobs:
         uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+      # The tarballs the step above packed are the ones the publish job uploads.
+      - run: node scripts/check-tarballs.mjs "$RUNNER_TEMP"/changeset-pack-*
 
   # npm trusted publishing: no token, and every version gets provenance.
   publish:
     name: Publish
-    needs: pack
+    needs: [pack, security]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

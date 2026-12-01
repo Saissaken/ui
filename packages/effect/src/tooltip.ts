@@ -6,12 +6,18 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `content`, `arrow` and `shortcut`.
  * @experimental
  */
-const Tooltip = /* @__PURE__ */ createParts(tooltip, {
-  trigger: "button",
-  content: "div",
-  arrow: "div",
-  shortcut: "kbd",
-})
+const Tooltip = /* @__PURE__ */ createParts(
+  tooltip,
+  {
+    trigger: "button",
+    content: "div",
+    arrow: "div",
+    shortcut: "kbd",
+  },
+  // On another component's trigger, like a popover's, the trigger keeps that
+  // part's `data-slot`.
+  { yieldTo: { trigger: ["data-slot"] } }
+)
 
 /**
  * A trigger outside the tooltip, and the shortcut inside it, connected

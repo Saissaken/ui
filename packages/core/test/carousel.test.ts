@@ -436,6 +436,18 @@ describe("controller", () => {
     expect(controller.getPage()).toBe(1)
   })
 
+  test("a page between two pages goes nowhere", () => {
+    const controller = createCarouselController()
+    const onPageChange = vi.fn()
+    const instance = carousel({ id: "c", controller, onPageChange })
+    attachController(controller, instance.api)
+    expect(controller.setPage(2.5)).toBe(false)
+    expect(controller.setPage(Number.NaN)).toBe(false)
+    expect(controller.getPage()).toBe(1)
+    expect(onPageChange).not.toHaveBeenCalled()
+    expect(controller.setPage(2)).toBe(true)
+  })
+
   test("paging by the user stops rotation, with the same reason", () => {
     const onPlayingChange = vi.fn()
     const instance = carousel({

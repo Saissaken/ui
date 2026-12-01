@@ -21,7 +21,14 @@ import {
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { render } from "@solidjs/web"
 import type { JSX } from "@solidjs/web"
-import { createEffect, createSignal, For, Show } from "solid-js"
+import {
+  type ComponentProps,
+  createEffect,
+  createSignal,
+  For,
+  omit,
+  Show,
+} from "solid-js"
 import { onItemsChange } from "tests/fixtures/items.ts"
 import {
   changedItems,
@@ -42,6 +49,25 @@ function Item(props: Item) {
       <SelectItemIndicator class="indicator">✓</SelectItemIndicator>
     </SelectItem>
   )
+}
+
+// Thin wrappers that pass a class function, with ?wrapped.
+function WrappedTrigger(props: ComponentProps<typeof SelectTrigger>) {
+  return (
+    <SelectTrigger
+      {...omit(props, "children", "class")}
+      class={() => "trigger"}
+    >
+      {props.children}
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </SelectTrigger>
+  )
+}
+
+function WrappedValue(props: { text: string }) {
+  return <SelectValue class={() => "value"}>{props.text}</SelectValue>
 }
 
 // The list's data, rendered like the composed list: items with their check, groups with their
@@ -119,6 +145,8 @@ function Fixture(props: { data?: boolean }) {
     max,
     ...options
   } = selectOptions()
+  const wrapped = new URLSearchParams(location.search).has("wrapped")
+  const [chosen, setChosen] = createSignal<string | null>(null)
   const [action, setAction] = createSignal("")
   const [submitted, setSubmitted] = createSignal("")
   const [list, setList] = createSignal<Item[]>(f.items)
@@ -177,6 +205,13 @@ function Fixture(props: { data?: boolean }) {
           </Show>
           <Select<string, boolean>
             {...options}
+            {...(wrapped
+              ? {
+                  get value() {
+                    return chosen()
+                  },
+                }
+              : {})}
             name={f.name}
             placeholder={f.placeholder}
             controller={controller}
@@ -187,6 +222,9 @@ function Fixture(props: { data?: boolean }) {
               if (cancel) {
                 return details.cancel()
               }
+              if (wrapped) {
+                setChosen(value as string | null)
+              }
               setAction(
                 `value:${Array.isArray(value) ? value.join(",") : String(value)}`
               )
@@ -194,10 +232,19 @@ function Fixture(props: { data?: boolean }) {
           >
             <Show when={!field}>
               <SelectLabel class="label">{f.label}</SelectLabel>
-              <SelectTrigger class="trigger">
-                <SelectValue class="value" maxLabels={max} />
-                <span aria-hidden="true">▾</span>
-              </SelectTrigger>
+              <Show
+                when={wrapped}
+                fallback={
+                  <SelectTrigger class="trigger">
+                    <SelectValue class="value" maxLabels={max} />
+                    <span aria-hidden="true">▾</span>
+                  </SelectTrigger>
+                }
+              >
+                <WrappedTrigger>
+                  <WrappedValue text={chosen() ?? f.placeholder} />
+                </WrappedTrigger>
+              </Show>
             </Show>
             <SelectClear>{f.clear}</SelectClear>
             <Show

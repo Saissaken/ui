@@ -190,8 +190,8 @@ importers:
         specifier: ^21.2.26
         version: 21.2.26(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@21.2.26)(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2))(@angular/platform-browser@21.2.26(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@effect/ui':
-        specifier: file:../../vendor/effect-ui-6679263.tgz
-        version: file:vendor/effect-ui-6679263.tgz(effect@4.1.7)
+        specifier: file:../../vendor/effect-ui-9a74c82.tgz
+        version: file:vendor/effect-ui-9a74c82.tgz(effect@4.1.7)
       '@guidepup/virtual-screen-reader':
         specifier: ^0.33.0
         version: 0.33.0
@@ -375,8 +375,8 @@ importers:
         specifier: ^21.2.26
         version: 21.2.26(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2))
       '@effect/ui':
-        specifier: file:../vendor/effect-ui-6679263.tgz
-        version: file:vendor/effect-ui-6679263.tgz(effect@4.1.7)
+        specifier: file:../vendor/effect-ui-9a74c82.tgz
+        version: file:vendor/effect-ui-9a74c82.tgz(effect@4.1.7)
       '@lucide/angular':
         specifier: 1.54.0
         version: 1.54.0(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2))
@@ -529,8 +529,8 @@ importers:
   packages/effect:
     devDependencies:
       '@effect/ui':
-        specifier: file:../../vendor/effect-ui-6679263.tgz
-        version: file:vendor/effect-ui-6679263.tgz(effect@4.1.7)
+        specifier: file:../../vendor/effect-ui-9a74c82.tgz
+        version: file:vendor/effect-ui-9a74c82.tgz(effect@4.1.7)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.4
@@ -1108,8 +1108,8 @@ packages:
   '@dxup/unimport@0.1.2':
     resolution: {integrity: sha512-/B8YJGPzaYq1NbsQmwgP8EZqg40NpTw4ZB3suuI0TplbxKHeK94jeaawLmVhCv+YwUnOpiWEz9U6SeThku/8JQ==}
 
-  '@effect/ui@file:vendor/effect-ui-6679263.tgz':
-    resolution: {integrity: sha512-nKLl2F6DN81XpXZC0bY1dcfA28TUWmglalwFVW0+AnAkKLMDGIXiwDHSeOao/oyyejise4RbCTfJxxPfApJ7PA==, tarball: file:vendor/effect-ui-6679263.tgz}
+  '@effect/ui@file:vendor/effect-ui-9a74c82.tgz':
+    resolution: {integrity: sha512-OQDWkOjRvdqq10ccgjU5bPJhn9DhmA6Zz7+eAFGAwI1OFR16ciwtkJLtOOhbkPT9Nc0NypqzADXOc04ACnBB2g==, tarball: file:vendor/effect-ui-9a74c82.tgz}
     version: 0.0.0
     peerDependencies:
       effect: ^4.1.4
@@ -7443,7 +7443,7 @@ snapshots:
 
   '@dxup/unimport@0.1.2': {}
 
-  '@effect/ui@file:vendor/effect-ui-6679263.tgz(effect@4.1.7)':
+  '@effect/ui@file:vendor/effect-ui-9a74c82.tgz(effect@4.1.7)':
     dependencies:
       effect: 4.1.7
 

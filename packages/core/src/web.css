@@ -1846,6 +1846,11 @@
         &::placeholder {
           color: var(--ui-primary-foreground);
         }
+
+        /* A page's own ::selection color would paint the text in the fill's color. */
+        &::selection {
+          color: var(--ui-primary-foreground);
+        }
       }
     }
 

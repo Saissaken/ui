@@ -1,5 +1,23 @@
 # @ui-sdk/svelte
 
+## 0.1.0-beta.23
+
+### Patch Changes
+
+- Updated @ui-sdk/core to 0.1.0-beta.23
+
+## 0.1.0-beta.22
+
+### Patch Changes
+
+- Updated @ui-sdk/core to 0.1.0-beta.22
+
+## 0.1.0-beta.21
+
+### Patch Changes
+
+- Updated @ui-sdk/core to 0.1.0-beta.21
+
 ## 0.1.0-beta.20
 
 ### Patch Changes

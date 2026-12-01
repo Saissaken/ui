@@ -347,6 +347,21 @@ function withoutPartProps(props: Record<string, unknown>) {
   return result
 }
 
+// Svelte writes these through a property of another name, `readOnly` for
+// `readonly`, and caches `""` under that name but clears it under this one, so a
+// second `""` is skipped. `true` sets the property each time and renders the same.
+const aliased = new Set([
+  "readonly",
+  "novalidate",
+  "formnovalidate",
+  "playsinline",
+  "allowfullscreen",
+  "ismap",
+  "nomodule",
+  "disablepictureinpicture",
+  "disableremoteplayback",
+])
+
 // Attributes in `skip` may differ.
 function sameAttrs(a: Attrs, b: Attrs, skip?: readonly string[]) {
   let aCount = 0
@@ -754,7 +769,7 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
       for (const key in own) {
         const value = own[key]
         if (value !== undefined && !(key === "id" && attributes.id != null)) {
-          result[key] = value
+          result[key] = value === "" && aliased.has(key) ? true : value
         }
       }
       if ("style" in resolved) {

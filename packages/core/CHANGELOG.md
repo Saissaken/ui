@@ -1,5 +1,59 @@
 # @ui-sdk/core
 
+## 0.1.0-beta.23
+
+### Patch Changes
+
+- 51bada0: `web.css` keeps the text of a focused Date Input or Time Input segment readable on a page that sets its own `::selection` color. Before, the selected text took the page's color, which could match the segment's fill.
+
+## 0.1.0-beta.22
+
+### Patch Changes
+
+- 83e116e: Leave `data-agent-secret` text out of the names agents read, inside a label, a legend or an element that names a control.
+- 0227ad1: Open a popup whose content waited hidden in the page, like a Solid Select's list, with fewer style and layout passes, and name an element from a plain-text label without reading styles.
+
+## 0.1.0-beta.21
+
+### Patch Changes
+
+- 60c2384: An agent's step fails when the app cancels the change it makes, for every action, like a crop, a value with tokens, a rotate, a collapse, an expand or an accordion's open. Before, only a set of a plain value or a move like `increment` failed.
+- 9827083: A CheckboxGroup's `items` list only the checkboxes an agent could reach on their own. One hidden with `hidden`, `aria-hidden`, CSS or `inert` is left out, so its label stays off the snapshot and `setValue` can't check it.
+- c29512e: An agent's snapshot reads an empty field's placeholder from the input a person types in, not from a hidden form field, so a Svelte combobox lists it like the other frameworks.
+- 1c5bbbf: An agent's `expand` or `collapse` with nowhere to go fails the step: a Tree or Waterfall item with no children, a Resizable panel that can't collapse or isn't there, or a list in place of one item. One already expanded or collapsed still passes. A Tree's `expand` of an item with no children now returns `false` and leaves `expanded` as it is.
+- 1c51135: An agent's `expect` checks a reading nothing sets, like a Progress or Meter value, against the value the snapshot shows. Before, it read `null`.
+- a3bc191: The agent's snapshot no longer throws when a component's element has a `labels` property that isn't the DOM's list of labels, like a web component with an option named `labels`. Naming reads `labels` only when it is that list.
+- 2c51e5d: An agent's set of a list other than a value, like a tree's `setChecked` or a command's `setPages`, takes one value as a list of one and refuses anything else that isn't a list, as `setValue` does. Before, the method got `true` or a number as is, and a controlled component's next render threw.
+- 3fe7192: An agent's `press` on a menu item now waits for the item's `onSelect` or `onAction` Promise, fails the step when it rejects, and reports it as still running after 15 seconds, like a press on a Button.
+- 9945702: An agent's snapshot lists components in the page's order in every framework, so a component nested in another comes after it, and a step that looks behind closed sections opens them in that order too.
+- 12af339: An agent names a web primitive with a `content` part but no trigger, like a stepper or a wizard, by its own named part again, not by the content that shows.
+- cc2582e: An agent reads a labelled `<section>`, and a `<fieldset>` named by its `<legend>`, as the section its components are in, so a step like "Account > Delete" picks between two buttons of one name. A fieldset's legend now names it for agents too.
+- df2999f: A popup that several rows open, like one delete dialog with a trigger in each row, is on the row it opened from while it's open, and on no row while it's closed, so a step that names a row never reaches the dialog another row opened.
+- 982d9c9: An agent's `setValue` on a list of choices that holds one value, like a RadioGroup or a SegmentedControl, refuses a list and empty text. Before, the group stored either one and no option stayed checked.
+- 1455dbc: An agent's `setValue` on an Input, a Textarea or a PasswordInput takes only text, and no more than the field's `maxLength`, like a person typing. A number is still stored as text. Before, `onValueChange` got `null`, objects, lists and `true` as they were.
+- abed07b: An agent's `setExpanded` or `setChecked` on a Tree or Waterfall takes an item's label, and refuses a name its items don't have when they come from `items`.
+- 8f985e9: An agent names a Tree that shows one item by its own accessible name, not by that item's label. Before, a tree whose only branch was collapsed was listed by the branch's text, and a step naming the tree failed.
+- 433b764: A radio group or checkbox group inside a `FieldSet` takes its name from the legend when nothing else names it, as the Field docs say. A group's own `aria-label` or `aria-labelledby` still wins.
+- 21919d1: `formatShortcut` on Apple platforms writes modifiers in the order Control, Option, Shift, Command, whatever order the shortcut lists them, so `mod+shift+o` shows ⇧⌘O.
+- 021d538: A form control bound while it is still in a template, like one Solid renders under a pending `<Loading>`, now follows a reset of its form once it is in the page, and its cleanup removes the listener from the document it was added to.
+- 3ebc9b8: Control+Home and Control+End in `createGridFocus` go to the grid's first and last cell even when the first or last row isn't full, like a year grid whose last row holds one year.
+- 919ea82: Image Cropper's `setCrop` throws before anything changes when the crop lacks a number for x, y, width or height, like an agent's partial crop. Before, every edge became NaN.
+- 35162ea: A search with no match in Command, Combobox, Autocomplete or a searchable Select is read once, by its empty part, instead of also hearing "No results" from the shared announcer.
+- 0c63e51: A modal no longer clears an `inert` the page sets on an element while the modal is open. The element keeps it after the modal closes.
+- 1b9191a: Navigation Menu's `setValue` returns false and opens nothing for an item that holds only a link, or a value no item has. Before, the menu read as open with no panel showing. An agent's snapshot lists only the items that open a panel, so a press on a link's text no longer opens its item and reports success.
+- 0f7dffc: `elementOf` finds a web trigger menu's input again when its triggers carry the items, instead of a part of its closed popup.
+- 708ac1d: Nested popups that mount open in the same commit no longer show again for every popup around them. Ten levels showed 1,023 times and froze the page for seconds; they now show 55 times, still stacked outer to inner.
+- 6c7715a: Rating's `setValue` returns false and changes nothing for a score no star has, like 4.5 with whole stars, a negative score, or one past `max`. Before, it stored the score, no star was checked, and the form submitted none.
+- 437655d: A Select with `items` now hides the `SelectItem` parts you render yourself that don't match its search field, as it does without `items`.
+- 6d432b0: A searchable Select highlights the first match again when its results change after typing, like results from a server, so Enter chooses it. A highlight moved with the arrow keys stays while its item is still listed.
+- 926c640: A ToggleGroup's `toggle` presses no value that none of its toggles has, and its `setValue` keeps each value once. Before, `toggle("nope")` stored `["nope"]` and left nothing pressed, even with `deselectable={false}`.
+- 01f5485: Token Input's `setValue` and `insert` throw before anything changes when they get something other than text and tokens with a type, a value and a label, like an agent's token with no label. Before, a controlled input took the value and its next render threw.
+- 7157307: Writing a Token Input the value it already holds no longer moves the caret to the end.
+- 87353ee: A tree's `current` item written as parts now expands its ancestors once it renders, such as inside a collapsed branch with `keepMounted`.
+- 1991657: Measuring a row in `createVirtualizer` moves only the rows after it, so it no longer reads every row's key and estimate again. A measurement in a long list costs far less.
+- 2291c8c: An agent's step on a Waterfall refuses a span it doesn't have, like `setValue("nope")`, a list or an object, or `expand("nope")`, and changes nothing. Before, `setValue` stored the value and the selected span lost its selection.
+- b74a47e: An image taken out of the page keeps the `src` a component wrote on it, so Chrome can collect a removed Image Cropper.
+
 ## 0.1.0-beta.20
 
 ### Patch Changes

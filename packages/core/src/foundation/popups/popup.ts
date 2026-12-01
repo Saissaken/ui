@@ -1096,6 +1096,7 @@ function createPopupLayer<
           : undefined
       )
     }
+    const wasHidden = el.hasAttribute("hidden")
     el.removeAttribute("hidden")
     host.removeAttribute("hidden")
     // The backdrop goes into the top layer first, so it sits just below the popup.
@@ -1113,8 +1114,9 @@ function createPopupLayer<
         host.showPopover()
       } catch {}
     }
-    // Content that binds open wasn't showing before, so nothing in it is moving.
-    if (binding) {
+    // Content that binds open, or that waited hidden, like a list a closed
+    // select mounted for its labels, wasn't showing, so nothing in it is moving.
+    if (binding || wasHidden) {
       entering.add(el)
     }
     if (config.position && options.position) {

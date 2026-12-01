@@ -20,6 +20,7 @@ import {
   DrawerTitle,
 } from "@ui-sdk/react/drawer"
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio"
+import { track } from "@vercel/analytics"
 import { cn } from "cn"
 import { CheckIcon, XIcon } from "lucide-react"
 import * as React from "react"
@@ -157,7 +158,7 @@ async function writeClipboard(text: string) {
   }
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, onCopy }: { text: string; onCopy: () => void }) {
   const [copied, setCopied] = React.useState(false)
   const timeout = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   React.useEffect(() => () => clearTimeout(timeout.current), [])
@@ -166,6 +167,7 @@ function CopyButton({ text }: { text: string }) {
     if (!(await writeClipboard(text))) {
       return
     }
+    onCopy()
     setCopied(true)
     clearTimeout(timeout.current)
     timeout.current = setTimeout(() => setCopied(false), 1500)
@@ -257,7 +259,12 @@ function CopyPromptForm({ close }: { close: React.ReactNode }) {
       </Frame>
       <div className="flex justify-end gap-2">
         {close}
-        <CopyButton text={prompt} />
+        <CopyButton
+          text={prompt}
+          onCopy={() =>
+            track("Copy Prompt", { framework: stack.id, project: projectId })
+          }
+        />
       </div>
     </div>
   )

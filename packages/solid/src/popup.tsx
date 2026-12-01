@@ -123,7 +123,11 @@ function sheetViewport(
   )
 }
 
-export { useControllerEntry, useControllerTarget } from "./controller-target"
+export {
+  useControllerEntry,
+  useControllerTarget,
+  withTarget,
+} from "./controller-target"
 
 export {
   noContainer,

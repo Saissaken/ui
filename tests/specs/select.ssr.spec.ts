@@ -34,6 +34,18 @@ const serverLabelTarget = (page: Page) =>
     return target ? `${target.localName}.${target.className}` : null
   })
 
+test("a controlled select with no value hydrates through wrappers that pass a class function", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework !== "solid-ssr", "Only Solid's fixture has the wrappers.")
+  await open("select", { wrapped: "" })
+  await page.getByRole("combobox", { name: "Fruit" }).click()
+  await expect(page.getByRole("listbox")).toBeVisible()
+  expect(await hydrationErrors(page)).toEqual([])
+})
+
 test("a closed select hydrates without mismatches", async ({ page, open }) => {
   await open("select", { value: "banana" })
   await page.getByRole("combobox", { name: "Fruit" }).click()

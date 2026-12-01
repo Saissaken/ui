@@ -233,6 +233,18 @@ function toggleApiBody(
   const scope = () => scopeOf(options())
   const key = () => options().value ?? id
 
+  function hear(
+    pressed: boolean,
+    { reason = "imperative", event }: ToggleChangeOptions
+  ) {
+    const details = createDetails(
+      { reason, event },
+      changeSource(reason, event)
+    )
+    options().onPressedChange?.(pressed, details)
+    return !details.canceled
+  }
+
   function write(
     pressed: boolean,
     { reason = "imperative", event }: ToggleChangeOptions = {}
@@ -241,17 +253,12 @@ function toggleApiBody(
     if (!owner) {
       return change("pressed", pressed, { reason, event })
     }
-    if (!owner.internal.allows(key(), pressed)) {
-      return false
-    }
     // The toggle hears first and can cancel. Then the group decides, and the
     // toggle follows its value.
-    const details = createDetails(
-      { reason, event },
-      changeSource(reason, event)
-    )
-    options().onPressedChange?.(pressed, details)
-    if (details.canceled) {
+    if (
+      !owner.internal.allows(key(), pressed) ||
+      !hear(pressed, { reason, event })
+    ) {
       return false
     }
     return owner.internal.press(key(), pressed, {
@@ -294,7 +301,7 @@ function toggleApiBody(
           })
         }
         const leave = owner
-          ? owner.internal.register(key(), id, el, disabled)
+          ? owner.internal.register(key(), id, el, disabled, hear)
           : roving.bind(el, { key: id, props: { disabled } })
         // The tab stop, which a toolbar holds for groups inside it, and then
         // the group's value and settings.

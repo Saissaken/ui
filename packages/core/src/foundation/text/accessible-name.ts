@@ -120,15 +120,17 @@ function nameWithin(el: Element, labelling: boolean, hidden: boolean) {
 // The text an element's content names it with, without its hidden descendants.
 // A hidden element can still name another through aria-labelledby, and then
 // gives all its text, as browsers do.
-function contentOf(el: Element, labelling = false, hidden = isHidden(el)) {
+function contentOf(el: Element, labelling = false, hidden?: boolean) {
   let text = ""
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) {
       text += node.nodeValue
-    } else if (
-      node.nodeType === Node.ELEMENT_NODE &&
-      (hidden || !isHidden(node as Element))
-    ) {
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      // Asked only here, since it reads computed styles and plain text never needs them.
+      hidden ??= isHidden(el)
+      if (!hidden && isHidden(node as Element)) {
+        continue
+      }
       const name = nameWithin(node as Element, labelling, hidden)
       text += apart(node as Element, name) ? ` ${name} ` : name
     }

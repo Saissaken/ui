@@ -60,6 +60,11 @@
         &::placeholder {
           color: var(--paper);
         }
+
+        /* A page's own ::selection color would paint the text in the fill's color. */
+        &::selection {
+          color: var(--paper);
+        }
       }
 
       &:disabled {

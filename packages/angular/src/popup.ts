@@ -74,9 +74,11 @@ function usePopupTrigger<P extends Primitive, S extends SlotName<P>>(
     shortcut,
     feature,
     joined,
+    rank,
   }: {
     controller: () => object | undefined
     joined?: Joined
+    rank?: number
     plain?: () => Attrs
     inside?: Type<PopupTriggerScope<P>>
     shortcut?: () => string | undefined
@@ -100,7 +102,7 @@ function usePopupTrigger<P extends Primitive, S extends SlotName<P>>(
     }
     return handle
   }
-  return useOutsidePart(owner, slot, props, { joined }, plain)
+  return useOutsidePart(owner, slot, props, { joined }, plain, rank)
 }
 
 // A part of the popup that can sit inside its trigger, like a select's value:

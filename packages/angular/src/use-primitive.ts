@@ -282,6 +282,20 @@ function release(instance: object, slot: string, holder: string) {
   }
 }
 
+// How readily each part on an element gives its `data-slot` to another, like
+// a toolbar button on a menu trigger. The element keeps the slot of the part
+// that yields least, as the part React's `render` names keeps it.
+const slotRanks = new WeakMap<Node, number[]>()
+
+const outranked = (host: Node, rank: number) =>
+  rank > Math.min(...(slotRanks.get(host) ?? [rank]))
+
+const withoutSlot = (attrs: Attrs) => {
+  const rest = { ...attrs }
+  delete rest["data-slot"]
+  return rest
+}
+
 const SAFE_URL = /^(?!javascript:)(?:[a-z\d+.-]+:|[^&:/?#]*(?:[/?#]|$))/i
 
 // Core writes an `href` itself, so it gets the check Angular gives an `[href]`
@@ -344,10 +358,12 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
   props: () => PropsOf<P, S>,
   { joined, portal, viewport, header, shared }: PartOptions,
   plain?: Plain,
-  unsettled?: StateOf<P, S>
+  unsettled?: StateOf<P, S>,
+  rank = 0
 ) {
   const host =
     inject<ElementRef<HTMLElement | Comment>>(ElementRef).nativeElement
+  slotRanks.set(host, [...(slotRanks.get(host) ?? []), rank])
   const template = inject(TemplateRef, { optional: true })
   if (!template && host.nodeType !== 1) {
     throw new Error(
@@ -550,7 +566,12 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       unbind()
       goHome()
       if (plain) {
-        applyAttrs(el, untracked(plain), channel)
+        const attrs = untracked(plain)
+        applyAttrs(
+          el,
+          outranked(host, rank) ? withoutSlot(attrs) : attrs,
+          channel
+        )
       } else if (shown) {
         releaseAttrs(el, channel)
       }
@@ -559,12 +580,13 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     }
     const present = isPresent(current)
     const other = joined && untracked(joined.part)
-    const attrs = checked(
+    const merged = checked(
       other
         ? joined.merge(partAttrs(current), partAttrs(other))
         : partAttrs(current),
       sanitizer
     )
+    const attrs = outranked(host, rank) ? withoutSlot(merged) : merged
     if (present) {
       if (
         attrs["hidden"] === undefined &&
@@ -755,6 +777,8 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     if (claimed?.lone) {
       release(claimed.instance, slot, own)
     }
+    const ranks = slotRanks.get(host) ?? []
+    ranks.splice(ranks.indexOf(rank), 1)
     const el = untracked(element)
     if (el) {
       releaseAttrs(el, channel)
@@ -804,13 +828,26 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
   props: () => PropsOf<P, S> = () => ({}) as PropsOf<P, S>,
   options: PartOptions = {}
 ) {
+  return useRankedPart(owner, slot, props, options)
+}
+
+// `usePart` for a part that gives its `data-slot` to the other parts on its
+// element that rank lower.
+function useRankedPart<P extends Primitive, S extends SlotName<P>>(
+  owner: PrimitiveHandle<P>,
+  slot: S,
+  props: () => PropsOf<P, S> = () => ({}) as PropsOf<P, S>,
+  options: PartOptions = {},
+  rank = 0
+) {
   const { element, present, state } = bindPart(
     () => owner,
     slot,
     props,
     options,
     undefined,
-    {} as StateOf<P, S>
+    {} as StateOf<P, S>,
+    rank
   )
   return { element, present, state: state as Signal<StateOf<P, S>> }
 }
@@ -823,9 +860,10 @@ function useOutsidePart<P extends Primitive, S extends SlotName<P>>(
   slot: S,
   props: () => PropsOf<P, S> = () => ({}) as PropsOf<P, S>,
   options: PartOptions = {},
-  plain?: Plain
+  plain?: Plain,
+  rank = 0
 ) {
-  return bindPart(owner, slot, props, options, plain)
+  return bindPart(owner, slot, props, options, plain, undefined, rank)
 }
 
 export {
@@ -839,5 +877,6 @@ export {
   useOutsidePart,
   usePart,
   usePrimitive,
+  useRankedPart,
   useStore,
 }

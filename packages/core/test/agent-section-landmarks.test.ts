@@ -105,3 +105,47 @@ test("a legend names its section without its hidden text", () => {
   expect(sections).toEqual(["Draft", "Card"])
   expect(found).not.toContain("4242")
 })
+
+test("a legend names its section without its secret text", () => {
+  const { sections, found } = twoFieldsets((legend, name) => {
+    legend.textContent = name === "Draft" ? name : "Card "
+    if (name !== "Draft") {
+      const secret = legend.appendChild(document.createElement("span"))
+      secret.setAttribute("data-agent-secret", "")
+      secret.textContent = "4242"
+    }
+  })
+  expect(sections).toEqual(["Draft", "Card"])
+  expect(found).not.toContain("4242")
+})
+
+test("a secret element a legend points to names nothing", () => {
+  const { sections, found } = twoFieldsets((legend, name) => {
+    const namer = document.body.appendChild(document.createElement("span"))
+    namer.id = `namer-${name.replace(" ", "-")}`
+    namer.textContent = name
+    legend.parentElement!.setAttribute("aria-labelledby", namer.id)
+    legend.textContent = "Payment"
+    if (name !== "Draft") {
+      namer.setAttribute("data-agent-secret", "")
+    }
+  })
+  expect(sections).toEqual(["Draft", "Payment"])
+  expect(found).not.toContain("4242")
+})
+
+test("an element inside a secret region that a fieldset points to names nothing", () => {
+  const { sections, found } = twoFieldsets((legend, name) => {
+    const region = document.body.appendChild(document.createElement("div"))
+    const namer = region.appendChild(document.createElement("h2"))
+    namer.id = `namer-${name.replace(" ", "-")}`
+    namer.textContent = name
+    legend.parentElement!.setAttribute("aria-labelledby", namer.id)
+    legend.textContent = "Payment"
+    if (name !== "Draft") {
+      region.setAttribute("data-agent-secret", "")
+    }
+  })
+  expect(sections).toEqual(["Draft", "Payment"])
+  expect(found).not.toContain("4242")
+})

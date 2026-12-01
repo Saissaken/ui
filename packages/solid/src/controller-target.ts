@@ -1,7 +1,14 @@
 // Finds a component from outside its tree through its controller, like a
 // trigger in a table row that opens a popover elsewhere, or a scrub area in a
 // toolbar that drives a number input.
-import { createEffect, createSignal, untrack, type Signal } from "solid-js"
+import type { JSX } from "@solidjs/web"
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  untrack,
+  type Signal,
+} from "solid-js"
 
 // Instances driven by a controller, so parts outside the component, like a
 // trigger in a table row, can find them.
@@ -72,4 +79,22 @@ function useControllerEntry(
   })
 }
 
-export { useControllerEntry, useControllerTarget }
+// Transparent, so a trigger takes the same hydration ids as its direct path:
+// the server reads a `controller` missing from spread props as static, and
+// the client doesn't, so the two can take different paths.
+function withTarget<T>(
+  target: () => T | undefined,
+  render: (current: T) => JSX.Element,
+  fallback: () => JSX.Element
+) {
+  const current = createMemo(target, { transparent: true })
+  return createMemo(
+    () => {
+      const value = current()
+      return untrack(() => (value ? render(value) : fallback()))
+    },
+    { transparent: true }
+  ) as unknown as JSX.Element
+}
+
+export { useControllerEntry, useControllerTarget, withTarget }

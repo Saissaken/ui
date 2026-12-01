@@ -170,6 +170,7 @@ class TooltipTrigger {
     {
       controller: () => this.controller(),
       inside: TooltipTriggerScope,
+      rank: 2,
     }
   )
   /** The trigger's state, as a signal. */
