@@ -9,6 +9,7 @@ import {
   warn,
   warnMissing,
 } from "#dev"
+import { itemKey } from "./item-key"
 import { connectController } from "./controller"
 import { derives, withDerived } from "./derive"
 import { withSource, type ChangeSource } from "./details"
@@ -101,8 +102,10 @@ function definePrimitive<
     /**
      * State keys a user can control with `<key>`, `default<Key>` and
      * `on<Key>Change`. Development builds warn when one starts with both `<key>`
-     * and `default<Key>`, or was controlled and becomes undefined. Defaults
-     * to whichever of `open`, `value` and `checked` the state has.
+     * and `default<Key>`, or was controlled and becomes undefined. A primitive
+     * with a `form` option may take `value` or `checked` with its default,
+     * which a form reset returns to. Defaults to whichever of `open`, `value`
+     * and `checked` the state has.
      */
     controlled?: (keyof State & string)[]
     /**
@@ -143,6 +146,12 @@ function definePrimitive<
   } & OptionsSchema<Options>
 ) {
   const slots = definition.slots((slot) => slot)
+  // A part keyed by a list item's value takes its key from `api.internal.keyOf`.
+  const keyed = Object.values(slots).some((slot) =>
+    Object.values(
+      (slot as { props?: Record<string, PropSpec> }).props ?? {}
+    ).some((spec) => (typeof spec === "object" ? spec.kind : spec) === "key")
+  )
   const name = definition.name
   const label = definition.label ?? name
   const slotNames: Record<string, string> = {}
@@ -173,8 +182,13 @@ function definePrimitive<
           (key) => key in store.get()
         )
       : noControlled
+    // A form reset returns a form control to its default, so the two come together.
+    const paired =
+      dev && definition.options && "form" in definition.options
+        ? controlled.filter((key) => key === "value" || key === "checked")
+        : noControlled
     if (dev) {
-      checkControlled(from!, controlled, options)
+      checkControlled(from!, controlled, options, paired)
     }
 
     const baseSlots = dev ? warnMissing(slots, from!) : slots
@@ -298,6 +312,12 @@ function definePrimitive<
     let api = undefined as unknown as Api
     function build() {
       api = definition.api(context)
+      if (keyed) {
+        const internal = ((
+          api as { internal?: { keyOf?: unknown } }
+        ).internal ??= {})
+        internal.keyOf ??= (value: unknown) => itemKey(value)
+      }
       owner.api = api
       connectController(context, api)
       if (dev) {
@@ -395,7 +415,7 @@ function definePrimitive<
         const shown = dev && following ? syncFrom(arriving, held) : undefined
         options = arriving
         if (dev) {
-          checkControlled(from!, controlled, options)
+          checkControlled(from!, controlled, options, paired)
         }
         // Options that need it awake, like a controller attached once React commits.
         if (owner.sleeping && !definition.asleep!(options)) {

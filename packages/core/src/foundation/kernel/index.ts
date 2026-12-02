@@ -34,6 +34,7 @@ export { settleDraft } from "./draft"
 export { takeEarlyText } from "./early-text"
 export { elements } from "./elements"
 export { isComposing, isEditing, on, selectEvent } from "./events"
+export { itemKey } from "./item-key"
 export { createUndoStack, type UndoStackOptions } from "./undo-stack"
 export { css } from "./inline-style"
 export { isDestroying, keep, release, unwatched, whenKept } from "./keep"
@@ -97,6 +98,12 @@ export type {
   WithGeneric,
 } from "./primitive-types"
 export { select, selects } from "./selects"
-export { heldState, sameValue, type Store, subscribeSkipping } from "./store"
+export {
+  heldState,
+  sameValue,
+  setFromGroup,
+  type Store,
+  subscribeSkipping,
+} from "./store"
 export { trusted, trustSent } from "./trusted"
 export { watchEarlier, watchers } from "./watchers"
