@@ -106,7 +106,7 @@ A controller's reads, like `isPressed()`, return `undefined` on the server too, 
 
 ## Saved Preferences
 
-Preferences like a color scheme or an emoji skin tone are saved in the browser, so the server can't render them. [Preferences](../core/behaviors/preferences) covers the preferences themselves.
+Preferences like a color scheme or an emoji skin tone are saved in the browser, so the server can't render them. [`createPreference`](../core/behaviors/create-preference) covers the preferences themselves.
 
 To have them right from the first paint, put `preferencesScript([...])` from `@ui-sdk/core` in a `<script>` in the `<head>` of the page your server writes. As the page loads, before any bundle runs, it puts each global preference's saved value on its attribute on `<html>`, so CSS that selects those attributes is right before hydration. A preference kept in a cookie needs no script: read the request's `Cookie` header on the server and pass the value to your root as a prop, so both renders show it.
 

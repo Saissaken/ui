@@ -492,14 +492,14 @@ Create one with `createCommandController()` from `@ui-sdk/effect/command` and pa
 
 Each event's `args` are the callback's arguments: the new state first, then the details. Turn them into your messages with `onEmit`.
 
-| Event         | From           | `args`                                                                                      |
-| ------------- | -------------- | ------------------------------------------------------------------------------------------- |
-| `ValueChange` | `Command`      | `[value, details]`: the highlighted command, the [reason](#reasons) and its `index`         |
-| `QueryChange` | `Command`      | `[query, details]`: the new text, the [reason](#reasons) and whether it's still `composing` |
-| `PagesChange` | `Command`      | `[pages, details]`: the new stack, and the [reason](#reasons)                               |
-| `Action`      | `Command`      | `[value, { event }]`: the command that ran. Pass `onAction` to return a Promise             |
-| `LoadMore`    | `Command`      | `[]`, when the last command is reached                                                      |
-| `ItemSelect`  | `command.item` | `[event]`, after the item's `onSelect` runs, before `Action`                                |
+| Event         | From           | `args`                                                                                                                         |
+| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ValueChange` | `Command`      | `[value, details]`: the highlighted command, the [reason](#reasons) and its `index`                                            |
+| `QueryChange` | `Command`      | `[query, details]`: the new text, the [reason](#reasons) and whether it's still `composing`                                    |
+| `PagesChange` | `Command`      | `[pages, details]`: the new stack, and the [reason](#reasons)                                                                  |
+| `Action`      | `Command`      | `[value, { event, source }]`: the command that ran, and how it was chosen, like `"agent"`. Pass `onAction` to return a Promise |
+| `LoadMore`    | `Command`      | `[]`, when the last command is reached                                                                                         |
+| `ItemSelect`  | `command.item` | `[event, { source }]`, after the item's `onSelect` runs, before `Action`                                                       |
 
 ## Accessibility
 

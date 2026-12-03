@@ -64,6 +64,9 @@ const svg = <M>(h: Html.H<M>) =>
 const chevron = <M>(h: Html.H<M>) =>
   svg(h).children(h.path.attr("d", "m6 9 6 6 6-6"))
 
+const chevronUp = <M>(h: Html.H<M>) =>
+  svg(h).children(h.path.attr("d", "m18 15-6-6-6 6"))
+
 const check = <M>(h: Html.H<M>) =>
   svg(h).children(h.path.attr("d", "M20 6 9 17l-5-5"))
 
@@ -113,19 +116,21 @@ const Example = Html.component({
                   ),
                 select.present("content")
                   ? select.content(h.div).children(
-                      ...timezones.flatMap((group, index) => {
-                        const id = `group-${group.label}`
-                        return [
-                          select
+                      select.scrollUpArrow(h.div).children(chevronUp(h)),
+                      select.list(h.div).children(
+                        ...timezones.map((group) => {
+                          const id = `group-${group.label}`
+                          return select
                             .group(h.div.key(id), { id })
                             .children(
                               select
                                 .groupLabel(h.div, { id, group: id })
                                 .children(group.label),
                               ...group.items.map((entry) => option(entry, id))
-                            ),
-                        ]
-                      })
+                            )
+                        })
+                      ),
+                      select.scrollDownArrow(h.div).children(chevron(h))
                     )
                   : null
               )

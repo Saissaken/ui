@@ -1882,8 +1882,36 @@ function createConnected<
   const Tags extends {
     [S in SlotName<P>]?: Readonly<Record<string, string>>
   },
->(primitive: P, tags: Tags) {
-  const schema = schemaOf(primitive)
+>(
+  primitive: P,
+  tags: Tags,
+  options: {
+    /** Features whose slots these parts render, used before each one renders. */
+    readonly features?: ReadonlyArray<Feature>
+  } = {}
+) {
+  const base = schemaOf(primitive)
+  const schema = {
+    slots: Object.assign(
+      {},
+      base.slots,
+      ...(options.features ?? []).map((feature) =>
+        Object.fromEntries(
+          Object.entries(feature.slots).map(([slot, definition]) => [
+            slot,
+            (definition as { props?: Record<string, PropSpec> }).props ?? {},
+          ])
+        )
+      )
+    ) as Record<string, Record<string, PropSpec>>,
+  }
+  // A part outside the component may be the first of its feature to render,
+  // like a tooltip's shortcut beside its trigger.
+  const featureOf = new Map<string, Feature>(
+    (options.features ?? []).flatMap((feature) =>
+      Object.keys(feature.slots).map((slot) => [slot, feature] as const)
+    )
+  )
   const ids = Object.fromEntries(
     Object.entries(schema.slots).map(([slot, props]) => [
       slot,
@@ -1966,6 +1994,10 @@ function createConnected<
           if (props[prop] === undefined) {
             props[prop] = p.id(slot)
           }
+        }
+        const feature = featureOf.get(slot)
+        if (feature) {
+          instance!.use(feature)
         }
         return instance!.part(slot, props as never)
       }

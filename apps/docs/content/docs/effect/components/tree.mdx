@@ -153,7 +153,7 @@ Tree(h, {
 
 Pass `paths` for a file explorer. Folders become branches and sort before files; a path ending in `/` represents an empty folder. `treeFromPaths()` returns the same data when you want to render the rows yourself.
 
-Selection and activation are separate. This example uses `activation: "automatic"` so arrow keys select a file, then the `Action` event opens it. To show a pending state while it opens, pass `onAction` itself in `props` and return a promise from it; the `Action` event still reaches `onEmit`, and `tree.stateOf("label", { value }).pending` is true until the promise settles.
+Selection and activation are separate. This example uses `activation: "automatic"` so arrow keys select a file, then the `Action` event opens it. To show a pending state while it opens, pass `onAction` itself in `props` and return a promise from it; the `Action` event still reaches `onEmit`, and `tree.stateOf("label", { value }).pending` is true until the promise settles. The event's second argument's `source` says how the item was chosen, like `"keyboard"`.
 
 <ComponentExample
   name="tree/paths"

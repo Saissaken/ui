@@ -182,7 +182,7 @@ Start work there that would stutter the motion, like loading the next slides' im
 ## Controlled
 
 Pass `page` in `props` and turn the `PageChange` event into a message with `onEmit` to control the page, from 1. The root's state has `pageCount`, which is null
-until the slides are measured.
+until the slides are measured, and `canPrevious` and `canNext`, which say whether there's a page to go to.
 
 Every change carries a [reason](#reasons): `next-press` and `previous-press` for the parts, `item-press` for an indicator or a slide peeking in, `list-navigation` for arrow keys, `swipe` for a finger or a mouse drag, `scroll` for a wheel or trackpad, `timeout` for rotation and `imperative` from a [controller](#controller). To stay on the page, pass `onPageChange` in `props` and call `details.cancel()` there: a swipe or drag springs back. A controlled page that doesn't change scrolls back too.
 
@@ -197,6 +197,34 @@ A [controller](#controller), from `createCarouselController()`, pages the carous
 as `controller` in the carousel's `props`, and to `ConnectedCarousel` from `@ui-sdk/effect/carousel`, whose `view` gets `previous`, `next`, `indicatorGroup`, `indicator` and `playToggle` to place outside it, like in a section header. Until the carousel mounts, they're plain elements.
 
 `drag: false` turns off swiping and dragging, so only the parts, keys and controllers move it.
+
+The controller's `subscribe(listener)` calls `listener` whenever the carousel changes, and when it attaches or leaves, so the page, the page count and whether there's a page either way can show anywhere. Keep them in your Model from a Subscription:
+
+```ts
+const Message = UiSchema.TaggedEnum({
+  CarouselChanged: { page: Schema.Number, canNext: Schema.Boolean },
+})
+
+const followCarousel = Subscription.make(
+  "carousel",
+  Stream.callback<typeof Message.Type>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() =>
+        carousel.subscribe(() => {
+          Queue.offerUnsafe(
+            queue,
+            Message.CarouselChanged({
+              page: carousel.getPage() ?? 1,
+              canNext: carousel.canNext() ?? false,
+            })
+          )
+        })
+      ),
+      (unsubscribe) => Effect.sync(unsubscribe)
+    )
+  )
+)
+```
 
 <ComponentExample
   name="carousel/controller"

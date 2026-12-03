@@ -14,6 +14,7 @@ import {
   dialogContentOptions,
   dialogFixture,
   dialogOptions,
+  nestedDialogOptions,
   dialogParts,
 } from "tests/fixtures/dialog.ts"
 import { mountEffect } from "../../effect/mount"
@@ -119,6 +120,7 @@ function fixture() {
                   ? Dialog(h, {
                       props: {
                         defaultOpen: parts.nestedOpen,
+                        ...nestedDialogOptions(),
                         onOpenChange: (open, details) =>
                           recordOpenChange("nested", open, details),
                       },
@@ -136,9 +138,11 @@ function fixture() {
                               .children(dialogFixture.nested.close)
                           )
                         return contents(h).children(
-                          nested
-                            .trigger(h.button)
-                            .children(dialogFixture.nested.trigger),
+                          parts.nestedTrigger
+                            ? nested
+                                .trigger(h.button)
+                                .children(dialogFixture.nested.trigger)
+                            : null,
                           parts.backdrop && nested.present("backdrop")
                             ? nested.backdrop(h.div).class("dialog-backdrop")
                             : null,

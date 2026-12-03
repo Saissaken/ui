@@ -700,18 +700,18 @@ Every write method takes an optional `{ reason, event }`, runs `onOpenChange` an
 
 Each event's `args` are the callback's arguments: the new state first, then the details.
 
-| Event                       | From                | `args`                                                                      |
-| --------------------------- | ------------------- | --------------------------------------------------------------------------- |
-| `OpenChange`                | `Menu`              | `[open, details]`: the new state, and the [reason](#reasons)                |
-| `OpenChangeComplete`        | `Menu`              | `[open]`, after the animation                                               |
-| `PayloadChange`             | `Menu`              | `[payload, details]`: the content's new payload, and the [reason](#reasons) |
-| `Action`                    | `Menu`              | `[value, { event }]` for every plain item, including items in submenus      |
-| `CheckedChange`             | `Menu`              | `[checked, details]`, with the item's value in `details.value`              |
-| `ValueChange`               | `Menu`              | `[value, details]`, with the group's name in `details.group`                |
-| `DismissAttempt`            | `Menu`              | `[{ reason, event }]`, when a dismissal was refused                         |
-| `ItemSelect`                | `menu.item`         | `[event]`, before the menu closes. Pass `onSelect` to keep it open          |
-| `CheckboxItemCheckedChange` | `menu.checkboxItem` | `[checked, details]`, before the menu's                                     |
-| `RadioGroupValueChange`     | `menu.radioGroup`   | `[value, details]`, before the menu's                                       |
+| Event                       | From                | `args`                                                                                                                          |
+| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `OpenChange`                | `Menu`              | `[open, details]`: the new state, and the [reason](#reasons)                                                                    |
+| `OpenChangeComplete`        | `Menu`              | `[open]`, after the animation                                                                                                   |
+| `PayloadChange`             | `Menu`              | `[payload, details]`: the content's new payload, and the [reason](#reasons)                                                     |
+| `Action`                    | `Menu`              | `[value, { event, source }]` for every plain item, including items in submenus. `source` says how it was chosen, like `"agent"` |
+| `CheckedChange`             | `Menu`              | `[checked, details]`, with the item's value in `details.value`                                                                  |
+| `ValueChange`               | `Menu`              | `[value, details]`, with the group's name in `details.group`                                                                    |
+| `DismissAttempt`            | `Menu`              | `[{ reason, event }]`, when a dismissal was refused                                                                             |
+| `ItemSelect`                | `menu.item`         | `[event, { source }]`, before the menu closes. Pass `onSelect` to keep it open                                                  |
+| `CheckboxItemCheckedChange` | `menu.checkboxItem` | `[checked, details]`, before the menu's                                                                                         |
+| `RadioGroupValueChange`     | `menu.radioGroup`   | `[value, details]`, before the menu's                                                                                           |
 
 ## Accessibility
 

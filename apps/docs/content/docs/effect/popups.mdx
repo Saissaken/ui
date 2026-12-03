@@ -5,6 +5,8 @@ description: Place popup content, control dismissal, and choose when it stays mo
 
 Popovers, menus, selects, and dialogs use the browser's top layer. They render in place, above the page, so you don't need a portal or Positioner part. Their events bubble through the elements around them like any other child's, so a click handler or a link wrapped around a popup also gets the clicks inside it. Keep popups outside clickable cards and links.
 
+CSS selectors reach them the same way. A parent's rules for its children, like `& > *` or `:first-child`, or utilities like `space-y-*`, `divide-y` and `*:`, also match open content that sits among those children. The top layer takes it out of the parent's layout, not out of its selectors. Write those rules to skip open content, which carries `popover`, like `& > :not([popover])`, or render the popup somewhere else in your view, outside that parent, as [Mounting and Containers](#mounting-and-containers) describes.
+
 ## Place the Content
 
 Placement goes in the content part's props. Pass the same props to `present("content")`:
@@ -54,6 +56,8 @@ The popup flips or shifts when there isn't enough room.
 | `sideOffset`       | Sets the gap from the anchor, in pixels.                                                             |
 | `alignOffset`      | Shifts it along its side.                                                                            |
 | `collisionPadding` | Leaves space from the window's edges.                                                                |
+
+`side` also takes `inline-start` and `inline-end`, the names CSS logical properties use for `start` and `end`.
 
 An `anchor` positions the popup against another element. The component's page lists the anchors it accepts.
 
@@ -108,3 +112,7 @@ Effect UI's renderer keeps an element where its view puts it, so `container` isn
 A popup that opens with its sheet presentation renders its content inside a `viewport` part while `present("viewport")` is true. Render the content there too, so it works in both presentations.
 
 [Styling and Animation](./styling-and-animation) covers transitions. For toasts and confirms, render `OverlayHost` from `@ui-sdk/effect/overlays` once near your app's root, like `OverlayHost(h, {})`. `toast()` and `confirm()` open into it from anywhere in your app.
+
+## Overlays From Other Packages
+
+A toaster or chat widget from another package renders outside the top layer, so an open modal dialog covers it and makes it inert. Wrap it in an element of your own, show the wrapper in the top layer and bind it with `bindPersistentLayer`. [Overlays From Other Code](../core/behaviors/bind-layer#overlays-from-other-code) has the function and styles. The widget then shows above every modal, its buttons take presses, and pressing them doesn't close the dialog.

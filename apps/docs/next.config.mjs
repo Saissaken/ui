@@ -227,6 +227,13 @@ const config = {
         destination: "/docs/core/date",
         permanent: true,
       },
+      // Each topic page became a page per behavior, listed on All Behaviors.
+      {
+        source:
+          "/docs/:path(core/behaviors|behaviors)/:page(focus|selection|drag-and-drop|direct-manipulation|lists|trees|motion|popups|preferences|canvas)",
+        destination: "/docs/core/behaviors",
+        permanent: true,
+      },
       {
         source: "/docs/behaviors/:rest*",
         destination: "/docs/core/behaviors/:rest*",
@@ -234,7 +241,7 @@ const config = {
       },
       {
         source: "/docs/core/:page(popups|canvas|trees)",
-        destination: "/docs/core/behaviors/:page",
+        destination: "/docs/core/behaviors",
         permanent: true,
       },
       // Each framework's Primitives page became Rendering.
