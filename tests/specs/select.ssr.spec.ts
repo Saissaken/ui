@@ -117,6 +117,11 @@ for (const [items, options] of [
       framework.startsWith("angular") && items === "composed items",
       "Angular roots can't read their items' labels before they render; `items` or `itemToLabel` give the server the label."
     )
+    // Effect UI builds a root's elements before its children's views run.
+    test.skip(
+      framework.startsWith("effect") && items === "composed items",
+      "Effect UI roots can't read their items' labels before their views run; `items` or `itemToLabel` give the server the label."
+    )
     await open("select", { value: "banana", ...options })
     expect(await serverText(page, '[data-slot="select-value"]')).toBe("Banana")
     await expect(page.locator('[data-slot="select-value"]')).toHaveText(

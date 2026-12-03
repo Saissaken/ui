@@ -371,7 +371,13 @@ test.describe(
   () => {
     test("a menu and a dialog inside it render into the popover's container", async ({
       page,
+      framework,
     }) => {
+      // Effect UI keeps an element where its view puts it, so a popup can't move into a container.
+      test.skip(
+        framework.startsWith("effect"),
+        "Effect UI doesn't support `container` until its renderer can move nodes."
+      )
       await page.getByRole("button", { name: f.share.trigger }).click()
       await page.getByRole("button", { name: f.share.menu }).click()
       await expect(

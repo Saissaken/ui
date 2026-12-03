@@ -47,6 +47,11 @@ test("the server renders exactly one tab stop in the toolbar, on its first item"
     framework.startsWith("angular"),
     "Angular's server gives the stop to the first item it makes, which hydration moves to the first in the page."
   )
+  // Effect UI builds a toolbar's own items before the views of the components nested in it.
+  test.skip(
+    framework.startsWith("effect"),
+    "Effect UI's server gives the stop to the toolbar's own items before nested ones, which hydration moves to the first in the page."
+  )
   await open("toolbar")
   expect(await serverStops(page, "toolbar")).toEqual(["Bold"])
 })
