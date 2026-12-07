@@ -100,7 +100,7 @@ const Example = Html.component({
               ? popover
                   .content(h.div, placement)
                   .children(
-                    popover.arrow(h.div),
+                    popover.present("arrow") ? popover.arrow(h.div) : null,
                     popover.title(h.h2).children("Keyboard shortcuts"),
                     popover
                       .description(h.p)

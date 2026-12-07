@@ -102,7 +102,7 @@ const compilerOptions = {
 const toolOptions = { ...compilerOptions, lib: ["es2022"], types: ["node"] }
 // Effect UI's own declarations don't check clean without `skipLibCheck`, so
 // errors inside them are its own to fix, not the adapter's.
-const outsideLibs = /\/node_modules\/@effect\/ui\//
+const outsideLibs = /\/node_modules\/effect\/dist\/ui\//
 const frameworkOptions = {
   // Core's consumers ship primitives, so their declarations have to emit too.
   core: { declaration: true, emitDeclarationOnly: true },

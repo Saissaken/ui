@@ -26,7 +26,7 @@ const Example = Html.component({
           popover.trigger(h.button).children("@kofi"),
           popover.present("content", placement)
             ? popover.content(h.div, placement).children(
-                popover.arrow(h.div),
+                popover.present("arrow") ? popover.arrow(h.div) : null,
                 popover.title(h.h2).children("Kofi Mensah"),
                 popover
                   .description(h.p)

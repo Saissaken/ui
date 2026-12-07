@@ -9,6 +9,7 @@ import {
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
@@ -29,6 +30,7 @@ const FixtureMessage = UiSchema.TaggedEnum({
 // Everything read from the URL, and the controller, belong to one render.
 function fixture() {
   const controller = createPopoverController()
+  const nestedController = createPopoverController()
   const options = popoverOptions()
   const content = popoverContentOptions()
   const parts = popoverParts()
@@ -55,7 +57,9 @@ function fixture() {
               .content(h.div, { sideOffset: 8, ...content })
               .class("popup")
               .children(
-                popover.arrow(h.div).class("arrow"),
+                popover.present("arrow")
+                  ? popover.arrow(h.div).class("arrow")
+                  : null,
                 parts.title
                   ? popover
                       .title(h.h2)
@@ -128,11 +132,22 @@ function fixture() {
                   : null,
                 parts.nested
                   ? Popover(h, {
+                      props: {
+                        controller: nestedController,
+                        ...nestedPopoverOptions(),
+                      },
                       view: (nested) =>
                         contents(h).children(
-                          nested
-                            .trigger(h.button)
-                            .children(popoverFixture.nested.trigger),
+                          parts.nestedTrigger
+                            ? nested
+                                .trigger(h.button)
+                                .children(popoverFixture.nested.trigger)
+                            : h.button
+                                .on("click", () => {
+                                  void nestedController.open()
+                                  return undefined
+                                })
+                                .children(popoverFixture.nested.trigger),
                           nested.present("content")
                             ? nested
                                 .content(h.div)

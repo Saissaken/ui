@@ -47,6 +47,7 @@ const MenuWithChecks = Menu.with(menuCheckable)
 - `menuCheckable` adds `checkboxItem`, `radioGroup`, `radioItem` and `itemIndicator`, for [checkboxes](#checkboxes) and [radio groups](#radio-group).
 - `menuContextTrigger` adds `contextTrigger`, which opens the menu on a right-click or long press. See [Context Menu](#context-menu).
 - `menuItemIcons` adds `itemIcon`, for an icon beside an item's text. See [Icons](#icons).
+- `menuArrow` adds `arrow`, which points at the trigger. See [Arrow](#arrow).
 
 Pass more than one to add several, like `Menu.with(menuCheckable, menuItemIcons)`.
 
@@ -231,6 +232,17 @@ menu.present("content", placement)
 ```ts
 const placement = { sideOffset: 8, alignOffset: -4, collisionPadding: 24 }
 ```
+
+## Arrow
+
+The `arrow` part inside the content points at the trigger. It comes with `menuArrow`: make the menu with `Menu.with(menuArrow)`. It follows the side the menu actually uses, including after a flip, and gets the same `data-side`. `sideOffset` is measured from the menu's own edge, so add the arrow's height to it. `arrowPadding` in the content's props keeps the arrow away from the corners.
+
+<ComponentExample
+  name="menu/arrow"
+  caption="Open Share. The arrow points at the middle of the button, and the arrow keys still move through the items."
+/>
+
+Keep overflow visible on a menu whose arrow extends outside it. If a long menu needs to scroll, put its items in an inner element that scrolls. Screen readers and the arrow keys skip the arrow. A sheet has nothing to point at, so `present("arrow")` is false in one. A context menu opens with its corner at the pointer, so leave the arrow out of it.
 
 ## Modal
 
@@ -493,6 +505,10 @@ Each part has a `data-slot`, such as `menu-item`, and its state attributes are l
 
 <DataAttributes component="menu" part="item-icon" />
 
+### `menu.arrow` [#data-attributes-menuarrow]
+
+<DataAttributes component="menu" part="arrow" />
+
 ## API Reference
 
 `Menu` takes the options below as `props`, and each part takes its slot's props as its second argument, like `menu.item(h.div, { value })`.
@@ -574,6 +590,10 @@ It also takes `item`, `"checkbox-item"` or `"radio-item"`, its item's value as `
   name="MenuItemIconProps"
 />
 
+### `menu.arrow`
+
+Points at the trigger from the side the menu landed on. Takes no props of its own.
+
 ### Submenu `props`
 
 A submenu is a `Menu` with `parent: menu.api` in its `props`. It takes the same props as the menu, like `open`, `defaultOpen`, `delay` and `controller`, though triggers outside the menu can't connect to its controller.
@@ -646,6 +666,13 @@ What `state` and `stateOf(slot, props)` return, per part.
 <StateTable
   path="../../packages/core/src/components/menu/menu.ts"
   name="MenuItemIconState"
+/>
+
+`stateOf("arrow")`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuArrowState"
 />
 
 ### Reasons

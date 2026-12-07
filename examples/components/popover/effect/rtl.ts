@@ -22,7 +22,7 @@ const Example = Html.component({
               ? popover
                   .content(h.div, placement)
                   .children(
-                    popover.arrow(h.div),
+                    popover.present("arrow") ? popover.arrow(h.div) : null,
                     popover.title(h.h2).children("الأبعاد"),
                     popover.description(h.p).children("اضبط أبعاد الطبقة.")
                   )

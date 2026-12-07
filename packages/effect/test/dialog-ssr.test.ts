@@ -54,6 +54,35 @@ describe("dialog server rendering", () => {
     expect(html).not.toContain('role="dialog"')
   })
 
+  test("an open dialog renders in the viewport the app placed, marked as sitting in one", async () => {
+    const viewport = { placed: true }
+    const html = await render((h) =>
+      Dialog(h, {
+        props: { defaultOpen: true },
+        view: (d) =>
+          contents(h).children(
+            d.trigger(h.button).children("Read terms"),
+            d.present("viewport", viewport)
+              ? d
+                  .viewport(h.div, viewport)
+                  .children(
+                    d.present("content")
+                      ? d
+                          .content(h.div)
+                          .children(d.title(h.h2).children("Terms"))
+                      : null
+                  )
+              : null
+          ),
+      })
+    )
+    expect(html).toMatch(
+      /<div[^>]*data-slot="dialog-viewport"[^>]*><div[^>]*data-slot="dialog-content"/
+    )
+    expect(html).toMatch(/data-slot="dialog-content"[^>]*\sdata-viewport[\s>]/)
+    expect(html).toMatch(/data-slot="dialog-viewport"[^>]*\sdata-open[\s>]/)
+  })
+
   test("the shortcut renders the same on the server and the first client render", async () => {
     const html = await render(dialog(false))
     // Neutral names until the client knows its platform, so hydration never mismatches.

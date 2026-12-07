@@ -26,6 +26,7 @@ region.region
     ├── region.root
     │   ├── region.title
     │   ├── region.description
+    │   ├── region.progress
     │   ├── region.action
     │   └── region.close
     └── region.root
@@ -33,7 +34,7 @@ region.region
         └── region.description
 ```
 
-The view renders one `root` for each toast in `stateOf("region").toasts`, newest first, keyed by the toast's id. A toast is named by its title and described by its description. `root`, `title` and `description` take the toast's `{ id }`; `action` and `close` take an `id` of their own and the toast's id as `toast`. Render the text from the toast's data, so a region's view is usually the same few parts.
+The view renders one `root` for each toast in `stateOf("region").toasts`, newest first, keyed by the toast's id. A toast is named by its title and described by its description. `root`, `title`, `description` and `progress` take the toast's `{ id }`; `action` and `close` take an `id` of their own and the toast's id as `toast`. Render the text from the toast's data, so a region's view is usually the same few parts.
 
 ## Usage
 
@@ -185,6 +186,17 @@ Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` fo
   caption="Press each button. Hover a toast to pause its timer. The session toast stays until you press Got It."
 />
 
+The `progress` part is a bar that runs out with the toast's timer. Animate it over `--toast-duration` and pause it under `data-paused`. It goes back to its start when an update restarts the timer, a bar that mounts late starts from the time already gone, and a toast that stays shows none: render it while `present("progress", { id })` says so. Use one per toast. Its code loads the first time a bar renders. The toast itself carries `--toast-duration`, how long its timer runs, and `data-paused`, but a bar of your own built on them doesn't start over or pick up midway.
+
+```ts
+region.present("progress", part) ? region.progress(h.div, part) : null
+```
+
+<ComponentExample
+  name="toast/progress"
+  caption="Press Save Changes and watch the bar run out with the toast. Hover the toast to pause both."
+/>
+
 ## Update and Dismiss
 
 Keep the id `toast()` returns to update or dismiss that toast, or pass your own `id`. `toast.update()` returns whether the toast was still there, and `toast.dismiss()` without an id closes every toast.
@@ -330,6 +342,10 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
 
 <DataAttributes component="toast" part="action" />
 
+### `region.progress` [#data-attributes-toastprogress]
+
+<DataAttributes component="toast" part="progress" />
+
 ## API Reference
 
 ### Toast
@@ -379,6 +395,10 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
   name="ToastCloseProps"
 />
 
+### `region.progress`
+
+Runs out with the toast's timer. Takes the toast's `{ id }`, and isn't present for a toast that stays until it's dismissed.
+
 ### Confirm
 
 <TypeTable
@@ -409,6 +429,13 @@ What `stateOf(slot, props)` returns, per part.
 <StateTable
   path="../../packages/core/src/components/toast/toast.ts"
   name="ToastButtonState"
+/>
+
+`stateOf("progress", { id })`:
+
+<StateTable
+  path="../../packages/core/src/components/toast/toast.ts"
+  name="ToastProgressState"
 />
 
 ### Reasons

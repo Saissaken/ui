@@ -19,10 +19,12 @@ import { mountEffect } from "../../effect/mount"
 const FixtureMessage = UiSchema.TaggedEnum({
   Acted: { action: Schema.String },
   Grew: {},
+  SetOpen: { open: Schema.Boolean },
 })
 
 function fixture() {
   const controller = createDrawerController()
+  const nestedController = createDrawerController()
   // The specs drive the drawer through `window.drawer`, which only the page has.
   if (typeof window !== "undefined") {
     exposeDrawerFixture(controller)
@@ -31,14 +33,19 @@ function fixture() {
   const parts = drawerParts()
   return Html.component({
     name: "Fixture",
-    model: Schema.Struct({ action: Schema.String, more: Schema.Boolean }),
+    model: Schema.Struct({
+      action: Schema.String,
+      more: Schema.Boolean,
+      open: Schema.Boolean,
+    }),
     message: FixtureMessage,
   }).make({
-    init: () => ({ action: "", more: false }),
+    init: () => ({ action: "", more: false, open: false }),
     update: ($, message) =>
       FixtureMessage.match(message, {
         Acted: ({ action }) => $.evolve({ action }),
         Grew: () => $.evolve({ more: true }),
+        SetOpen: ({ open }) => $.evolve({ open }),
       }),
     view: (h, model) =>
       h.div.class("fixture").children(
@@ -47,6 +54,8 @@ function fixture() {
           props: {
             controller,
             ...options,
+            // ?controlled: the Model holds `open`, set from the OpenChange event.
+            ...(parts.controlled ? { open: model.open } : {}),
             onOpenChange: (open, details) =>
               recordDrawer(`drawer:${open}:${details.reason}`),
             onSnapPointChange: (snapPoint, details) =>
@@ -54,6 +63,10 @@ function fixture() {
             onDismissAttempt: (details) =>
               recordDrawer(`attempt:${details.reason}`),
           },
+          onEmit: (event) =>
+            parts.controlled && event._tag === "OpenChange"
+              ? FixtureMessage.SetOpen({ open: event.args[0] })
+              : undefined,
           view: (drawer) => {
             const panel = drawer
               .content(h.div)
@@ -71,7 +84,12 @@ function fixture() {
                 parts.field
                   ? h.label
                       .class("field")
-                      .children(drawerFixture.field, h.input)
+                      .children(
+                        drawerFixture.field,
+                        parts.autofocus
+                          ? h.input.attr("autofocus", "")
+                          : h.input
+                      )
                   : null,
                 parts.scroll
                   ? h.ul
@@ -109,6 +127,7 @@ function fixture() {
                 parts.nested
                   ? Drawer(h, {
                       props: {
+                        controller: nestedController,
                         onOpenChange: (open, details) =>
                           recordDrawer(`nested:${open}:${details.reason}`),
                       },
@@ -126,9 +145,16 @@ function fixture() {
                               .children(drawerFixture.nested.close)
                           )
                         return contents(h).children(
-                          nested
-                            .trigger(h.button)
-                            .children(drawerFixture.nested.trigger),
+                          parts.nestedTrigger
+                            ? nested
+                                .trigger(h.button)
+                                .children(drawerFixture.nested.trigger)
+                            : h.button
+                                .on("click", () => {
+                                  void nestedController.open()
+                                  return undefined
+                                })
+                                .children(drawerFixture.nested.trigger),
                           parts.backdrop && nested.present("backdrop")
                             ? nested.backdrop(h.div).class("drawer-backdrop")
                             : null,
@@ -168,6 +194,11 @@ function fixture() {
         h.button
           .on("click", () => FixtureMessage.Acted({ action: "page" }))
           .children(drawerFixture.page),
+        parts.controlled
+          ? h.button
+              .on("click", () => FixtureMessage.SetOpen({ open: true }))
+              .children(drawerFixture.state)
+          : null,
         parts.shortcut
           ? ConnectedDrawer(h, {
               key: "shortcut",

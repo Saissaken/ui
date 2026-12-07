@@ -211,7 +211,7 @@ const Example = Html.component({
                   ? select
                       .content(h.div, placement)
                       .children(
-                        select.arrow(h.div),
+                        select.present("arrow") ? select.arrow(h.div) : null,
                         ...fonts.map((font) => option(font))
                       )
                   : null

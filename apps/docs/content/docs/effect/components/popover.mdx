@@ -109,14 +109,14 @@ Set `dismissible: false` while there is unsaved work. Escape and outside presses
 
 ## Arrow
 
-The `arrow` part follows the side the popover actually uses, including after a flip, and gets the same `data-side`. `arrowPadding` keeps it away from the corners; `data-arrow-clamped` tells you when it can't point at the middle of the trigger. This example cancels dismissal when you press its side buttons, so the open arrow can move.
+The `arrow` part follows the side the popover actually uses, including after a flip, and gets the same `data-side`. Render it while `present("arrow")` says so: a popover shown as a sheet isn't placed against its trigger, so it has no arrow. `arrowPadding` keeps it away from the corners; `data-arrow-clamped` tells you when it can't point at the middle of the trigger. This example cancels dismissal when you press its side buttons, so the open arrow can move.
 
 <ComponentExample
   name="popover/arrow"
   caption="Open Help, then press Top, Right, Bottom, or Left. The popover stays open while it and its arrow move to that side."
 />
 
-Keep overflow visible around an arrow that extends outside the panel. If the body needs to scroll, put scrolling on an inner element. You can also draw an arrow with `::before`, using `data-side` and `--arrow-offset` to position it.
+`sideOffset` is measured from the popover's own edge, so add the arrow's height to it. Keep overflow visible around an arrow that extends outside the panel. If the body needs to scroll, put scrolling on an inner element. You can also draw an arrow with `::before`, using `data-side` and `--arrow-offset` to position it.
 
 ## Anchor
 

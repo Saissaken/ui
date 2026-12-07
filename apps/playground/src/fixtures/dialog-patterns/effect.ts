@@ -1,6 +1,9 @@
 import { Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { AlertDialog } from "@ui-sdk/effect/alert-dialog"
+import {
+  AlertDialog,
+  createAlertDialogController,
+} from "@ui-sdk/effect/alert-dialog"
 import { createDialogController, Dialog } from "@ui-sdk/effect/dialog"
 import { Menu } from "@ui-sdk/effect/menu"
 import { Popover } from "@ui-sdk/effect/popover"
@@ -9,7 +12,7 @@ import { shortcuts } from "@ui-sdk/effect/shortcuts"
 import { Schema } from "effect"
 import { dialogPatternsFixture as f } from "tests/fixtures/dialog.ts"
 import { mountEffect } from "../../effect/mount"
-import { pendingAction, recordOpenChange } from "./shared"
+import { pendingAction, recordOpenChange, untilClosed } from "./shared"
 
 const FixtureModel = Schema.Struct({
   action: Schema.String,
@@ -55,6 +58,7 @@ const pageShortcuts = Subscription.direct<null, FixtureMessage>(
 
 function fixture() {
   const rename = createDialogController()
+  const discard = createAlertDialogController()
   const popoverRoot = document.getElementById("popover-root")
 
   return Html.component({
@@ -286,6 +290,59 @@ function fixture() {
                     d.close(h.button).children(f.details.done)
                   )
               : contents(h),
+        }),
+        Menu(h, {
+          key: "menu-4",
+          props: {
+            onOpenChange: (open, details) =>
+              recordOpenChange("draft", open, details),
+          },
+          view: (menu) =>
+            contents(h).children(
+              menu.trigger(h.button).children(f.discard.menu),
+              menu.present("content")
+                ? menu
+                    .content(h.div)
+                    .class("menu")
+                    .children(
+                      menu
+                        .item(h.div.key("discard"), {
+                          value: "discard",
+                          onSelect: () => untilClosed(discard.open()),
+                        })
+                        .children(f.discard.item)
+                    )
+                : null
+            ),
+        }),
+        AlertDialog(h, {
+          key: "alert-dialog-2",
+          props: {
+            controller: discard,
+            onOpenChange: (open, details) =>
+              recordOpenChange("discard", open, details),
+          },
+          view: (alert) =>
+            contents(h).children(
+              alert.present("backdrop")
+                ? alert.backdrop(h.div).class("dialog-backdrop")
+                : null,
+              alert.present("content")
+                ? alert
+                    .content(h.div)
+                    .class("dialog")
+                    .children(
+                      alert
+                        .title(h.h2)
+                        .class("title")
+                        .children(f.discard.title),
+                      alert.close(h.button).children(f.discard.cancel),
+                      alert
+                        .close(h.button, { value: "confirm" })
+                        .children(f.discard.action)
+                    )
+                : null
+            ),
         }),
         h.button("After"),
         h.output
