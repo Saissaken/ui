@@ -33,6 +33,7 @@ import {
   reducedFade,
   reducedSettle,
   sampleTranslate,
+  startAt,
   type SheetDriver,
   type SheetDriverOptions,
 } from "./sheet-driver"
@@ -216,7 +217,7 @@ function createPointerDriver(options: SheetDriverOptions) {
         finishSettle()
       }
     }
-    animation.startTime = startTime
+    startAt(animation, startTime)
     options.onMotion({
       type: "settle",
       extentAt: motion.extentAt,
@@ -330,7 +331,8 @@ function createPointerDriver(options: SheetDriverOptions) {
   function onTouchStart(event: TouchEvent) {
     const taken = press !== null && isDragPress(press)
     press = null
-    if (touch || event.touches.length > 1 || closing || taken) {
+    // A fading sheet already rests in place, so a press on it isn't a catch.
+    if (touch || event.touches.length > 1 || closing || fade || taken) {
       return
     }
     if (!options.owns(event.target) || isIgnored(event.target)) {
@@ -457,7 +459,8 @@ function createPointerDriver(options: SheetDriverOptions) {
       event.pointerType === "touch" ||
       event.button !== 0 ||
       pointerId !== null ||
-      closing
+      closing ||
+      fade
     ) {
       return
     }

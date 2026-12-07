@@ -121,20 +121,37 @@ function remaining(animations: Animation[]) {
     if (!timing || !Number.isFinite(end)) {
       continue
     }
-    longestLeft = Math.max(longestLeft, end - (Number(timing.localTime) || 0))
+    const left = end - (Number(timing.localTime) || 0)
+    longestLeft = Math.max(longestLeft, left + (isHeld(animation) ? held : 0))
   }
   return longestLeft
 }
+
+// An animation held paused at its start until a first frame, like a sheet's
+// open, hasn't started yet: it may start as late as a slow first frame.
+const held = 1000
+
+const isHeld = (animation: Animation) =>
+  animation.playState === "paused" &&
+  animation.startTime === null &&
+  !Number(animation.currentTime)
 
 // A scroll-driven animation runs on its scroller's timeline, so it has no end in time.
 const onClock = (animation: Animation) =>
   !animation.timeline || !("source" in animation.timeline)
 
+// A bar paused under the pointer has no start time either, nor has one the
+// exit lets run again, but it has run already. Neither is the exit's.
+const pausedBefore = (animation: Animation) =>
+  animation.playState === "paused" ||
+  (animation.pending && Number(animation.currentTime) > 0)
+
 // Only what an exit starts holds it. One it starts in script, like a sheet's
-// settle, starts no earlier than this frame; one running inside, like a long
-// progress bar, started before. An enter reads a frame late, so keeps them all.
+// settle, starts no earlier than this frame; a progress bar inside started
+// before, or is paused. An enter reads a frame late, so keeps them all.
 const startsNow = (animation: Animation) =>
   onClock(animation) &&
+  !pausedBefore(animation) &&
   (animation.pending ||
     typeof animation.startTime !== "number" ||
     animation.startTime >= Number(animation.timeline?.currentTime ?? Infinity))
@@ -145,8 +162,9 @@ function whenFinished(
   holds: (animation: Animation) => boolean = onClock
 ) {
   let finished = false
-  // Reading animations flushes styles, so transitions just triggered are included.
-  const animations = el.getAnimations({ subtree: true }).filter(holds)
+  // Reading animations flushes styles, so transitions just triggered are
+  // included. jsdom has no getAnimations.
+  const animations = el.getAnimations?.({ subtree: true }).filter(holds) ?? []
   const finish = () => {
     if (finished) {
       return

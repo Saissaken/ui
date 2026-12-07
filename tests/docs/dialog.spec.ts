@@ -42,6 +42,7 @@ const pages: Record<
     examples: {
       basic: /^Share$/,
       scrollable: /^Scrollable Content$/,
+      viewport: /^Read Terms$/,
       form: /^New Article$/,
       controlled: /^Notification Settings$/,
       shortcut: /^New Contact/,

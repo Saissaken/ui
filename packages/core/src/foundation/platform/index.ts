@@ -17,6 +17,7 @@ export {
   activeLayers,
   bindPersistentLayer,
   escapeLayer,
+  escapesLayerAbove,
   findLayer,
   inPersistentLayer,
   keepOnTop,
@@ -29,6 +30,7 @@ export {
   openedSince,
   persistentLayers,
   pushLayer,
+  raiseWhenBusy,
 } from "./layers"
 export { layoutBox, layoutOrigin, layoutSize } from "./layout"
 export {
