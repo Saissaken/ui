@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { Field } from "@ui-sdk/effect/field"
 import { contents } from "@ui-sdk/effect/primitive"

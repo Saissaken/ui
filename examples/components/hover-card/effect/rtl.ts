@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { HoverCard } from "@ui-sdk/effect/hover-card"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

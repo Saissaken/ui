@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { Menubar } from "@ui-sdk/effect/menubar"
 import { contents } from "@ui-sdk/effect/primitive"

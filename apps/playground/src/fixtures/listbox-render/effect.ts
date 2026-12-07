@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Listbox } from "@ui-sdk/effect/listbox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

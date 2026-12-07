@@ -1,5 +1,5 @@
-import { Command, Renderer, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Renderer, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { ConnectedMenu, createMenuController, Menu } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Option, Schema } from "effect"

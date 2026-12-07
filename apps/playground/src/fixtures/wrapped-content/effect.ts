@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Autocomplete } from "@ui-sdk/effect/autocomplete"
 import { Combobox } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"

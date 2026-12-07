@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createTimelineController, Timeline } from "@ui-sdk/effect/timeline"
 import { Schema } from "effect"
 import {

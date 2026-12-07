@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { NumberInput } from "@ui-sdk/effect/number-input"
 import { Toolbar } from "@ui-sdk/effect/toolbar"
 import { Schema } from "effect"

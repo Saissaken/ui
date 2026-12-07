@@ -34,7 +34,7 @@ Put a handle between the panels you want to resize, and name it with `aria-label
 Call `Resizable` in your view and put its parts together:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Resizable } from "@ui-sdk/effect/resizable"
 import { Schema } from "effect"
 
@@ -183,7 +183,7 @@ This example keeps the layout in `sessionStorage`, for the tab's session:
 A server can't read `localStorage`, so it renders each panel's `defaultSize` and the saved layout arrives when the page hydrates. To render the saved layout on the first paint, keep it in a cookie and pass the sizes back as each panel's `defaultSize`. Here the server passes the request's `Cookie` header to the app as a prop, as in [Saved Preferences](../server-rendering#saved-preferences), and the app reads the saved sizes from it. It imports `resizableStorageKey`, which names the cookie:
 
 ```ts title="app.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { resizableStorageKey } from "@ui-sdk/effect/resizable"
 import { Schema } from "effect"
 import { Editor, readCookie } from "./editor"
@@ -209,7 +209,7 @@ export { App }
 ```
 
 ```ts title="editor.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Resizable, type ResizableStorage } from "@ui-sdk/effect/resizable"
 import { Schema } from "effect"
 

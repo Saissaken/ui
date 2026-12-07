@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import {
   Command,
   type CommandData,

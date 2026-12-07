@@ -1,5 +1,5 @@
-import type { Component } from "@effect/ui"
-import { BrowserHost } from "@effect/ui/html"
+import type { Component } from "effect/ui"
+import { BrowserHost } from "effect/ui/html"
 import { Effect, Exit, Schema, Scope } from "effect"
 import { Log } from "../shared/effect/log"
 

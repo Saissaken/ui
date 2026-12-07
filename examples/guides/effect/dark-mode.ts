@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Preferences, preferenceSubscription } from "@ui-sdk/effect/preferences"
 import { SegmentedControl } from "@ui-sdk/effect/segmented-control"
 import { Effect, Schema } from "effect"

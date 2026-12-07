@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import { Accordion, createAccordionController } from "@ui-sdk/effect/accordion"
 import { Schema } from "effect"
 

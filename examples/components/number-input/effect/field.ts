@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Field, fieldControlId } from "@ui-sdk/effect/field"
 import { NumberInput } from "@ui-sdk/effect/number-input"
 import { Schema } from "effect"

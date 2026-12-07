@@ -10,7 +10,7 @@ A component can have several parts. A Popover has a trigger to open it, content 
 Call the component in your view. Its `view` closure gets the parts, and each part goes on an element you choose:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Popover } from "@ui-sdk/effect/popover"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
@@ -54,7 +54,7 @@ The parts are plain functions of the view, so you can pass them to your own view
 A part goes on whatever element you give it. Render a menu item as a link:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Menu } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
@@ -94,7 +94,7 @@ Your handler runs first. A handler set with `{ preventDefault: true }` that retu
 The view can read the state the parts show:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -148,7 +148,7 @@ Repeated parts that stand for different things, like a slider's thumbs or a pagi
 In a long list, build each item with `lazy`, which builds it again only when one of its arguments changes, or what it rendered or read of a part does:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Listbox } from "@ui-sdk/effect/listbox"
 import type { PartsOf } from "@ui-sdk/effect/primitive"
 

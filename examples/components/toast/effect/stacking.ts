@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Checkbox } from "@ui-sdk/effect/checkbox"
 import { createToaster, ToastRegion } from "@ui-sdk/effect/toast"
 import { Effect, Schema, Stream } from "effect"

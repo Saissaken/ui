@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Waterfall, type WaterfallData } from "@ui-sdk/effect/waterfall"
 import { Schema } from "effect"
 

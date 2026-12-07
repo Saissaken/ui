@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Switch } from "@ui-sdk/effect/switch"
 import { Tree, type TreeItemData } from "@ui-sdk/effect/tree"
 import { Schema } from "effect"

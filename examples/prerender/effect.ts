@@ -1,5 +1,5 @@
-import type { Component } from "@effect/ui"
-import { HtmlServer } from "@effect/ui/html"
+import type { Component } from "effect/ui"
+import { HtmlServer } from "effect/ui/html"
 import { Effect } from "effect"
 
 const examples = import.meta.glob<{ Example: Component.Any }>([

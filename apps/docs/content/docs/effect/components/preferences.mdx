@@ -35,7 +35,7 @@ export { view }
 Pass it to `Preferences`, then style the content by its attribute:
 
 ```ts title="file-list.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Preferences } from "@ui-sdk/effect/preferences"
 import { Schema } from "effect"
 import { view } from "./preferences"
@@ -94,8 +94,8 @@ The preference now saves changes in local storage and restores the saved value w
 When the value affects what your component renders, keep it in the Model and follow it with `preferenceSubscription`, which sends a message with the preference's state when the page runs and on every change:
 
 ```ts title="view-switch.ts"
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { preferenceSubscription } from "@ui-sdk/effect/preferences"
 import { Effect, Schema } from "effect"
 import { view } from "./preferences"

@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Tree } from "@ui-sdk/effect/tree"
 import { Schema } from "effect"
 import { treeLinksFixture } from "tests/fixtures/tree.ts"

@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Checkbox } from "@ui-sdk/effect/checkbox"
 import { Label } from "@ui-sdk/effect/label"
 import { NumberInput } from "@ui-sdk/effect/number-input"

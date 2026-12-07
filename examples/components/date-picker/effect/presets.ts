@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { DatePicker } from "@ui-sdk/effect/date-picker"
 import { Schema } from "effect"
 

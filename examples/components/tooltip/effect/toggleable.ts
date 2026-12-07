@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Tooltip } from "@ui-sdk/effect/tooltip"
 import { Schema } from "effect"

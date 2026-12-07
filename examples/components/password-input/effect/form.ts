@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import { Input } from "@ui-sdk/effect/input"
 import { PasswordInput } from "@ui-sdk/effect/password-input"

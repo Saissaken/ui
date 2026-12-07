@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { selectAllKey } from "@ui-sdk/core/renderer"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
 import {

@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Select } from "@ui-sdk/effect/select"
 import { createToaster, ToastRegion } from "@ui-sdk/effect/toast"

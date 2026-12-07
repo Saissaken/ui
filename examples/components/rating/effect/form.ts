@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { ratingItemValues } from "@ui-sdk/core/rating"
 import { Field } from "@ui-sdk/effect/field"
 import { Rating } from "@ui-sdk/effect/rating"

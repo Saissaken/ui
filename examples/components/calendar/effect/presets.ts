@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { addDays, endOfMonth, startOfMonth } from "@ui-sdk/effect/date"
 import { Calendar, createCalendarController } from "@ui-sdk/effect/calendar"
 import { Schema } from "effect"

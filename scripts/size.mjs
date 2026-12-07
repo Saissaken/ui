@@ -142,7 +142,7 @@ const adapters = [
     name: "effect",
     // Effect and Effect UI stay external, as React DOM does: an Effect UI app
     // already ships them. A component's parts come with its one export.
-    options: { external: ["effect", "effect/*", "@effect/ui", "@effect/ui/*"] },
+    options: { external: ["effect", "effect/*"] },
     perfParts: ([component, ...rest]) => [
       component,
       ...rest.filter((name) => /^[a-z]/.test(name)),

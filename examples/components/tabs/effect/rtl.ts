@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Tabs } from "@ui-sdk/effect/tabs"
 import { Schema } from "effect"
 

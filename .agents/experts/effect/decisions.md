@@ -13,7 +13,7 @@ Last reviewed: the `effect-ui-adapter` branch (2026-11-28, the first version of 
 
 ## Known and open
 
-- **`@effect/ui` isn't on npm.** The package depends on a vendored tarball until it is.
+- **Effect UI ships in `effect` itself.** The package imports `effect/ui` and needs `effect` 4.2.0 or newer.
 - **A toolbar's server markup has no single tab stop.** The server builds a parent's parts before its child components, so the toolbar can't tell which item is first.
 - **Composed items in a Select or Combobox don't show the selected label in server markup**, for the same reason.
 - **A range Slider in a Field isn't labelled by the field's label**: its group never hears of it.

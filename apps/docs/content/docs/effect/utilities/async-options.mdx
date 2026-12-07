@@ -15,8 +15,8 @@ description: Load search results, cancel stale requests, and fetch the next page
 Create the loader beside your component, like a controller, and follow its loads with a Subscription. This example expects `/api/movies` to return an array of movie titles:
 
 ```ts
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
 import { Combobox } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"

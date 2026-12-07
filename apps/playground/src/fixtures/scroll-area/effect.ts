@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { ScrollArea } from "@ui-sdk/effect/scroll-area"
 import { Schema } from "effect"
 import {

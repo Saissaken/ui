@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
 import { Autocomplete } from "@ui-sdk/effect/autocomplete"
 import { contents } from "@ui-sdk/effect/primitive"

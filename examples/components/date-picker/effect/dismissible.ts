@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { DatePicker, type DatePickerValue } from "@ui-sdk/effect/date-picker"
 import { Schema } from "effect"
 

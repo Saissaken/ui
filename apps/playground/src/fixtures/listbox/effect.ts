@@ -1,5 +1,5 @@
-import { Mount, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import {
   createListboxController,
   formInputs,

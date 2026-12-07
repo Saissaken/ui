@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Collapsible } from "@ui-sdk/effect/collapsible"
 import { Schema } from "effect"
 import { mountWhenAsked, perfSize } from "tests/fixtures/perf.ts"

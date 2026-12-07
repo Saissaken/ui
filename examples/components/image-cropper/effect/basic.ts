@@ -1,5 +1,5 @@
-import { Command, Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { cropImage } from "@ui-sdk/effect/image"
 import { ImageCropper } from "@ui-sdk/effect/image-cropper"
 import { contents } from "@ui-sdk/effect/primitive"

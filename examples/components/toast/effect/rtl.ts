@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { createToaster, ToastRegion } from "@ui-sdk/effect/toast"
 import { Schema } from "effect"
 

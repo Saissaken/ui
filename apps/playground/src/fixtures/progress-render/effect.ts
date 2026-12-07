@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Avatar } from "@ui-sdk/effect/avatar"
 import { OTPInput } from "@ui-sdk/effect/otp-input"
 import { Progress } from "@ui-sdk/effect/progress"

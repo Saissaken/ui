@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { fileKey } from "@ui-sdk/core/renderer"
 import { FileInput, formatFileSize } from "@ui-sdk/effect/file-input"
 import { Schema } from "effect"

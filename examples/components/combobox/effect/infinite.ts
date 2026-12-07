@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
 import { Combobox } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"

@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Command } from "@ui-sdk/effect/command"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Log, log } from "../../../shared/effect/log"

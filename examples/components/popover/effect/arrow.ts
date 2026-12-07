@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Popover, type PopoverOptions } from "@ui-sdk/effect/popover"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Schema } from "effect"

@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Tree } from "@ui-sdk/effect/tree"
 import { Schema } from "effect"
 import { mountWhenAsked, perfSize } from "tests/fixtures/perf.ts"

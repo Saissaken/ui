@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { confirm } from "@ui-sdk/effect/alert-dialog"
 import { OverlayHost } from "@ui-sdk/effect/overlays"
 import { contents } from "@ui-sdk/effect/primitive"

@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Button } from "@ui-sdk/effect/button"
 import { Effect, Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"

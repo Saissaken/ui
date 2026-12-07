@@ -1,5 +1,5 @@
-import { Command, Renderer, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Renderer, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import {
   ConnectedPopover,

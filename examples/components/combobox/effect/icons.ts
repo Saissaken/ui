@@ -1,5 +1,5 @@
-import { Component, Mount } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Mount } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Combobox, comboboxItemIcons } from "@ui-sdk/effect/combobox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Schema } from "effect"

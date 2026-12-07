@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Popover } from "@ui-sdk/effect/popover"
 import { contents } from "@ui-sdk/effect/primitive"
 import {

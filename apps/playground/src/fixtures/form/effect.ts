@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Field, FieldSet } from "@ui-sdk/effect/field"
 import { Input, InputGroup } from "@ui-sdk/effect/input"
 import { Textarea } from "@ui-sdk/effect/textarea"

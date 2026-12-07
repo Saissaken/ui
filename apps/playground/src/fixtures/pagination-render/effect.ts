@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Pagination } from "@ui-sdk/effect/pagination"
 import { Effect, Schema, Stream } from "effect"
 import { mountEffect } from "../../effect/mount"

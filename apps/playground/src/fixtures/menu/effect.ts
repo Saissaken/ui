@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { formatShortcut } from "@ui-sdk/core"
 import { createMenuController, Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"

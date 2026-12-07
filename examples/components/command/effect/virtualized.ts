@@ -1,5 +1,5 @@
-import { Command as EffectCommand, Renderer, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command as EffectCommand, Renderer, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Command } from "@ui-sdk/effect/command"
 import { Effect, Option, Schema } from "effect"
 

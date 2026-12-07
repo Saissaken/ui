@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { TimeInput } from "@ui-sdk/effect/time-input"
 import { Field } from "@ui-sdk/effect/field"
 import { Schema } from "effect"

@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { NavigationMenu } from "@ui-sdk/effect/navigation-menu"
 import { Schema } from "effect"
 

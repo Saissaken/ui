@@ -1,5 +1,5 @@
-import { Command, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Tree, treeFromPaths, type TreeItemData } from "@ui-sdk/effect/tree"
 import { Effect, Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"

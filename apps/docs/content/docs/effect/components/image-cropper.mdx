@@ -50,7 +50,7 @@ The viewport, image and selection are needed. The rest are optional.
 Call `ImageCropper` in your view and put its parts together:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { ImageCropper } from "@ui-sdk/effect/image-cropper"
 import { Schema } from "effect"
 
@@ -140,8 +140,8 @@ Pass `crop` from your Model and update it from the `CropChange` event. Each chan
 `CropChange` is emitted on every step of a drag and once the image loads. `CropCommit` is emitted once, when the drag, key press or wheel ends, so use it to save. A controller from `createImageCropperController()` sets the crop from anywhere:
 
 ```ts
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import {
   createImageCropperController,
   ImageCropper,

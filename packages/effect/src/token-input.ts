@@ -1,5 +1,5 @@
-import { Mount, type View } from "@effect/ui"
-import { BrowserHost, Html } from "@effect/ui/html"
+import { Mount, type View } from "effect/ui"
+import { BrowserHost, Html } from "effect/ui/html"
 import { renderStaticHtml } from "@ui-sdk/core/renderer"
 import {
   type Token,
@@ -82,11 +82,8 @@ const TokenInput = /* @__PURE__ */ createParts(
       editor: (instance) => {
         const input = instance as unknown as {
           get: () => { value: TokenInputValue }
-          api: { internal: { describe: (token: Token) => string } }
         }
-        return elementsOf(
-          renderStaticHtml(input.get().value, input.api.internal.describe)
-        )
+        return elementsOf(renderStaticHtml(input.get().value))
       },
     },
   }

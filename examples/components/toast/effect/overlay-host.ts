@@ -1,5 +1,5 @@
-import { Command, Subscription, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, Subscription, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import {
   AlertDialog,
   type ConfirmOptions,

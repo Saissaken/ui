@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Toolbar } from "@ui-sdk/effect/toolbar"
 import { Schema } from "effect"

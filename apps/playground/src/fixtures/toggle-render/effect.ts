@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Button } from "@ui-sdk/effect/button"
 import { Separator } from "@ui-sdk/effect/separator"
 import { Toggle, ToggleGroup } from "@ui-sdk/effect/toggle"

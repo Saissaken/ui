@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Autocomplete } from "@ui-sdk/effect/autocomplete"
 import { Combobox, comboboxItemIcons } from "@ui-sdk/effect/combobox"
 import { Command } from "@ui-sdk/effect/command"

@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { confirm } from "@ui-sdk/effect/alert-dialog"
 import { Dialog } from "@ui-sdk/effect/dialog"
 import { OverlayHost } from "@ui-sdk/effect/overlays"

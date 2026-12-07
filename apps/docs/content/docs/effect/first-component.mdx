@@ -12,7 +12,7 @@ If you haven't installed the packages yet, start with [Installation](./installat
 Create `bookmark-button.ts` next to your app component and render a `Toggle`:
 
 ```ts title="bookmark-button.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -39,7 +39,7 @@ export { BookmarkButton }
 In your app component (`app.ts` here), import and render `BookmarkButton`:
 
 ```ts title="app.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { BookmarkButton } from "./bookmark-button"
 
@@ -65,7 +65,7 @@ When the toggle is pressed, it has a `data-pressed` attribute. Use that attribut
 With Tailwind CSS configured in your app, add utility classes with `class`. The `data-pressed:` variant applies while the toggle is pressed:
 
 ```ts title="bookmark-button.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 

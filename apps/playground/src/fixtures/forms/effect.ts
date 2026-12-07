@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Checkbox, CheckboxGroup } from "@ui-sdk/effect/checkbox"
 import { Field } from "@ui-sdk/effect/field"
 import { RadioGroup } from "@ui-sdk/effect/radio"

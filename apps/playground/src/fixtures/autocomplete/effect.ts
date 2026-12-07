@@ -1,5 +1,5 @@
-import { Mount, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createAsyncOptions } from "@ui-sdk/effect/async-options"
 import { Autocomplete, type ListData } from "@ui-sdk/effect/autocomplete"
 import { contents } from "@ui-sdk/effect/primitive"

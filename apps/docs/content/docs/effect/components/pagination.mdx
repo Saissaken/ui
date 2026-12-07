@@ -46,7 +46,7 @@ Give Previous, Next, First, and Last text or an `aria-label`. At an end, a step 
 Call `Pagination` in your view and put its parts together:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Pagination } from "@ui-sdk/effect/pagination"
 import { Schema } from "effect"
 
@@ -246,7 +246,7 @@ Pagination(h, {
 A [controller](#controller), from `createPaginationController()`, pages the pagination from anywhere, like buttons elsewhere on the page or a keyboard shortcut, without controlling it. Pass it as `controller` in `props`.
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import {
   createPaginationController,
   Pagination,
@@ -290,8 +290,8 @@ export { Example }
 `paginationRange({ page, pageCount, siblings, boundaries })` is the range the parts use, as a pure function. It runs anywhere, like on the server, in an email or for a UI that isn't a list of pages. Import it from `@ui-sdk/core/pagination`. Here it keeps a strip of slide dots the same length however many slides there are.
 
 ```ts
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { paginationRange } from "@ui-sdk/core/pagination"
 import { Schema } from "effect"
 

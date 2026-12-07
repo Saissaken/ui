@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createDrawerController, Drawer } from "@ui-sdk/effect/drawer"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Schema } from "effect"

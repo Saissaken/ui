@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Autocomplete } from "@ui-sdk/effect/autocomplete"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

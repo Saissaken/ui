@@ -303,7 +303,7 @@ export class FindableText {
 Effect UI elements have no ref, so give each one a Mount. It calls `findableText` with the element and runs what it returns once the element leaves:
 
 ```ts
-import { Component, Mount } from "@effect/ui"
+import { Component, Mount } from "effect/ui"
 import { Effect, Schema, Stream } from "effect"
 
 const FindableText = Mount.make(

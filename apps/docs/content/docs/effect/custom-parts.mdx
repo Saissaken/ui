@@ -10,7 +10,7 @@ The component from [Rendering Primitives](./rendering) is enough until a part ne
 A part with its own rendering is a function that takes the view's `h`, the parts, and what it needs. `Parts` types the parts a `createParts` component hands its view:
 
 ```ts title="rating-star.ts"
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import type { Parts } from "@ui-sdk/effect/primitive"
 import type { rating } from "./rating"
 
@@ -35,8 +35,8 @@ Use it in place of the star in [Render the Rating](./rendering#render-the-rating
 When the component needs state or events of its own, wrap it in an Effect UI component. This one keeps the value in its Model, adds a Clear button, and emits `Rated` to whoever renders it:
 
 ```ts title="rating-field.ts"
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Rating } from "./rating-parts"
 import { ratingStar } from "./rating-star"

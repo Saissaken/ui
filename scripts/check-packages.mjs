@@ -82,7 +82,6 @@ const peers = [
   "@nuxt/schema",
   "@types/node",
   "effect",
-  "@effect/ui",
 ]
 
 const compilerOptions = {

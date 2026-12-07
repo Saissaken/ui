@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Checkbox } from "@ui-sdk/effect/checkbox"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Tooltip, type TooltipOptions } from "@ui-sdk/effect/tooltip"

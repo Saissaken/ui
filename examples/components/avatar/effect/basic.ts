@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Avatar } from "@ui-sdk/effect/avatar"
 import { Schema } from "effect"
 

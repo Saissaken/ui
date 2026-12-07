@@ -8,7 +8,7 @@ Give a control a `name` to include its value in a form. This works for Select an
 ## Submit a Value
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Checkbox } from "@ui-sdk/effect/checkbox"
 import { Schema } from "effect"
 
@@ -46,8 +46,8 @@ The checkbox's `input` part is the hidden native input that takes part in the fo
 A reset also emits `CheckedChange`. Update your Model there, just as you would after a click:
 
 ```ts
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Checkbox } from "@ui-sdk/effect/checkbox"
 import { Schema } from "effect"
 
@@ -102,7 +102,7 @@ Uncheck the box, then press Reset. `defaultChecked` supplies the reset value, an
 `Field` connects a control to its label, description, and error message. Put the field's `control` part on the same element as the control's own part:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import { Input } from "@ui-sdk/effect/input"
 import { Schema } from "effect"
@@ -148,8 +148,8 @@ On a normal submit, the browser checks constraints such as `required` and `type=
 Your server may still reject a valid-looking value. Pass `invalid` to the field and show the server's message. When the user edits the field, clear the message and leave `invalid` out again so the field uses native validation. This example expects a `/api/preferences` endpoint:
 
 ```ts
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import { Input } from "@ui-sdk/effect/input"
 import { Effect, Schema } from "effect"

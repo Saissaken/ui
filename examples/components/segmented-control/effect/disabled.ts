@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { SegmentedControl } from "@ui-sdk/effect/segmented-control"
 import { Schema } from "effect"
 

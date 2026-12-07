@@ -3,10 +3,10 @@
 UI SDK for Effect UI. A library of behaviors to build your components.
 
 ```bash
-npm install @ui-sdk/effect @ui-sdk/core @effect/ui effect
+npm install @ui-sdk/effect @ui-sdk/core effect
 ```
 
-It needs Effect 4 (`effect` 4.1.4 or later) and Effect UI (`@effect/ui`).
+It needs Effect 4.2.0 or later, which ships Effect UI as `effect/ui`.
 
 [Read the docs](https://ui-sdk.dev/docs/effect)
 

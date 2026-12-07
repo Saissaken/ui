@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { createParts } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { reactions } from "../reactions-state"

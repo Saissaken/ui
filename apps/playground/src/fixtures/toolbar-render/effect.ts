@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Toolbar } from "@ui-sdk/effect/toolbar"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"

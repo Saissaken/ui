@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Field } from "@ui-sdk/effect/field"
 import { Input, InputGroup } from "@ui-sdk/effect/input"
 import { Schema } from "effect"

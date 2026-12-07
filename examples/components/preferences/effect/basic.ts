@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createLocalStorage, createPreference } from "@ui-sdk/core"
 import { Button } from "@ui-sdk/effect/button"
 import { preferenceSubscription, Preferences } from "@ui-sdk/effect/preferences"

@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Button } from "@ui-sdk/effect/button"
 import { Separator } from "@ui-sdk/effect/separator"
 import {

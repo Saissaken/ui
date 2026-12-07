@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Menu, menuItemIcons } from "@ui-sdk/effect/menu"
 import { Menubar } from "@ui-sdk/effect/menubar"
 import { contents } from "@ui-sdk/effect/primitive"

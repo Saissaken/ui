@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { AlertDialog } from "@ui-sdk/effect/alert-dialog"
 import { Dialog } from "@ui-sdk/effect/dialog"
 import { Drawer } from "@ui-sdk/effect/drawer"

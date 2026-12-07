@@ -1,8 +1,8 @@
 # Effect UI expert: knowledge
 
-What the Effect UI expert knows. Part 1 is Effect UI itself, part 2 is how `@ui-sdk/effect` is built, part 3 is the checklist a review walks. Pinned to what the repo installs: `effect` 4.1 and `@effect/ui` from `vendor/effect-ui-9a74c82.tgz`, which isn't on npm yet. When an Effect UI release changes an API, update this file.
+What the Effect UI expert knows. Part 1 is Effect UI itself, part 2 is how `@ui-sdk/effect` is built, part 3 is the checklist a review walks. Pinned to what the repo installs: `effect` 4.2, which ships Effect UI as `effect/ui`. When an Effect UI release changes an API, update this file.
 
-Last checked: 2026-11-28, against `node_modules/@effect/ui/dist`.
+Last checked: 2026-12-07, against `node_modules/effect/dist/ui`.
 
 ## 1. Effect UI
 

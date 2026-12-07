@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { ColorPicker } from "@ui-sdk/effect/color-picker"
 import { Schema } from "effect"
 

@@ -1,5 +1,5 @@
-import { Subscription } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { registerShortcut } from "@ui-sdk/effect/shortcuts"
 import { createToolbarController, Toolbar } from "@ui-sdk/effect/toolbar"
 import { Effect, Schema, Stream } from "effect"

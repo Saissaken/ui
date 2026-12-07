@@ -10,7 +10,7 @@ Components manage their own state unless you pass a controlled value. Their even
 Pass a default in `props` to choose the starting state. Here, Bold starts pressed and changes when you click it:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -38,8 +38,8 @@ The prop depends on the component: `defaultPressed`, `defaultChecked`, `defaultO
 Keep the value in your Model, pass it in `props`, and turn the change event into a message with `onEmit`:
 
 ```ts
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -105,7 +105,7 @@ A change's arguments are the requested value and `details`.
 An event reaches you after the change, so it can't cancel it. To decide first, pass the callback itself in `props`. It runs as the change is requested. For example, keep a popover open when someone clicks outside it:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Popover, type PopoverOptions } from "@ui-sdk/effect/popover"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

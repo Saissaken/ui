@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Separator } from "@ui-sdk/effect/separator"
 import { Schema } from "effect"
 

@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { AlertDialog } from "@ui-sdk/effect/alert-dialog"
 import { createDialogController, Dialog } from "@ui-sdk/effect/dialog"
 import { Menu } from "@ui-sdk/effect/menu"

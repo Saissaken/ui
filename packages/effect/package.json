@@ -394,15 +394,13 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@effect/ui": "*",
     "@ui-sdk/core": "workspace:^",
-    "effect": "^4.1.4"
+    "effect": "^4.2.0"
   },
   "devDependencies": {
-    "@effect/ui": "file:../../vendor/effect-ui-9a74c82.tgz",
     "@types/node": "^26.6.4",
     "@ui-sdk/core": "workspace:*",
-    "effect": "^4.1.6",
+    "effect": "^4.2.0",
     "happy-dom": "^21.0.4",
     "typescript": "catalog:",
     "vitest": "^5.0.3"

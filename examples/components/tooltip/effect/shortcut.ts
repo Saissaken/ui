@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { registerShortcut } from "@ui-sdk/effect/shortcuts"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Tooltip } from "@ui-sdk/effect/tooltip"

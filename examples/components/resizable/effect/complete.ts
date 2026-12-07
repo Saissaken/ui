@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Resizable } from "@ui-sdk/effect/resizable"
 import { Schema } from "effect"
 import { Log, log } from "../../../shared/effect/log"

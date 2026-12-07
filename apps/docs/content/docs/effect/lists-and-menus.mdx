@@ -41,7 +41,7 @@ For object values, provide `itemToValue` for the submitted string and `itemToLab
 Pass the items in `props`, and render an `item` part for each one, keyed by its value:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Select } from "@ui-sdk/effect/select"
 import { Schema } from "effect"
@@ -112,8 +112,8 @@ For a large list, pass every option through `items` and render only the visible 
 A `MenuData` array describes actions, separators, groups, and submenus. A plain string is an action whose value and label are the string. Each item you choose emits `Action`, with its value:
 
 ```ts
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Menu, type MenuData } from "@ui-sdk/effect/menu"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

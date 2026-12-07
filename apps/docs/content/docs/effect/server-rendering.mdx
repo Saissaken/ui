@@ -8,7 +8,7 @@ ui-sdk parts render HTML with Effect UI's server renderer, `HtmlServer.renderToH
 ## Render the Initial State
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -36,7 +36,7 @@ The server sends a button with `aria-pressed="true"`. It can toggle after hydrat
 On the server, render the root to HTML and its state, and put both in the page. In the browser, hydrate the same root from that state:
 
 ```ts title="server.ts"
-import { HtmlServer } from "@effect/ui/html"
+import { HtmlServer } from "effect/ui/html"
 import { Effect } from "effect"
 import { App } from "./app"
 
@@ -51,7 +51,7 @@ export { page }
 ```
 
 ```ts title="main.ts"
-import { HtmlHydrate } from "@effect/ui/html"
+import { HtmlHydrate } from "effect/ui/html"
 import { Effect, Layer } from "effect"
 import { App } from "./app"
 
@@ -70,8 +70,8 @@ Each component's instance is created on its first render, on the server and in t
 The server does not know the browser's language. Start with the same placeholder on the server and client, then read the language from a Subscription, which only runs in the browser:
 
 ```ts
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema, Stream } from "effect"
 
 const Message = UiSchema.TaggedEnum({

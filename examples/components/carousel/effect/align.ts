@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Carousel } from "@ui-sdk/effect/carousel"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Select } from "@ui-sdk/effect/select"

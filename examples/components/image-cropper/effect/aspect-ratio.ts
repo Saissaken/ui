@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { ImageCropper } from "@ui-sdk/effect/image-cropper"
 import { Schema } from "effect"
 

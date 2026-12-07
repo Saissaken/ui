@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Carousel } from "@ui-sdk/effect/carousel"
 import { Schema } from "effect"
 

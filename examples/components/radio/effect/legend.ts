@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { FieldSet } from "@ui-sdk/effect/field"
 import { RadioGroup } from "@ui-sdk/effect/radio"
 import { Schema } from "effect"

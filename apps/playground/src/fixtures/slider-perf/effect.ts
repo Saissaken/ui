@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import type { PartsOf } from "@ui-sdk/effect/primitive"
 import { Slider } from "@ui-sdk/effect/slider"
 import { Schema } from "effect"

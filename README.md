@@ -220,7 +220,7 @@ Then put them on your own elements:
 ### Effect UI
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { contents, createParts } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"
 import { searchField } from "./search-field"

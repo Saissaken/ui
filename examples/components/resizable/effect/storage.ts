@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Resizable, type ResizableStorage } from "@ui-sdk/effect/resizable"
 import { Schema } from "effect"
 

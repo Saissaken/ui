@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Accordion } from "@ui-sdk/effect/accordion"
 import { Autocomplete } from "@ui-sdk/effect/autocomplete"
 import { Collapsible } from "@ui-sdk/effect/collapsible"

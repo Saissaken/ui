@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Meter, type MeterOptions } from "@ui-sdk/effect/meter"
 import { Schema } from "effect"
 

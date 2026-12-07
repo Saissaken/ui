@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { bindScrollPicker } from "@ui-sdk/core"
 import { Listbox } from "@ui-sdk/effect/listbox"
 import { contents } from "@ui-sdk/effect/primitive"

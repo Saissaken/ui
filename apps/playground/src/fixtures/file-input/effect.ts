@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { fileKey } from "@ui-sdk/core/renderer"
 import { Field } from "@ui-sdk/effect/field"
 import {

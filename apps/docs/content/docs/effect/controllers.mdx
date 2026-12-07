@@ -10,7 +10,7 @@ A controller connects code to a mounted component. Use one when the button or ac
 Create it once, beside your component, and pass it in the component's `props`:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { createToggleController, Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -54,7 +54,7 @@ A read like `toggle.isPressed()` answers when you call it, so call it from a han
 A trigger can live outside its popup's component, like one per row of a table. Components with such parts export a `Connected` component, like `ConnectedPopover`, that finds the popup through the same controller. A `payload` tells the content which trigger opened it:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import {
   ConnectedPopover,
   createPopoverController,

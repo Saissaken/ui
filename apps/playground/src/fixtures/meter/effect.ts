@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Meter, type MeterOptions } from "@ui-sdk/effect/meter"
 import { Schema } from "effect"
 import { meterFixture } from "tests/fixtures/meter.ts"

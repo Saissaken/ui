@@ -206,7 +206,7 @@ export class App {
 <FrameworkContent value="effect">
 
 ```ts title="src/app.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Preferences } from "@ui-sdk/effect/preferences"
 import { Schema } from "effect"
 import { colorScheme } from "./lib/color-scheme"
@@ -523,8 +523,8 @@ export class ColorSchemeSwitcher {
 Effect UI has no `usePreference`. Keep the choice in the Model instead, and follow it with `preferenceSubscription`, which sends a message when the page runs and on every change:
 
 ```ts title="components/color-scheme-switcher.ts"
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { preferenceSubscription } from "@ui-sdk/effect/preferences"
 import { SegmentedControl } from "@ui-sdk/effect/segmented-control"
 import { Effect, Schema } from "effect"
@@ -1003,7 +1003,7 @@ readonly scheme = usePreference(this.colorScheme)
 Read the request on your server, and pass the choice to your root as a prop:
 
 ```ts title="src/server.ts"
-import { HtmlServer } from "@effect/ui/html"
+import { HtmlServer } from "effect/ui/html"
 import { Effect } from "effect"
 import { App } from "./app"
 import { readColorScheme } from "./lib/color-scheme"
@@ -1032,7 +1032,7 @@ export { colorScheme }
 Import `colorScheme` from `./lib/app-color-scheme` in the app and the switcher, where they imported it from `./lib/color-scheme`. The root takes the choice as a prop and hands it to the switcher:
 
 ```ts title="src/app.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Preferences } from "@ui-sdk/effect/preferences"
 import { Schema } from "effect"
 import { ColorSchemeSwitcher } from "./components/color-scheme-switcher"

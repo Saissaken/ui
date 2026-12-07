@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Combobox } from "@ui-sdk/effect/combobox"
 import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

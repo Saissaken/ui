@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Menu } from "@ui-sdk/effect/menu"
 import { NumberInput } from "@ui-sdk/effect/number-input"
 import { contents } from "@ui-sdk/effect/primitive"

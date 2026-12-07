@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { OTPInput } from "@ui-sdk/effect/otp-input"
 import { Schema } from "effect"
 

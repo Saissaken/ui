@@ -10,7 +10,7 @@ Parts render without styles. The component demos use plain CSS, and the same sta
 Every part has a `data-slot` attribute. State adds attributes such as `data-pressed` and `data-disabled`. Give the element your classes with `.class`:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -45,7 +45,7 @@ Most state attributes are present or absent. Others have values, such as `data-s
 Import a CSS Module and give the part its class. State selectors work the same way:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 import styles from "./toggle.module.css"
@@ -98,7 +98,7 @@ export { Example }
 Popup content gets `data-starting-style` before it enters and `data-ending-style` while it exits. `present("content")` stays true until the exit transition or animation finishes, so the content stays in the page while it plays:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Popover } from "@ui-sdk/effect/popover"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { NavigationMenu } from "@ui-sdk/effect/navigation-menu"
 import { Schema } from "effect"
 import {

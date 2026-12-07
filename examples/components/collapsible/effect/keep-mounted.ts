@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Collapsible } from "@ui-sdk/effect/collapsible"
 import { Field } from "@ui-sdk/effect/field"
 import { Textarea } from "@ui-sdk/effect/textarea"

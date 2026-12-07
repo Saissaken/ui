@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import { AlertDialog, createConfirm } from "@ui-sdk/effect/alert-dialog"
 import { contents } from "@ui-sdk/effect/primitive"
 import { Effect, Schema } from "effect"

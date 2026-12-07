@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { ScrollArea } from "@ui-sdk/effect/scroll-area"
 import { Schema } from "effect"
 import { mountEffect } from "../../effect/mount"

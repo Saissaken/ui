@@ -30,8 +30,7 @@
     "solid-js": "catalog:",
     "@solidjs/web": "catalog:",
     "@ui-sdk/effect": "workspace:*",
-    "@effect/ui": "file:../../vendor/effect-ui-9a74c82.tgz",
-    "effect": "^4.1.6"
+    "effect": "^4.2.0"
   },
   "devDependencies": {
     "@angular/compiler": "^21.2.26",

@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { AlertDialog, createConfirm } from "@ui-sdk/effect/alert-dialog"
 import {
   ConnectedDialog,

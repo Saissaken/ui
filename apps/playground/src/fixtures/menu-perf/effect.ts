@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Menu, menuCheckable } from "@ui-sdk/effect/menu"
 import { contents, type PartsOf } from "@ui-sdk/effect/primitive"
 import { Schema } from "effect"

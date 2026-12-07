@@ -42,7 +42,7 @@ The `root` part goes on a native button that reports its state with `aria-presse
 Import the parts and put them together:
 
 ```ts
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -172,8 +172,8 @@ h.div.children(
 Pass `pressed` from your Model and update it from the `PressedChange` event. Call `details.cancel()` in an `onPressedChange` callback in `props` to keep the current state; a canceled change emits nothing. A [controller](#toggle-controller) from `createToggleController()`, made outside the component, presses the toggle from anywhere, such as a keyboard shortcut. Create one controller per mounted toggle.
 
 ```ts
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { createToggleController, Toggle } from "@ui-sdk/effect/toggle"
 import { Schema } from "effect"
 
@@ -229,8 +229,8 @@ The event's `args` are the new state and `details`, whose `reason` is `"press"` 
 Pass `value` from your Model and update it from the group's `ValueChange` event to own the group's value, or to show it somewhere else. A toggle's own `onPressedChange` callback runs before the group's `onValueChange`, and calling `details.cancel()` in either cancels the change. A [controller](#togglegroup-controller) from `createToggleGroupController()` changes the value from anywhere: `setValue([])` clears it.
 
 ```ts
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import {
   createToggleGroupController,
   Toggle,

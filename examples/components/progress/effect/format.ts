@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Progress, type ProgressOptions } from "@ui-sdk/effect/progress"
 import { Schema } from "effect"
 
