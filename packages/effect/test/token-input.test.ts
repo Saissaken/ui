@@ -110,3 +110,65 @@ it.fails(
       })
     )
 )
+
+// Style attributes written in the browser, which a policy without
+// `style-src-attr` refuses. happy-dom writes a style set through the CSSOM
+// as the attribute too, which a policy allows, so those don't count.
+function styleAttributeWrites(run: () => Promise<void>) {
+  const written: string[] = []
+  let cssom = 0
+  const through = <T extends object>(owner: T, name: string) => {
+    const own = Object.getOwnPropertyDescriptor(owner, name)!
+    const wrap = (write: (...args: any[]) => unknown) =>
+      function (this: unknown, ...args: any[]) {
+        cssom++
+        try {
+          return write.apply(this, args)
+        } finally {
+          cssom--
+        }
+      }
+    Object.defineProperty(
+      owner,
+      name,
+      own.set
+        ? { ...own, set: wrap(own.set) }
+        : { ...own, value: wrap(own.value) }
+    )
+    return () => Object.defineProperty(owner, name, own)
+  }
+  const restores = [
+    through(CSSStyleDeclaration.prototype, "cssText"),
+    through(CSSStyleDeclaration.prototype, "setProperty"),
+    through(CSSStyleDeclaration.prototype, "removeProperty"),
+    through(HTMLElement.prototype, "style"),
+  ]
+  const setAttribute = Element.prototype.setAttribute
+  Element.prototype.setAttribute = function (name: string, value: string) {
+    if (name.toLowerCase() === "style" && cssom === 0) {
+      written.push(`${this.localName}: ${value}`)
+    }
+    setAttribute.call(this, name, value)
+  }
+  return run()
+    .then(() => written)
+    .finally(() => {
+      Element.prototype.setAttribute = setAttribute
+      restores.forEach((restore) => restore())
+    })
+}
+
+it("a token input rendered in the browser writes no style attribute, so a policy without style-src-attr allows it", async () => {
+  const written = await styleAttributeWrites(() =>
+    mounted(Named, (app) =>
+      Effect.gen(function* () {
+        app.querySelector<HTMLElement>(".name")!.click()
+        yield* tick
+        const input = app.querySelector("textarea")!
+        expect(input.style.position).toBe("absolute")
+        expect(input.parentElement!.style.display).toBe("contents")
+      })
+    )
+  )
+  expect(written).toEqual([])
+})
