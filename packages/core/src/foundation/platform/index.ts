@@ -3,15 +3,15 @@
 // don't pay for it.
 export { announce, prepareAnnouncements, setAnnouncer } from "./announce"
 export {
+  bindButtonElement,
   buttonElement,
   buttonElementAttrs,
   type ButtonElement,
-  buttonKeydown,
-  buttonKeyup,
   buttonRole,
   opensElsewhere,
 } from "./button"
 export { isAndroid, isBrowser, isIOS, isRTL } from "./env"
+export { isField } from "./field"
 export { measureViewportEarly, trackKeyboard } from "./keyboard"
 export {
   activeLayers,
@@ -44,9 +44,11 @@ export {
   isApple,
   matchedShortcut,
   matchesShortcut,
+  placeOf,
   prefersReducedMotion,
   rendersInside,
   supportsTopLayer,
+  watchPortals,
 } from "./platform"
 export {
   type Anchor,
@@ -65,5 +67,6 @@ export {
   entering,
   registerUninherited,
   setStyle,
+  visuallyHiddenStyle,
   writeStyle,
 } from "./style"

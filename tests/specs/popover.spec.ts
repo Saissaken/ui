@@ -16,7 +16,9 @@ import {
   addScroller,
   addShadowButton,
   composingEscape,
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   openCloseWatchers,
   pressBack,
 } from "../fixtures/popup"
@@ -293,6 +295,28 @@ test.describe("dismissal", () => {
   test("clicking inside the popover keeps it open", async ({ page }) => {
     await trigger(page).click()
     await page.getByRole("heading", { name: "Edit profile" }).click()
+    await expect(dialog(page)).toBeVisible()
+  })
+
+  test("a press on empty space inside leaves focus where the browser put it", async ({
+    page,
+  }) => {
+    await openWithKeyboard(page)
+    await dialog(page).evaluate((el) => {
+      el.removeAttribute("tabindex")
+      el.addEventListener("mousedown", () =>
+        setTimeout(() =>
+          document.activeElement?.setAttribute("data-pressed-focus", "")
+        )
+      )
+    })
+    await page.getByRole("heading", { name: "Edit profile" }).click()
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 50)))
+    expect(
+      await page.evaluate(() =>
+        document.activeElement?.hasAttribute("data-pressed-focus")
+      )
+    ).toBe(true)
     await expect(dialog(page)).toBeVisible()
   })
 
@@ -1153,6 +1177,26 @@ test("inline content stays where it renders, and the page places it", async ({
   await expect(trigger(page)).toBeFocused()
 })
 
+for (const how of [
+  "remove",
+  "disable",
+  "hide",
+  "invisible",
+  "shadow",
+  "inert-host",
+  "closed-class",
+  "closed-data",
+] as const) {
+  test(`focus stays in the popover when its focused element can't keep it (${how})`, async ({
+    page,
+  }) => {
+    await openWithKeyboard(page)
+    await dropFocus(dialog(page), how)
+    await expect.poll(() => holdsFocus(dialog(page))).toBe(true)
+    await expect(dialog(page)).toBeVisible()
+  })
+}
+
 test("a popover shown as a sheet renders no arrow, which would point at nothing", async ({
   page,
   open,
@@ -1164,4 +1208,47 @@ test("a popover shown as a sheet renders no arrow, which would point at nothing"
   await expect(
     page.locator('.arrow, [data-slot="popover-arrow"]').first()
   ).toBeHidden()
+})
+
+test.describe("a field that focuses as the content mounts", () => {
+  test("doesn't scroll the page", async ({ page, open }) => {
+    await open("popover", { autofocus: "" })
+    await page.evaluate(() => {
+      const fixture = document.querySelector(".fixture")!
+      const spacer = () => {
+        const div = document.createElement("div")
+        div.style.height = "3000px"
+        return div
+      }
+      fixture.before(spacer())
+      fixture.after(spacer())
+    })
+    await trigger(page).evaluate((el) => el.scrollIntoView({ block: "end" }))
+    const before = await page.evaluate(() => window.scrollY)
+    await trigger(page).click()
+    await expect(field(page)).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  })
+
+  test("doesn't scroll the box around its container", async ({
+    page,
+    open,
+  }) => {
+    await open("popover", { autofocus: "", container: "scrolled-root" })
+    await page.evaluate(() => {
+      const root = document.getElementById("scrolled-root")!
+      const box = document.createElement("div")
+      box.id = "box"
+      box.style.cssText = "height: 100px; overflow: auto"
+      const spacer = document.createElement("div")
+      spacer.style.height = "3000px"
+      root.before(box)
+      box.append(spacer, root)
+    })
+    await trigger(page).click()
+    await expect(field(page)).toBeFocused()
+    expect(
+      await page.evaluate(() => document.getElementById("box")!.scrollTop)
+    ).toBe(0)
+  })
 })

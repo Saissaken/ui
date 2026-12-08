@@ -94,6 +94,7 @@ export {
   markAuthored,
   releaseAttrs,
 } from "./foundation/kernel/live"
+export { applyRenderAttrs } from "./foundation/kernel/render-attrs"
 export { inDocumentOrder } from "./foundation/kernel/order"
 export {
   attrs,
@@ -149,5 +150,6 @@ export {
   portalTarget,
   renderedAt,
 } from "./foundation/platform/platform"
+export { isButtonType, takesButtonType } from "./foundation/kernel/button-type"
 export { writeStyle } from "./foundation/platform/style"
 export { parseRange } from "./foundation/number/parse"

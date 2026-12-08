@@ -129,10 +129,12 @@ type PopupRules = DismissRules & {
   persistent?: () => Element[]
   /** Escape while it's the topmost layer. Closes by default. */
   onEscape?: (event: KeyboardEvent) => void
-  /** Whether Escape is its own while it's the topmost layer. When not, the key stays the page's. */
+  /** Whether Escape is its own while it's the topmost layer. When not, the key passes to the layer beneath, or stays the page's when none takes it. */
   takesEscape?: () => boolean
   /** Runs as it shows, with its layer. Returns a cleanup for when it hides. */
   onShow?: (layer: Layer) => (() => void) | void
+  /** With the preset's `modality`, the elements whose keys count as keyboard use in it besides its content, like an input that keeps focus. Its trigger by default. */
+  modalityKeys?: () => (HTMLElement | undefined)[]
   /** More of what `onOpenChange` hears, like which character opened a trigger menu. */
   details?: () => object
   /** Runs as it starts opening or closing, with why it closed. */
@@ -395,6 +397,7 @@ function createPopup<
   const hover = preset.hover?.(core, group)
   const focus = preset.focus?.(core)
   const triggerName = preset.triggerName?.(core)
+  const modality = preset.modality?.(core)
   preset.resetStyles?.prepare(context.label, contentSlot)
   preset.placement?.prepare()
 
@@ -453,10 +456,22 @@ function createPopup<
       rules?.onEscape
         ? rules.onEscape(event)
         : dismiss("escape-key", { event, focus: true }),
-    onShow: (layer) => rules?.onShow?.(layer),
+    onShow(layer) {
+      const cleanup = rules?.onShow?.(layer)
+      const el = modality && popup.element()
+      if (!el) {
+        return cleanup
+      }
+      const untrack = modality(el)
+      return () => {
+        cleanup?.()
+        untrack()
+      }
+    },
     onOpenChange(open, closed) {
       rules?.onOpenChange?.(open, closed)
       group?.change(open)
+      hover?.change(open)
       if (open) {
         presentation?.open()
         updateModal()
@@ -506,8 +521,10 @@ function createPopup<
           control.takeOver({ trigger, payload, reason: payloadReason, event })
         }
       },
-      close: (request, close) =>
-        rules?.close ? rules.close(request, close) : close(),
+      close(request, close) {
+        hover?.closing()
+        return rules?.close ? rules.close(request, close) : close()
+      },
     },
   })
 

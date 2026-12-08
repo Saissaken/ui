@@ -2,7 +2,7 @@
 // when it opens, what screen readers hear, and the editor it follows. The
 // match and its levels live in trigger-menu-levels.ts, and choosing in
 // trigger-menu-select.ts.
-import { isComposing } from "../../foundation/kernel/events"
+import { isComposing, on } from "../../foundation/kernel/events"
 import {
   createAsyncOptions,
   type AsyncOptionsStatus,
@@ -190,6 +190,7 @@ function triggerMenuApiBody(
 
   const listbox = createFilteredListbox({
     store,
+    onDestroy: context.onDestroy,
     focus: "virtual",
     items: () => store.get().items,
     toKey,
@@ -562,8 +563,23 @@ function triggerMenuApiBody(
           onKeyDown(event)
         }
       }
-      document.addEventListener("keydown", onKey, true)
-      cleanups.push(() => document.removeEventListener("keydown", onKey, true))
+      // An editor in an iframe sends its keys to its own document.
+      let keysFrom: Document | undefined
+      let stopKeys = () => {}
+      const listenForKeys = () => {
+        const doc = next.element?.ownerDocument ?? document
+        if (doc !== keysFrom) {
+          stopKeys()
+          keysFrom = doc
+          stopKeys = on(doc, "keydown", onKey, { capture: true })
+        }
+      }
+      listenForKeys()
+      cleanups.push(
+        store.subscribe(listenForKeys),
+        next.subscribe(listenForKeys),
+        () => stopKeys()
+      )
       // On a channel of its own, so the editor's own attributes stay.
       let field: HTMLElement | undefined
       const writeAttrs = () => {
@@ -739,15 +755,28 @@ function triggerMenuApiBody(
         : null
     },
     insert(content: string | TokenInsert) {
+      if (levels.caret() === null) {
+        editor()?.element?.focus()
+      }
       const at = levels.caret()
       if (at === null) {
-        return
+        return false
       }
       const level = levels.current()
       select.write({ start: level ? level.match.start : at, end: at }, content)
       if (level) {
         levels.end("item-press")
       }
+      return true
+    },
+    choose(value: string) {
+      const entry =
+        store.get().open && levels.current() ? listbox.find(value) : undefined
+      if (!entry || listbox.disabled(entry)) {
+        return false
+      }
+      select.choose(value)
+      return true
     },
     focus: () => editor()?.element?.focus(),
     // Internal. Used by slots and adapters.

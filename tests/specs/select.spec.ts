@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test"
 import { expect, isSheet, lastAction, test, waitForStill } from "../fixtures"
 import {
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   moveIntoShadowRoot,
   pressBack,
 } from "../fixtures/popup"
+import { overflowAroundScrollArea } from "./forms.helpers"
 
 // A select-only combobox: a button that opens a listbox, following the WAI-ARIA
 // APG pattern https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
@@ -90,6 +93,15 @@ test.describe("keyboard in the list", () => {
     await expect(option(page, "Banana")).toBeFocused()
     await page.keyboard.press("ArrowUp")
     await expect(option(page, "Apple")).toBeFocused()
+  })
+
+  test("focus stays in the list when its focused element is disabled", async ({
+    page,
+  }) => {
+    await openWithKeyboard(page)
+    await dropFocus(listbox(page), "disable")
+    await expect.poll(() => holdsFocus(listbox(page))).toBe(true)
+    await expect(listbox(page)).toBeVisible()
   })
 
   test("Home and End move to the first and last items", async ({ page }) => {
@@ -454,6 +466,14 @@ test.describe("forms", () => {
     await expect(page.getByRole("status", { name: "Submitted" })).toHaveText(
       "fruit=apple"
     )
+  })
+
+  test("the form input adds no overflow to the scroller around a scroll area", async ({
+    page,
+    open,
+  }) => {
+    await open("select", { required: "" })
+    expect(await overflowAroundScrollArea(page)).toEqual({ x: 0, y: 0 })
   })
 
   test("a disabled select can't be opened", async ({ page, open }) => {

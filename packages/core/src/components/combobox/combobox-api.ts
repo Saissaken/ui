@@ -11,13 +11,9 @@ import type {
   ComboboxValueChangeReason,
 } from "./combobox"
 import { createComboboxKeyboard } from "./combobox-keyboard"
-import {
-  modalityOf,
-  restoreFocus,
-  trackModality,
-} from "../../foundation/kernel/modality"
+import { restoreFocus } from "../../foundation/kernel/modality"
 import { type FieldName } from "../../foundation/lists/field-name"
-import { deriveOpen, type PopupOpener } from "../../foundation/popups/popup"
+import { deriveOpen } from "../../foundation/popups/popup"
 import {
   createPopup,
   type PopupState,
@@ -84,6 +80,9 @@ type ComboboxState = PopupState & {
   fieldName: FieldName
   // An input sits outside the content, so a trigger beside it can leave the tab order.
   inlineInput: boolean
+  // The input was authored outside the content, so it stays a field's control
+  // while a sheet holds it in the content's header.
+  inputBesideTrigger: boolean
   multiple: boolean
   maxSelected: number | undefined
   disabled: boolean
@@ -161,6 +160,7 @@ function initialComboboxState(
     labeled: false,
     fieldName: null,
     inlineInput: false,
+    inputBesideTrigger: false,
     maxSelected: options.maxSelected,
     pending: false,
     error: undefined,
@@ -233,7 +233,6 @@ function comboboxApiBody(
       return { query: label }
     }
   })
-  let openedBy: PopupOpener = "imperative"
   // A choice is setting the value, and sets the text itself with its own reason.
   let committing = false
   // The highlight to place once the list has mounted, after an arrow key opened it.
@@ -351,19 +350,14 @@ function comboboxApiBody(
           revertQuery(closed.reason as ComboboxOpenChangeReason)
         }
       },
-      onShow() {
-        const el = element("content")
-        if (el) {
-          return trackModality(el, modalityOf(openedBy), () => [inputElement()])
-        }
-      },
+      modalityKeys: () => [inputElement()],
       open({ event, by }, open) {
         if (!editable()) {
           return
         }
         // A touch open never focuses the popup, so the on-screen keyboard stays,
         // unless it opens a sheet, which takes focus so the keyboard stays closed.
-        openedBy =
+        const openedBy =
           by === "touch" && presentation.resolve() !== "sheet"
             ? "pointer"
             : (by ?? "imperative")
