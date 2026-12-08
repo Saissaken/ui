@@ -17,6 +17,7 @@ import {
   attrs as partAttrs,
   directNames,
   handlers as partHandlers,
+  isButtonType,
   keep,
   noteEarlyText,
   partState,
@@ -28,6 +29,7 @@ import {
   selectedKeys,
   subscribe,
   takeOwnId,
+  takesButtonType,
   unwatched,
   yieldToAuthor,
 } from "@ui-sdk/core/renderer"
@@ -1837,6 +1839,13 @@ function createParts<
                 const attrs: Record<string, string | undefined> = {
                   ...given,
                   ...mergeAttrs(author, partAttrs(part, own), yielded),
+                }
+                // A button-like part's `type="button"` stays off an element
+                // that takes none, like a link, on the server too, which
+                // keeps the type its author gave it.
+                if (isButtonType(attrs.type) && !takesButtonType(node.tag)) {
+                  attrs.type =
+                    author.type == null ? undefined : String(author.type)
                 }
                 const value = text ? p.props.value : undefined
                 const start =

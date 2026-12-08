@@ -1,13 +1,14 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { ratingItemValues, type RatingOptions } from "@ui-sdk/core/rating"
+import { Field } from "@ui-sdk/effect/field"
 import { createRatingController, Rating } from "@ui-sdk/effect/rating"
 import { Schema } from "effect"
 import { ratingOptions } from "tests/fixtures/page.ts"
 import { ratingFixture } from "tests/fixtures/rating.ts"
 import { mountEffect } from "../../effect/mount"
 
-const { quality, value, average } = ratingFixture
+const { quality, value, average, scored } = ratingFixture
 
 const FixtureModel = Schema.Struct({
   action: Schema.String,
@@ -23,7 +24,8 @@ type FixtureMessage = typeof FixtureMessage.Type
 type H = Html.H<FixtureMessage>
 
 // A rating's stars, each with a radio and an input per score it picks, as
-// React's `Rating` renders its items. `star` adds the item's icon.
+// React's `Rating` renders its items. `star` adds the item's icon, and `root`
+// is the element the root part goes on, like a field's control.
 function rating(
   h: H,
   key: string,
@@ -33,7 +35,8 @@ function rating(
   onEmit?: (event: {
     readonly _tag: string
     readonly args: ReadonlyArray<unknown>
-  }) => FixtureMessage | undefined
+  }) => FixtureMessage | undefined,
+  root: H["div"] | ReturnType<H["div"]["attr"]> = h.div
 ) {
   const max = options.max ?? 5
   const step = options.step ?? 1
@@ -43,7 +46,7 @@ function rating(
     onEmit,
     view: (r) =>
       r
-        .root(h.div)
+        .root(root)
         .attrs(attrs)
         .children(
           ...Array.from({ length: max }, (_, at) => {
@@ -68,7 +71,7 @@ function rating(
 // server render.
 function fixture() {
   const controller = createRatingController()
-  const { cancel, disabled } = ratingOptions()
+  const { cancel, disabled, field } = ratingOptions()
 
   return Html.component({
     name: "Fixture",
@@ -131,6 +134,30 @@ function fixture() {
             },
             {}
           ),
+          // With ?field, the average again, as a field's control, which the
+          // field's label names.
+          field
+            ? Field(h, {
+                key: "scored",
+                view: (scoredField) =>
+                  scoredField.root(h.div).children(
+                    scoredField.label(h.label).children(scored.label),
+                    rating(
+                      h,
+                      "scored",
+                      {
+                        value: average.value,
+                        getValueLabel: average.getValueLabel,
+                        readOnly: true,
+                      },
+                      {},
+                      undefined,
+                      undefined,
+                      scoredField.control(h.div)
+                    )
+                  ),
+              })
+            : null,
           h.button.attr("type", "submit").children("Save"),
           h.button.attr("type", "reset").children("Reset"),
           h.button

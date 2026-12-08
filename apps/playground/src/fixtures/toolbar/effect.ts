@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Menu } from "@ui-sdk/effect/menu"
 import { NumberInput } from "@ui-sdk/effect/number-input"
 import { contents } from "@ui-sdk/effect/primitive"
+import { SegmentedControl } from "@ui-sdk/effect/segmented-control"
 import { Toggle, ToggleGroup } from "@ui-sdk/effect/toggle"
 import { createToolbarController, Toolbar } from "@ui-sdk/effect/toolbar"
 import { Schema } from "effect"
@@ -10,6 +11,7 @@ import {
   toolbarFixture as f,
   toolbarLocked,
   toolbarOptions,
+  toolbarSegmented,
 } from "tests/fixtures/toolbar.ts"
 import { mountEffect } from "../../effect/mount"
 
@@ -72,12 +74,13 @@ function group(
 }
 
 // Font and Font size take a toolbar part and their own component's part on
-// one element. With ?rendered-toggle, Spellcheck is a toggle that joins the
-// toolbar, as it does without it.
+// one element. Spellcheck, and with ?segmented a segmented control, join the
+// toolbar through their `toolbar` option.
 function fixture() {
   const controller = createToolbarController()
   const options = toolbarOptions()
   const lockable = toolbarLocked()
+  const segmented = toolbarSegmented()
   return Html.component({
     name: "Fixture",
     model: FixtureModel,
@@ -210,6 +213,31 @@ function fixture() {
                         .children(f.spellcheck.label),
                   })
                 ),
+                segmented
+                  ? lock(
+                      "Locked tool",
+                      SegmentedControl(h, {
+                        key: "tool",
+                        props: {
+                          defaultValue: f.tool.defaultValue,
+                          toolbar: () => toolbar.api.internal.scopeIn(locked),
+                        },
+                        view: (tool) =>
+                          tool
+                            .root(h.div)
+                            .attr("aria-label", f.tool.label)
+                            .children(
+                              ...f.tool.items.map((item) =>
+                                tool
+                                  .item(h.button.key(item.value), {
+                                    value: item.value,
+                                  })
+                                  .children(item.label)
+                              )
+                            ),
+                      })
+                    )
+                  : null,
                 lock(
                   "Locked help",
                   toolbar

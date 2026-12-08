@@ -16,7 +16,8 @@ import {
 } from "tests/fixtures/tooltip.ts"
 import { mountEffect } from "../../effect/mount"
 
-const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
+const { save, toolbar, profile, info, publish, iconPopover, nested } =
+  tooltipFixture
 
 type Options = ReturnType<typeof tooltipOptions>
 
@@ -224,6 +225,34 @@ function fixture() {
                         .content(h.div)
                         .class("popup")
                         .children(iconPopover.popover)
+                    : null
+                ),
+            })
+          : null,
+        // A row that isn't a button, with a tooltip, holding a button with a
+        // tooltip of its own.
+        parts.nested
+          ? Tooltip(h, {
+              key: "nested",
+              props: options,
+              view: (t) =>
+                contents(h).children(
+                  t
+                    .trigger(h.span)
+                    .class("row")
+                    .attr("tabindex", "0")
+                    .children(
+                      `${nested.trigger} `,
+                      simple(
+                        h,
+                        options,
+                        "archive",
+                        (button) => button.children(nested.action.trigger),
+                        nested.action.content
+                      )
+                    ),
+                  t.present("content")
+                    ? t.content(h.div).class("tooltip").children(nested.content)
                     : null
                 ),
             })

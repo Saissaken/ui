@@ -146,7 +146,8 @@ function fixture() {
                       onValueChange: report(f.volume.name),
                     },
                     onEmit: emitted(f.volume.name),
-                    view: (slider) => sliderParts(h, slider, [undefined]),
+                    view: (slider) =>
+                      sliderParts(h, slider, [options.thumbLabel]),
                   }),
                   field.description(h.p).children(f.volume.description)
                 ),

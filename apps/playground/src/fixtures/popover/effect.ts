@@ -74,7 +74,11 @@ function fixture() {
                   .class("field")
                   .children(
                     `${popoverFixture.field} `,
-                    h.input.value(popoverFixture.defaultValue)
+                    parts.autoFocus
+                      ? h.input
+                          .value(popoverFixture.defaultValue)
+                          .attr("autofocus", "")
+                      : h.input.value(popoverFixture.defaultValue)
                   ),
                 h.div.class("actions").children(
                   h.button

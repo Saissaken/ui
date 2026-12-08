@@ -509,7 +509,7 @@ contents(h).children(input, content, ...formInputs(h, combobox))
 
 The server HTML includes the hidden inputs for the selection, so their values can submit before hydration. [Forms](../forms) covers the shared integration.
 
-In a [Field](./field), the field supplies the input's accessible name, description and error: put the input on `field.control(h.input)`, and give `name` to the combobox rather than the field, so the text input stays out of the submission. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
+In a [Field](./field), the field supplies the input's accessible name, description and error: put the input on `field.control(h.input)`, and give `name` to the combobox rather than the field, so the text input stays out of the submission. When the input sits in the content, put `field.control` on the trigger instead: the field describes it, and names it unless the trigger has an `aria-label` of its own. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
 
 <ComponentExample
   name="combobox/form"
