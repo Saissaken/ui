@@ -660,6 +660,10 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
     writeAttr(el, "style", shown.attrs.style, shown.style)
   }
   const sync = () => {
+    // A part that's no longer present keeps what it has until the view
+    // drops its element, like the ending style of an exit that just ended.
+    const leaving = !isPresent(current.part)
+    const kept: Record<string, unknown> = {}
     const now = attrsNow(current.part, current.shown)
     // A textarea's value is its text, which core writes once bound.
     const skip = [
@@ -671,7 +675,14 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
       ...Object.keys(now),
     ])) {
       const value = (now as Record<string, unknown>)[name]
-      if (skip.includes(name) || Object.is(value, onElement[name])) {
+      if (
+        skip.includes(name) ||
+        Object.is(value, onElement[name]) ||
+        (leaving && value === undefined)
+      ) {
+        if (leaving && value === undefined) {
+          kept[name] = onElement[name]
+        }
         continue
       }
       writeAttr(el, name, value, onElement[name])
@@ -679,7 +690,7 @@ function keepAttrs(el: HTMLElement, part: Part, shown: Shown) {
         followValue(el, value, onElement[name])
       }
     }
-    onElement = now
+    onElement = { ...now, ...kept }
   }
   const listen = () =>
     hear(current.part, (liveOnly) => {

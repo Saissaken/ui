@@ -226,8 +226,8 @@ importers:
         specifier: ^3.5.43
         version: 3.5.43
       effect:
-        specifier: 4.2.0
-        version: 4.2.0
+        specifier: ^4.2.1
+        version: 4.2.1
       react:
         specifier: 'catalog:'
         version: 19.2.3
@@ -411,8 +411,8 @@ importers:
         specifier: workspace:*
         version: link:../packages/web
       effect:
-        specifier: 4.2.0
-        version: 4.2.0
+        specifier: ^4.2.1
+        version: 4.2.1
       lucide:
         specifier: 1.54.0
         version: 1.54.0
@@ -532,8 +532,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       effect:
-        specifier: 4.2.0
-        version: 4.2.0
+        specifier: ^4.2.1
+        version: 4.2.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -3810,8 +3810,8 @@ packages:
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
 
-  effect@4.2.0:
-    resolution: {integrity: sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ==}
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   electron-to-chromium@1.5.449:
     resolution: {integrity: sha512-dKeYk/3SFQz+nXi5whp3OuJzeWABEG4zCtkWJ9+Vby1E1iFM2y0gElRtQvNXRPJTsj8WAF4HMP7hvP790QtJ9g==}
@@ -10554,7 +10554,7 @@ snapshots:
 
   ee-first@1.1.1: {}
 
-  effect@4.2.0: {}
+  effect@4.2.1: {}
 
   electron-to-chromium@1.5.449: {}
 

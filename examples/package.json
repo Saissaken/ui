@@ -25,7 +25,7 @@
     "@ui-sdk/svelte": "workspace:*",
     "@ui-sdk/vue": "workspace:*",
     "@ui-sdk/web": "workspace:*",
-    "effect": "4.2.0",
+    "effect": "^4.2.1",
     "lucide": "1.54.0",
     "lucide-react": "1.54.0",
     "react": "catalog:",
