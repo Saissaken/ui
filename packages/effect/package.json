@@ -400,7 +400,7 @@
   "devDependencies": {
     "@types/node": "^26.6.4",
     "@ui-sdk/core": "workspace:*",
-    "effect": "^4.2.1",
+    "effect": "4.2.0",
     "happy-dom": "^21.0.4",
     "typescript": "catalog:",
     "vitest": "^5.0.3"
