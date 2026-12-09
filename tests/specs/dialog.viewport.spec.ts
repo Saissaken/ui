@@ -254,6 +254,11 @@ test("in a container, the viewport moves there with such an element and the dial
   framework,
 }) => {
   test.skip(framework.endsWith("-ssr"), "A server has no container to find.")
+  // Effect UI keeps an element where its view puts it, and handles events only inside its root.
+  test.skip(
+    framework.startsWith("effect"),
+    "Effect UI doesn't support `container` until its renderer can move nodes."
+  )
   await open("dialog-viewport", { wrapped: "", container: "portal-root" })
   await trigger(page).click()
   await expect(viewport(page)).toHaveCount(1)
