@@ -167,45 +167,50 @@ function fixture() {
                 ? d.present("viewport")
                   ? d.viewport(h.div).children(panel)
                   : panel
-                : null
+                : null,
+              // In the dialog's own wrapper, after its content, so what
+              // follows the trigger in the page comes in the order it does
+              // where the two dialogs share a parent.
+              AlertDialog(h, {
+                props: { controller: confirm.controller, ...alertOptions },
+                view: (alert) =>
+                  contents(h).children(
+                    alert
+                      .trigger(h.button)
+                      .children(alertDialogFixture.trigger),
+                    parts.backdrop && alert.present("backdrop")
+                      ? alert.backdrop(h.div).class("dialog-backdrop")
+                      : null,
+                    alert.present("content")
+                      ? alert
+                          .content(h.div)
+                          .class("dialog")
+                          .children(
+                            alert
+                              .title(h.h2)
+                              .class("title")
+                              .children(alertDialogFixture.title),
+                            alert
+                              .description(h.p)
+                              .class("description")
+                              .children(alertDialogFixture.description),
+                            h.div.class("actions").children(
+                              alert
+                                .close(h.button)
+                                .children(alertDialogFixture.cancel),
+                              alert
+                                .close(h.button, { value: "confirm" })
+                                .on("click", () =>
+                                  FixtureMessage.Acted({ action: "delete" })
+                                )
+                                .children(alertDialogFixture.action)
+                            )
+                          )
+                      : null
+                  ),
+              })
             )
           },
-        }),
-        AlertDialog(h, {
-          props: { controller: confirm.controller, ...alertOptions },
-          view: (alert) =>
-            contents(h).children(
-              alert.trigger(h.button).children(alertDialogFixture.trigger),
-              parts.backdrop && alert.present("backdrop")
-                ? alert.backdrop(h.div).class("dialog-backdrop")
-                : null,
-              alert.present("content")
-                ? alert
-                    .content(h.div)
-                    .class("dialog")
-                    .children(
-                      alert
-                        .title(h.h2)
-                        .class("title")
-                        .children(alertDialogFixture.title),
-                      alert
-                        .description(h.p)
-                        .class("description")
-                        .children(alertDialogFixture.description),
-                      h.div.class("actions").children(
-                        alert
-                          .close(h.button)
-                          .children(alertDialogFixture.cancel),
-                        alert
-                          .close(h.button, { value: "confirm" })
-                          .on("click", () =>
-                            FixtureMessage.Acted({ action: "delete" })
-                          )
-                          .children(alertDialogFixture.action)
-                      )
-                    )
-                : null
-            ),
         }),
         h.button("After"),
         h.output
