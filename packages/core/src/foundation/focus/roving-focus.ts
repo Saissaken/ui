@@ -6,6 +6,7 @@ import { afterBind } from "../kernel/after-bind"
 import { moveIndex, rovingStop, stepFor } from "./collection"
 import type { Part, PrimitiveContext } from "../kernel/primitive-types"
 import { isRTL } from "../platform/env"
+import { activeElement } from "../platform/platform"
 import { createOrder } from "../kernel/order"
 import { onProps } from "../kernel/part"
 import { watchMoveWait } from "./move-wait"
@@ -295,7 +296,7 @@ function createRovingFocus<State extends object, Props = any>(
   // state just made it focusable may not render its tabindex yet.
   const focusOn = (el: HTMLElement) => {
     el.focus()
-    return el.ownerDocument.activeElement === el
+    return activeElement(el.ownerDocument) === el
   }
 
   // Focuses the item a move was waiting for, once it can take focus.
@@ -355,14 +356,18 @@ function createRovingFocus<State extends object, Props = any>(
         if (store.get()[key] === was) {
           setStop(part.key)
         }
-        if (el.ownerDocument.activeElement === el) {
+        if (activeElement(el.ownerDocument) === el) {
           holder = el
         }
       }
+      // A click can focus an item without moving the stop, like a radio in a
+      // read-only group, so a group that doesn't remember checks it then too.
       const focused = () => {
         holder = el
         if (remember) {
           roving.remember(part.key)
+        } else {
+          queue(false)
         }
       }
       const blurred = () => {
@@ -405,10 +410,9 @@ function createRovingFocus<State extends object, Props = any>(
         stops.delete(el)
         // An element removed with focus fires no blur, and focus drops to the body.
         const doc = el.ownerDocument
+        const active = doc && activeElement(doc)
         const had =
-          !!doc &&
-          (doc.activeElement === el ||
-            (holder === el && doc.activeElement === doc.body))
+          !!doc && (active === el || (holder === el && active === doc.body))
         if (holder === el) {
           holder = null
         }

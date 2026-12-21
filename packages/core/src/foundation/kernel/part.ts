@@ -391,13 +391,16 @@ function attrs(part: Part, props = part.props, state = part.store.get()) {
   return aliased(part as PartRecord, result)
 }
 
-// What names an element or hints how to type in it, which no behavior reads,
-// so the author's own value replaces the part's. Not `aria-describedby`, which
-// a field combines with the control's own.
+// What names or describes an element, points a label at its control or hints
+// how to type in it, which no behavior reads, so the author's value replaces the
+// part's. Not `aria-describedby`, which a field combines with the control's own.
 const authorOwned = new Set([
+  "for",
   "aria-label",
   "aria-labelledby",
   "aria-description",
+  "aria-roledescription",
+  "aria-valuetext",
   "title",
   "autocomplete",
   "autocapitalize",
@@ -407,16 +410,35 @@ const authorOwned = new Set([
   "enterkeyhint",
 ])
 
-/** The part's attributes without the ones the author gives, for `given(name)` to say which. */
-function yieldToAuthor(attrs: Attrs, given: (name: string) => boolean) {
+/**
+ * The part's attributes without the ones the author gives, for `given(name)` to say which,
+ * and without a made label reference when the author's `aria-label`, read by `valueOf`, names it.
+ */
+function yieldToAuthor(
+  attrs: Attrs,
+  given: (name: string) => boolean,
+  valueOf?: (name: string) => unknown
+) {
   let result: Attrs | undefined
   for (const name in attrs) {
     if (attrs[name] !== undefined && authorOwned.has(name) && given(name)) {
       ;(result ??= { ...attrs })[name] = undefined
     }
   }
+  // A reference outranks `aria-label`, so one to ids ui-sdk made gives way to the author's.
+  if (
+    madeLabel(attrs["aria-labelledby"]) &&
+    given("aria-label") &&
+    (!valueOf || names(valueOf("aria-label")))
+  ) {
+    ;(result ??= { ...attrs })["aria-labelledby"] = undefined
+  }
   return result ?? attrs
 }
+
+// A blank `aria-label` names nothing, so a label reference still does.
+const names = (label: unknown) =>
+  typeof label !== "string" || label.trim() !== ""
 
 /** Whether a label reference points only at ids ui-sdk made, like a component's own label or a copied element's, rather than the author's. */
 const madeLabel = (value: unknown) =>

@@ -43,7 +43,7 @@ type ToastRegionOptions = {
    */
   maxVisible?: number
   /**
-   * Whether the stack is always expanded. Otherwise it expands while the pointer or focus is in it.
+   * Whether the stack is always expanded. Otherwise it expands while the pointer or keyboard focus is in it.
    * @defaultValue false
    */
   expanded?: boolean
@@ -52,6 +52,16 @@ type ToastRegionOptions = {
    * @defaultValue "F6"
    */
   shortcut?: string | null
+  /**
+   * Whether the pointer resting on the region pauses its toasts' timers. Focus in the region always does.
+   * @defaultValue true
+   */
+  pauseOnHover?: boolean
+  /**
+   * Whether the window losing focus, like to another app, pauses the timers. A hidden page always does.
+   * @defaultValue true
+   */
+  pauseOnWindowBlur?: boolean
   /**
    * What screen readers hear once a toast's action or close button has been pending for a second,
    * so a slow action doesn't pass in silence. Set it in the page's language. An empty string says nothing.
@@ -101,7 +111,7 @@ type ToastState = {
   front: boolean
   /** Whether the stack is expanded. */
   expanded: boolean
-  /** Whether its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Never for a toast that stays until it's dismissed. */
+  /** Whether its timer is paused: the pointer or keyboard focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Never for a toast that stays until it's dismissed. */
   paused: boolean
   /** Whether it's animating out. */
   leaving: boolean
@@ -144,6 +154,8 @@ const toastRegionPrimitive = /* @__PURE__ */ definePrimitive({
     maxVisible: "number",
     expanded: "boolean",
     shortcut: shortcutAttribute,
+    pauseOnHover: "boolean",
+    pauseOnWindowBlur: "boolean",
     pendingAnnouncement: "string",
     // Internal: passed by renderers.
     placed: "boolean",

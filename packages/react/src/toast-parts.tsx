@@ -20,7 +20,7 @@ import {
 import * as React from "react"
 import { renderPopup, type PopupContainer } from "./popup"
 import {
-  slotIn,
+  useGivenSlotIn,
   usePart,
   usePrimitive,
   type PartProps,
@@ -77,6 +77,8 @@ function Region({
   maxVisible,
   expanded,
   shortcut,
+  pauseOnHover,
+  pauseOnWindowBlur,
   pendingAnnouncement,
   debug,
   placed,
@@ -92,14 +94,17 @@ function Region({
     maxVisible,
     expanded,
     shortcut,
+    pauseOnHover,
+    pauseOnWindowBlur,
     pendingAnnouncement,
     debug,
     placed,
     label,
   } satisfies ToastRegionInternalOptions)
+  const slot = useGivenSlotIn(region)
   // Each toast with its parts, which read it from context.
   const list = (state: ToastRegionState) => (
-    <ol {...slotIn(region, "list")}>
+    <ol {...slot("list")}>
       {state.toasts.map((item: ToastItem) => {
         const toast = item.toast as ToastData<React.ReactNode>
         return (

@@ -30,6 +30,7 @@ const triggers: Record<string, string | RegExp> = {
   checkboxes: "View",
   "radio-group": "Panel",
   "context-menu": /long-press here\s*$/i,
+  arrow: "Share",
   disabled: "Document",
   animation: "Animated",
   presentation: "Options",

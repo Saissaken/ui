@@ -1,6 +1,6 @@
 {
   "name": "@ui-sdk/core",
-  "version": "0.1.0-beta.24",
+  "version": "0.1.0-beta.26",
   "description": "A library of behaviors to build your components. Made for agents.",
   "keywords": [
     "ui",
@@ -96,6 +96,7 @@
     "./date-input": "./src/components/date-input/date-input.ts",
     "./time-input": "./src/components/date-input/time-input.ts",
     "./timeline": "./src/components/timeline/timeline.ts",
+    "./stepper": "./src/components/stepper/stepper.ts",
     "./color": "./src/foundation/color/color.ts",
     "./image": "./src/foundation/image/image.ts",
     "./date-picker": "./src/components/date-picker/date-picker.ts",
@@ -378,6 +379,10 @@
       "./timeline": {
         "types": "./dist/components/timeline/timeline.d.ts",
         "default": "./dist/components/timeline/timeline.js"
+      },
+      "./stepper": {
+        "types": "./dist/components/stepper/stepper.d.ts",
+        "default": "./dist/components/stepper/stepper.js"
       },
       "./color": {
         "types": "./dist/foundation/color/color.d.ts",

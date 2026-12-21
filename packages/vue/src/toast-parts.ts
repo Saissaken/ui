@@ -24,6 +24,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import { slotContent } from "./children"
 import { withElement } from "./create-parts"
 import { containerProp, renderPopup } from "./popup"
@@ -84,6 +85,8 @@ const regionProps = {
   expanded: optionalBoolean,
   // `null` turns the shortcut off.
   shortcut: { type: String as PropType<string | null>, default: undefined },
+  pauseOnHover: optionalBoolean,
+  pauseOnWindowBlur: optionalBoolean,
   pendingAnnouncement: String,
   debug: optionalBoolean,
   container: containerProp,
@@ -120,6 +123,8 @@ function createRegion(placed: boolean) {
               maxVisible: props.maxVisible,
               expanded: props.expanded,
               shortcut: props.shortcut,
+              pauseOnHover: props.pauseOnHover,
+              pauseOnWindowBlur: props.pauseOnWindowBlur,
               pendingAnnouncement: props.pendingAnnouncement,
               debug: props.debug,
               placed,
@@ -308,10 +313,11 @@ const ToastAction = withElement(
     setup(props, { slots, attrs }) {
       const { region, toast } = useToast("ToastAction")
       const id = useId()
+      const reported = useReported(true)
       const part = () => ({
         id,
         toast: toast().id,
-        onAction: props.onAction,
+        onAction: reported(props.onAction ?? toast().action?.onAction),
         dismiss: props.dismiss,
       })
       // A link when the action has an `href`.
@@ -350,10 +356,11 @@ const ToastClose = withElement(
     setup(props, { attrs }) {
       const { region, toast } = useToast("ToastClose")
       const id = useId()
+      const reported = useReported(true)
       const part = () => ({
         id,
         toast: toast().id,
-        action: props.action ?? props.onAction,
+        action: reported(props.action ?? props.onAction),
       })
       return usePart(
         region,

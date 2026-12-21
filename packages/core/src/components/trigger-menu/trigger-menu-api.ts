@@ -188,6 +188,32 @@ function triggerMenuApiBody(
     return !!level?.item && !argumentOf(level)?.items
   }
 
+  const levelFilter = () => {
+    const level = levels.current()
+    return isLoader(levelItems())
+      ? false
+      : ((level && rules()[level.rule]?.filter) ?? "contains")
+  }
+  const levelMaxVisible = () => {
+    const level = levels.current()
+    return level ? rules()[level.rule]?.maxVisible : undefined
+  }
+  // The level ends as the menu closes, but the list keeps what it showed
+  // until its exit animation ends, or another level starts.
+  let exit: {
+    query: string
+    filter: ReturnType<typeof levelFilter>
+    maxVisible: ReturnType<typeof levelMaxVisible>
+  } | null = null
+  const exiting = () => {
+    const { open, mounted } = store.get()
+    if (open || !mounted || shown) {
+      exit = null
+    }
+    return exit
+  }
+  const listQuery = () => exiting()?.query ?? store.get().query
+
   const listbox = createFilteredListbox({
     store,
     onDestroy: context.onDestroy,
@@ -195,12 +221,14 @@ function triggerMenuApiBody(
     items: () => store.get().items,
     toKey,
     filter: () => {
-      const level = levels.current()
-      return isLoader(levelItems())
-        ? false
-        : ((level && rules()[level.rule]?.filter) ?? "contains")
+      const view = exiting()
+      return view ? view.filter : levelFilter()
     },
-    query: () => store.get().query,
+    query: listQuery,
+    maxVisible: () => {
+      const view = exiting()
+      return view ? view.maxVisible : levelMaxVisible()
+    },
     loop: () => options().loop ?? true,
     active: () => store.get().open,
     onHighlight: (key, index, event) =>
@@ -368,6 +396,13 @@ function triggerMenuApiBody(
       settle(open, event)
     },
     close(reason, event) {
+      if (store.get().open) {
+        exit = {
+          query: store.get().query,
+          filter: levelFilter(),
+          maxVisible: levelMaxVisible(),
+        }
+      }
       shown = null
       requested = null
       loader.cancel()
@@ -783,6 +818,7 @@ function triggerMenuApiBody(
     internal: {
       options,
       listbox,
+      listQuery,
       popup,
       editor,
       choose: select.choose,

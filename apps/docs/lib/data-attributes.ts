@@ -1,6 +1,7 @@
 import type { Framework } from "./frameworks"
 import { accordion } from "@ui-sdk/core/accordion"
 import { timeline } from "@ui-sdk/core/timeline"
+import { stepper } from "@ui-sdk/core/stepper"
 import { collapsible } from "@ui-sdk/core/collapsible"
 import { colorPicker } from "@ui-sdk/core/color-picker"
 import { imageCropper } from "@ui-sdk/core/image-cropper"
@@ -108,6 +109,14 @@ type Description = { text: string; values?: string[] }
 const statuses = (["complete", "current", "upcoming"] as const).map(
   (status) => ({ value: status, status })
 )
+
+// Three steps around the current one, so each status shows.
+const steps = [
+  { value: "a" },
+  { value: "b" },
+  { value: "c" },
+  { value: "d", disabled: true },
+]
 
 // Date Input and Time Input set the same attributes.
 const segmentedDescriptions = (
@@ -998,6 +1007,43 @@ const components: Record<
     },
     parts: { root: { react: "Timeline", web: "<ui-timeline>" } },
   },
+  stepper: {
+    instances: () => [
+      stepper({ id: "docs", defaultValue: "b" }),
+      stepper({ id: "docs-vertical", orientation: "vertical" }),
+    ],
+    samples: {
+      root: [{}],
+      list: [{}],
+      item: steps,
+      trigger: steps,
+      indicator: steps,
+      separator: steps,
+      title: steps,
+      description: steps,
+      panel: [{ value: "b" }],
+      previous: [{}],
+      next: [{}],
+    },
+    interactive: [],
+    parts: { root: { react: "Stepper", web: "<ui-stepper>" } },
+    descriptions: {
+      "data-orientation": {
+        text: "Which way the steps run.",
+        values: ["horizontal", "vertical"],
+      },
+      "data-complete": {
+        text: "Present on a step before the current one, or one marked `completed`.",
+      },
+      "data-current": { text: "Present on the current step." },
+      "data-upcoming": {
+        text: "Present on a step after the current one that isn't marked `completed`.",
+      },
+      "data-disabled": {
+        text: "Present on a step that can't be chosen, disabled or out of reach in a linear stepper, and on Previous or Next when there's no step to move to.",
+      },
+    },
+  },
   collapsible: {
     instances: () => [
       collapsible({ id: "docs", defaultOpen: true }),
@@ -1284,13 +1330,16 @@ const components: Record<
     },
     samples: { root: [{}], icon: [{ id: "i", mirror: true }] },
     interactive: [],
-    extra: { root: ["data-has-icon"] },
+    extra: { root: ["data-has-icon", "data-mixed"] },
     descriptions: {
       "data-mirror": {
         text: "Present on an icon that flips in right-to-left text, with `mirror`.",
       },
       "data-has-icon": { text: "Present while the toggle holds an icon part." },
       "data-pressed": { text: "Present while pressed." },
+      "data-mixed": {
+        text: "Present while `pressed` is `mixed`, partly pressed.",
+      },
       "data-disabled": {
         text: "Present when disabled, by its own prop or its group.",
       },
@@ -2649,7 +2698,7 @@ const components: Record<
         values: ["start", "center", "end"],
       },
       "data-expanded": {
-        text: "Present while the stack is expanded: hovered, focused, or always with `expanded`.",
+        text: "Present while the stack is expanded: hovered, focused from the keyboard, or always with `expanded`.",
       },
       "data-type": {
         text: "What the toast is about.",
@@ -2659,7 +2708,7 @@ const components: Record<
         text: "Present on the newest toast, in front of a collapsed stack. A closing toast keeps it while it animates out.",
       },
       "data-paused": {
-        text: "Present on a toast while its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
+        text: "Present on a toast while its timer is paused: the pointer or keyboard focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
       },
       "progress:data-paused": {
         text: "Present while the toast's timer is paused, and while the toast closes.",

@@ -11,6 +11,7 @@ export {
   createPopupController,
   deriveOpen,
   disabledTriggerAttrs,
+  focusableSelector,
   type Modal,
   modalTriple,
   openerOf,
@@ -33,7 +34,12 @@ export {
   ownsEvent,
   registerPopupElement,
 } from "./popup-elements"
-export { contentAnchor, placementOptions, styleReset } from "./popup-features"
+export {
+  contentAnchor,
+  initialFocusTarget,
+  placementOptions,
+  styleReset,
+} from "./popup-features"
 export { hoverCardPreset, tooltipPreset } from "./popup-hover-presets"
 export {
   alertDialogPreset,
