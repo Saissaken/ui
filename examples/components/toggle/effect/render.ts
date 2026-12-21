@@ -34,7 +34,9 @@ const Example = Html.component({
           .root(h.button)
           .attr("aria-label", "Favorite")
           .children(
-            toggle.icon(h.span).children(heart(h, toggle.state.pressed))
+            toggle
+              .icon(h.span)
+              .children(heart(h, toggle.state.pressed === true))
           ),
     }),
 })

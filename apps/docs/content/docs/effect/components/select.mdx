@@ -365,6 +365,21 @@ Pass `side`, `align`, and offsets to `select.content`, and to `present("content"
 
 By default, pressing outside closes the list without activating the element behind it. `modal: true` also locks scrolling and makes the page inert. `modal: false` allows outside presses through. See [Control Dismissal](../popups#control-dismissal).
 
+## Focus
+
+When the list opens, focus goes to the selected item, or to the search field when there is one. A tap focuses the list itself instead, so no on-screen keyboard appears. Pass `initialFocus` to `select.content` to choose where focus starts, even for a tap, and `finalFocus` to choose where it goes when the list closes. Both take the same values as on a [popover](../popups#focus).
+
+Here a tap focuses the search field, so typing filters right away, and closing the list moves focus to the field with the id `quantity`:
+
+```ts
+select
+  .content(h.div, { initialFocus: "input", finalFocus: "#quantity" })
+  .children(
+    select.input(h.input).attr("aria-label", "Search fruits"),
+    select.list(h.div).children(items)
+  )
+```
+
 ## Container
 
 The popup uses the top layer without a portal. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live. [Mounting and Containers](../popups#mounting-and-containers) covers the shared setup.

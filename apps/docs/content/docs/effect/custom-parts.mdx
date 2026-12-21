@@ -111,6 +111,65 @@ export { PopoverTriggers }
 
 Its `view` gets those parts, the `instance` once it runs, and `stateOf(slot, props)`. Until the component mounts, each part renders its fallback, so the server and the first render in the browser match.
 
+## Give Parts Their Attributes
+
+A design system puts a component of its own around a ui-sdk component and gives each part its classes. You can wrap every part in a component of yours to do that, at the cost of one more component for each part on the page. `PartAttributesProvider` gives the parts their attributes without one.
+
+Render it around the root, with the primitive and a function:
+
+```ts title="app-tabs.ts"
+import { tabs } from "@ui-sdk/core/tabs"
+import {
+  type PartAttributes,
+  PartAttributesProvider,
+} from "@ui-sdk/effect/primitive"
+import { Tabs } from "@ui-sdk/effect/tabs"
+import type { Html } from "effect/ui/html"
+
+const classes: Record<string, string> = {
+  list: "flex gap-1 border-b border-neutral-200",
+  tab: "px-3 py-1.5 text-sm data-selected:font-medium",
+  panel: "pt-4",
+}
+
+const themed: PartAttributes<typeof tabs> = (slot) => ({
+  class: classes[slot],
+})
+
+const AppTabs = (h: Html.H<never>) =>
+  PartAttributesProvider(h, {
+    props: { primitive: tabs, attributes: themed },
+    view: () =>
+      Tabs(h, {
+        props: { defaultValue: "account" },
+        view: (tabs) =>
+          tabs
+            .root(h.div)
+            .children(
+              tabs
+                .list(h.div)
+                .children(
+                  tabs.tab(h.button, { value: "account" }).children("Account"),
+                  tabs
+                    .tab(h.button, { value: "password" })
+                    .class("ms-auto")
+                    .children("Password")
+                ),
+              tabs.panel(h.div, { value: "account" }).children("Your account."),
+              tabs
+                .panel(h.div, { value: "password" })
+                .children("Your password.")
+            ),
+      }),
+  })
+
+export { AppTabs }
+```
+
+The function runs when a part renders, on the server too. It gets the part's slot, such as `"list"` or `"tab-icon"`. The attributes you chain on a part's element come after the part, so the function gets none of them, and what it returns joins them: here the second tab has its theme classes and `ms-auto`. Its classes join the part's and yours, its style declarations come after yours, and its other attributes go over yours, while the part's own still win. A class can be a string, an array or an object of names, and a number in a `style` object is in pixels, unless the property takes a plain number like `opacity`.
+
+It applies to the parts of every root of that primitive inside its `view`, the root too. The nearest provider above a root wins, and a provider for another primitive passes the ones above it through, so a `Button` inside a panel keeps its own. A part connected through a controller takes the one around its root, once that root has rendered. A new function renders the parts again, so keep it outside your view, or the same between renders.
+
 ## Render Content Into a Part
 
 A few parts hold content their primitive makes, like a Token Input's tokens, which its editor creates as you type. `TokenInputTokens` is a Mount for that editor. Put it on the `editor` part with the parts' `instance` and a render function, and it renders each token's content into its host, in place of its label: `input.editor(h.div).onMount(TokenInputTokens({ input: input.instance, render }))`. The render function, a `TokenInputRenderToken`, gets `h`, the token's parts, typed `TokenInputTokenParts`, and the token: `token`, its chip, and `tokenRemove`, which removes it when pressed.

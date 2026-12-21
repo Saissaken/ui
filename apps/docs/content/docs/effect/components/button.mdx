@@ -201,7 +201,7 @@ h.div.children(
 
 ## Links
 
-Put the `root` part on an `h.a` with an `href`. It keeps its link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order.
+Put the `root` part on an `h.a` with an `href`. It keeps its link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order. An `h.a` without an `href` stays a link when you give it `role="link"`.
 
 ```ts
 Button(h, {

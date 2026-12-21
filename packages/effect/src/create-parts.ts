@@ -5,6 +5,7 @@ import type {
   Feature,
   OptionsOf,
   Part,
+  PartAttributes,
   Primitive,
   PrimitiveInstance,
   PropSpec,
@@ -431,6 +432,67 @@ const Opaque = Schema.declare(
     typeof value === "object" && value !== null,
   { identifier: "UiSdk.Options" }
 )
+
+// What `PartAttributesProvider` gives the parts of each primitive below it,
+// with what the providers above it give. Its module sets `givenAttrs`, so a
+// page that never renders one ships none of that code.
+type Given = ReadonlyMap<Primitive, PartAttributes>
+const PartAttributesKey = Component.sharedKey({
+  name: "PartAttributesProvider",
+  schema: Schema.declare((value): value is Given => value instanceof Map, {
+    identifier: "UiSdk.PartAttributes",
+  }),
+})
+let givenAttrs:
+  ((given: PartAttributes, slot: string) => Record<string, string>) | undefined
+const startGiving = (next: NonNullable<typeof givenAttrs>) =>
+  void (givenAttrs ??= next)
+// The function around each root, which a part connected through its
+// controller, like a trigger outside it, takes too.
+const givenTo = new WeakMap<PrimitiveInstance, PartAttributes>()
+
+/**
+ * The author's attributes with what the function around the root gives a
+ * part: its classes after the author's, its style declarations after
+ * theirs, and the rest over theirs, as core writes them in Angular and web
+ * components. The part's own attributes then go over them as usual.
+ */
+function withGiven(
+  author: Readonly<Record<string, string>>,
+  given: PartAttributes | undefined,
+  slot: string
+) {
+  const attrs = given && givenAttrs?.(given, slot)
+  if (!attrs || Object.keys(attrs).length === 0) {
+    return author
+  }
+  const result: Record<string, string> = { ...author, ...attrs }
+  if (author.class != null && attrs.class != null) {
+    result.class = `${author.class} ${attrs.class}`
+  }
+  if (author.style != null && attrs.style != null) {
+    result.style = `${author.style.replace(/;?\s*$/, ";")}${attrs.style}`
+  }
+  return result
+}
+
+// What the function gave an element beside its author's own attributes,
+// which Effect UI writes only when they're in what the part hands it.
+function givenOnly(
+  author: Readonly<Record<string, string>>,
+  merged: Readonly<Record<string, string>>
+) {
+  const result: Record<string, string> = {}
+  if (merged === author) {
+    return result
+  }
+  for (const name in merged) {
+    if (merged[name] !== author[name]) {
+      result[name] = merged[name]!
+    }
+  }
+  return result
+}
 
 // What an element of a part rendered with: the author's attributes, the
 // native ones the slot adds, the part's props, and all its attributes. The
@@ -997,7 +1059,11 @@ function mergeAttrs(
   attrs: Attrs,
   yielded?: ReadonlyArray<string>
 ) {
-  const own = yieldToAuthor(attrs, (name) => author[name] != null)
+  const own = yieldToAuthor(
+    attrs,
+    (name) => author[name] != null,
+    (name) => author[name]
+  )
   const result: Record<string, string | undefined> = {}
   for (const name in own) {
     const value = own[name]
@@ -1564,6 +1630,7 @@ function createParts<
     model: CoreModel,
     message: CoreMessage,
     events: Events,
+    reads: { given: { provider: PartAttributesKey, optional: true } },
   }).make({
     init: () => ({ version: 0, core: new Core() }),
     update: ($, message) =>
@@ -1623,6 +1690,16 @@ function createParts<
         p.props,
         `ui-sdk-${p.id("root")}`
       ) as unknown as PrimitiveInstance
+      // From `PartAttributesProvider` around the root, for each part it
+      // renders. A page that never loads one skips the lookups.
+      const around = givenAttrs
+        ? (p.reads.given as Given | undefined)?.get(primitive)
+        : undefined
+      if (around) {
+        givenTo.set(instance, around)
+      } else if (givenAttrs) {
+        givenTo.delete(instance)
+      }
       const unique = (slot: string, key: string | undefined) => p.id(slot, key)
       const partOf = (
         slot: string,
@@ -1843,12 +1920,14 @@ function createParts<
             const shown = {} as Shown
             return builder
               .forward((node) => {
-                const author = node.elementAttrs
+                // Before the part takes its id, which the function may give.
+                const author = withGiven(node.elementAttrs, around, slot)
                 takeOwnId(part, author.id)
-                const given =
+                const nativeGiven =
                   native && nativeAttrs(author, native(own, p.props, node.tag))
                 const attrs: Record<string, string | undefined> = {
-                  ...given,
+                  ...givenOnly(node.elementAttrs, author),
+                  ...nativeGiven,
                   ...mergeAttrs(author, partAttrs(part, own), yielded),
                 }
                 // A button-like part's `type="button"` stays off an element
@@ -1869,7 +1948,9 @@ function createParts<
                 shown.author = author
                 // The value it starts from stays its default as its part changes.
                 shown.native =
-                  start === undefined ? given : { ...given, value: start }
+                  start === undefined
+                    ? nativeGiven
+                    : { ...nativeGiven, value: start }
                 shown.props = own
                 shown.yielded = yielded
                 shown.attrs = { ...author, ...attrs }
@@ -2105,8 +2186,10 @@ function createConnected<
           (connection.controller
             ? controlled.get(connection.controller)?.instance
             : undefined))
-      const partOf = (slot: string, given?: Record<string, unknown>) => {
-        const props: Record<string, unknown> = { ...given }
+      // The function around the root, once the root has rendered.
+      const around = givenAttrs && instance ? givenTo.get(instance) : undefined
+      const partOf = (slot: string, slotProps?: Record<string, unknown>) => {
+        const props: Record<string, unknown> = { ...slotProps }
         for (const prop of ids[slot] ?? []) {
           if (props[prop] === undefined) {
             props[prop] = p.id(slot)
@@ -2153,9 +2236,12 @@ function createConnected<
             const shown = {} as Shown
             return builder
               .forward((node) => {
-                const author = node.elementAttrs
+                const author = withGiven(node.elementAttrs, around, slot)
                 takeOwnId(part, author.id)
-                const attrs = mergeAttrs(author, partAttrs(part, own))
+                const attrs = {
+                  ...givenOnly(node.elementAttrs, author),
+                  ...mergeAttrs(author, partAttrs(part, own)),
+                }
                 shown.author = author
                 shown.native = undefined
                 shown.props = own
@@ -2213,6 +2299,9 @@ export {
   type ConnectedComponent,
   type ConnectedParts,
   contents,
+  type Given,
+  PartAttributesKey,
+  startGiving,
   controlAttrs,
   createConnected,
   createParts,

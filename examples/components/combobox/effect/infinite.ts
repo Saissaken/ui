@@ -139,7 +139,7 @@ const Example = Html.component({
         items: [...model.items],
         filter: false,
         status: model.status,
-        onQueryChange: (query, details) => movies.setQuery(query, details),
+        onQueryChange: movies.setQuery,
         onLoadMore: () => movies.loadMore(),
       },
       view: (combobox) => {

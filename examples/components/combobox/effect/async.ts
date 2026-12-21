@@ -124,7 +124,7 @@ const Example = Html.component({
         defaultQuery: "the",
         filter: false,
         status: model.status,
-        onQueryChange: (query, details) => movies.setQuery(query, details),
+        onQueryChange: movies.setQuery,
       },
       view: (combobox) => {
         const status = combobox.stateOf("status")

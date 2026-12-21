@@ -29,7 +29,7 @@ control.root
 └── control.input
 ```
 
-Give each item a `value` in its slot props, and put its `input` part, the hidden native radio, right after it with the same props. Key both, since they're in a list. The control's value is the checked item's value, and the indicator sits behind that item. Render the indicator while `present("indicator")` says so.
+Give each item a `value` in its slot props, and put its `input` part, the hidden native radio, right after it with the same props. Key both, since they're in a list. The control's value is the checked item's value, and the indicator sits behind that item. Values are strings, so for numbers, like a range of days, pass `String(days)` and turn the new value back with `Number(value)`. Render the indicator while `present("indicator")` says so.
 
 ## Usage
 

@@ -1,0 +1,286 @@
+---
+title: Stepper
+description: Lead people through a task in steps, like a checkout or an onboarding, with each step a button and the arrow keys between them.
+---
+
+Use a Stepper for a task split into steps, like a checkout, a sign up or a setup wizard. The steps are a list of buttons with one tab stop. The current step has `aria-current="step"`, and Next and Back move one step at a time.
+
+<ComponentExample
+  name="stepper/demo"
+  caption="Payment is out of reach until Shipping is current. Choose Next, then Tab to the steps and press Left and Enter to go back to Address."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/effect @ui-sdk/core
+```
+
+## Composition
+
+`Stepper` hands its `view` these parts. Use them in the following composition:
+
+```text
+stepper.root
+├── stepper.list
+│   ├── stepper.item
+│   │   ├── stepper.trigger
+│   │   │   └── stepper.indicator
+│   │   ├── stepper.title
+│   │   ├── stepper.description
+│   │   └── stepper.separator
+│   └── stepper.item
+├── stepper.panel
+├── stepper.previous
+└── stepper.next
+```
+
+Give every item a unique `value`, key it by that value, and pass the same `{ value }` to the parts inside it, which have no other way to find their step. The `stepper.panel` with the same `value` is rendered while `present("panel", { value })` says so. Every part inside an item is optional. `stepper.separator` is the line to the next step, hidden from screen readers.
+
+## Usage
+
+Call `Stepper` in your view and put its parts together:
+
+```ts
+import { Html } from "effect/ui/html"
+import { Stepper } from "@ui-sdk/effect/stepper"
+import { Schema } from "effect"
+
+const steps = [
+  {
+    value: "address",
+    title: "Address",
+    content: "Enter the shipping address.",
+  },
+  { value: "payment", title: "Payment", content: "Add a card." },
+]
+
+const Example = Html.component({
+  name: "Example",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    Stepper(h, {
+      view: (stepper) =>
+        stepper
+          .root(h.div)
+          .attr("aria-label", "Checkout")
+          .children(
+            stepper.list(h.ol).children(
+              ...steps.map((step, index) => {
+                const value = { value: step.value }
+                return stepper
+                  .item(h.li.key(step.value), value)
+                  .children(
+                    stepper
+                      .trigger(h.button, value)
+                      .children(
+                        stepper
+                          .indicator(h.span, value)
+                          .children(String(index + 1))
+                      ),
+                    stepper.title(h.div, value).children(step.title),
+                    index < steps.length - 1
+                      ? stepper.separator(h.div, value)
+                      : null
+                  )
+              })
+            ),
+            ...steps
+              .filter((step) => stepper.present("panel", { value: step.value }))
+              .map((step) =>
+                stepper
+                  .panel(h.div.key(step.value), { value: step.value })
+                  .children(step.content)
+              ),
+            stepper.previous(h.button).children("Back"),
+            stepper.next(h.button).children("Next")
+          ),
+    }),
+})
+
+export { Example }
+```
+
+Put the list on an `<ol>` and each item on an `<li>`. The trigger, previous and next parts go on a `<button>`. Set `keepMounted` on a panel, and render it whatever `present` says, to keep it in the page, hidden, so what people typed in it stays.
+
+When focus lands on a step, screen readers read its title as its name, then its description. The first step is current unless you set `defaultValue` in `props`. Pass `value` from your Model and update it from the `ValueChange` event to own it. [State and Events](../state-and-events) covers the shared pattern.
+
+Put Back and Next after the list. On the server, parts before the list don't know the steps yet, so they render as if there were none.
+
+### Checking a Step
+
+Every change goes through `onValueChange` first, with a `reason`: `item-press`, `next-press`, `previous-press`, `item-removed` when the current step leaves the page, or `imperative`. To keep people on a step until its fields are valid, pass `onValueChange` in `props` and call `details.cancel()` there:
+
+```ts
+Stepper(h, {
+  props: {
+    onValueChange: (value, details) => {
+      if (details.reason === "next-press" && !addressValid) {
+        details.cancel()
+      }
+    },
+  },
+  view: (stepper) => /* … */,
+})
+```
+
+## Linear
+
+A stepper is linear by default: people reach the steps before the current one and the next one, but not the steps further ahead. A step out of reach gets `aria-disabled` and stays focusable, so people still hear what's ahead. Pass `completed: true` to an item to let people jump past it, and `disabled: true` to keep it out of reach.
+
+Create a controller with `createStepperController()` from `@ui-sdk/effect/stepper` and pass it as `controller` in `props`. Its `setValue()` moves to a step people can reach, and `next()` and `previous()` move like the buttons.
+
+<ComponentExample
+  name="stepper/vertical"
+  caption="Choose Skip to Invite: Workspace is completed, so Invite is in reach. Billing is disabled, so Next stops at Invite."
+/>
+
+Set `orientation: "vertical"` in `props` for a column of steps. Up and Down move between them instead of Left and Right. Set `loop: false` to stop at either end.
+
+## Non-Linear
+
+Set `linear: false` in `props` to let people choose any step, in any order. Disabled steps stay out of reach.
+
+<ComponentExample
+  name="stepper/free"
+  caption="Tab to the steps, press Right twice and Enter to open Publish."
+/>
+
+## Styling
+
+The parts have no styles. Every part of a step shows its status with `data-complete`, `data-current` or `data-upcoming`, so the indicator, the title and the separator can each follow it. `data-orientation` on every part says which way the steps run.
+
+Each part has a `data-slot`, such as `stepper-indicator`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### `stepper.root` [#data-attributes-stepper]
+
+<DataAttributes component="stepper" part="root" />
+
+### `stepper.list` [#data-attributes-stepperlist]
+
+<DataAttributes component="stepper" part="list" />
+
+### `stepper.item` [#data-attributes-stepperitem]
+
+<DataAttributes component="stepper" part="item" />
+
+### `stepper.trigger` [#data-attributes-steppertrigger]
+
+<DataAttributes component="stepper" part="trigger" />
+
+### `stepper.indicator` [#data-attributes-stepperindicator]
+
+<DataAttributes component="stepper" part="indicator" />
+
+### `stepper.separator` [#data-attributes-stepperseparator]
+
+<DataAttributes component="stepper" part="separator" />
+
+### `stepper.title` [#data-attributes-steppertitle]
+
+<DataAttributes component="stepper" part="title" />
+
+### `stepper.description` [#data-attributes-stepperdescription]
+
+<DataAttributes component="stepper" part="description" />
+
+### `stepper.panel` [#data-attributes-stepperpanel]
+
+<DataAttributes component="stepper" part="panel" />
+
+### `stepper.previous` [#data-attributes-stepperprevious]
+
+<DataAttributes component="stepper" part="previous" />
+
+### `stepper.next` [#data-attributes-steppernext]
+
+<DataAttributes component="stepper" part="next" />
+
+## API Reference
+
+### Stepper
+
+<TypeTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperOptions"
+/>
+
+### `stepper.item`
+
+<TypeTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperItemProps"
+/>
+
+### `stepper.panel`
+
+<TypeTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperPanelProps"
+/>
+
+The trigger, indicator, separator, title and description parts take only their item's `value`. `stepper.list`, `stepper.previous` and `stepper.next` take no props of their own.
+
+### State
+
+What `state` and `stateOf(slot, props)` return, per part.
+
+`stepper.state`:
+
+<StateTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperState"
+/>
+
+`stateOf("item", { value })`, and the trigger, indicator, separator, title and description inside it:
+
+<StateTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperItemState"
+/>
+
+### Controller
+
+Create one with `createStepperController()` from `@ui-sdk/effect/stepper` and pass it as `controller` in `props`.
+
+<ControllerTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperController"
+/>
+
+### Events
+
+Each event's `args` are the callback's arguments: the new value first, then the details. `ValueChange` is never emitted on mount.
+
+| Event         | From      | `args`                                    |
+| ------------- | --------- | ----------------------------------------- |
+| `ValueChange` | `Stepper` | `[value, details]`: the new value and why |
+
+## Accessibility
+
+The stepper is a `group`, named with `aria-label`. Its steps are a `list` of `listitem`s, each holding a button. Each step's button is named by its title through `aria-labelledby` and described by its description through `aria-describedby`. The current step has `aria-current="step"`, and its panel is labelled by the step's title. Steps out of reach, and Previous or Next with no step to move to, have `aria-disabled="true"`.
+
+### Keyboard
+
+The steps have one tab stop, a roving focus. Tab enters on the current step.
+
+| Key                        | Action                                           |
+| -------------------------- | ------------------------------------------------ |
+| `ArrowRight` / `ArrowLeft` | Move focus between steps in a horizontal stepper |
+| `ArrowDown` / `ArrowUp`    | Move focus between steps in a vertical stepper   |
+| `Home` / `End`             | Focus the first or last step                     |
+| `Enter` / `Space`          | Make the focused step current, if it's in reach  |
+
+In right-to-left text, Left and Right swap.
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="stepper" />
