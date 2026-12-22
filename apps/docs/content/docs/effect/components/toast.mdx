@@ -90,7 +90,7 @@ const Example = Html.component({
 export { Example }
 ```
 
-`toast()` works from anywhere, not only from components, and returns the toast's id. Place the region once, near your app's root. If you'd rather not write a view, the [overlay host](#overlay-host-and-confirm) renders each toast's title, description, action and cancel button with unstyled parts.
+`toast()` works from anywhere, not only from components, and returns the toast's id. On the server it does nothing, so call it from code that runs in the browser. Place the region once, near your app's root. If you'd rather not write a view, the [overlay host](#overlay-host-and-confirm) renders each toast's title, description, action and cancel button with unstyled parts.
 
 The examples below each call `createToaster()` for a queue of their own and pass it to their region as `toaster` in `props`, so their toasts don't mix. A toast's callbacks run outside your component, so the examples that log from them send messages through a Subscription, which also dismisses their toasts when the example goes away.
 
@@ -179,7 +179,7 @@ Give an action an `href` to render it as a link. It keeps normal link behavior, 
 
 ## Duration
 
-Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` for a toast that stays until it's dismissed. The default is five seconds. Timers pause while the pointer or keyboard focus is in the region, and while the page is hidden or its window is inactive. Put `pauseOnHover: false` in the region's `props` to let them run under the pointer, or `pauseOnWindowBlur: false` to let them run while the window is inactive. Keyboard focus in the region and a hidden page always pause them.
+Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` for a toast that stays until it's dismissed. A `duration` of 0 or less closes the toast as soon as it shows. The default is five seconds. Timers pause while the pointer or keyboard focus is in the region, and while the page is hidden or its window is inactive. Put `pauseOnHover: false` in the region's `props` to let them run under the pointer, or `pauseOnWindowBlur: false` to let them run while the window is inactive. Keyboard focus in the region and a hidden page always pause them.
 
 <ComponentExample
   name="toast/duration"
@@ -356,7 +356,7 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
   events={false}
 />
 
-`toast(message, options)` and `toast(options)` return the toast's id. `toast.success`, `.info`, `.warning`, `.error` and `.loading` set the type. `toast.promise(promise, { loading, success, error })` returns the id too, and `toast.update(id, options)` returns whether the toast was still there. `toast.dismiss(id)` closes one, and `toast.dismiss()` every one.
+`toast(message, options)` and `toast(options)` return the toast's id. `toast.success`, `.info`, `.warning`, `.error` and `.loading` set the type. `toast.promise(promise, { loading, success, error })` returns the id too, and `toast.update(id, options)` returns whether the toast was still there. `toast.dismiss(id)` closes one, and `toast.dismiss()` every one. A function that passes messages on to `toast.promise()` can type them as `ToastPromiseMessages<Content, Value>`.
 
 ### Actions
 
@@ -365,6 +365,8 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
   name="ToastAction"
   events={false}
 />
+
+### Cancel
 
 <TypeTable
   path="../../packages/core/src/components/toast/toaster.ts"
