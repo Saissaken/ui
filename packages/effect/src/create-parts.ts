@@ -494,6 +494,41 @@ function givenOnly(
   return result
 }
 
+// The attributes parts wrote on an element, by the builder's attribute record,
+// so a part that shares the element tells them from its author's.
+const partWritten = new WeakMap<object, ReadonlySet<string>>()
+
+/** Records what a part added to `node`, beside what parts before it wrote. */
+function written<B extends { readonly elementAttrs: object }>(
+  node: B,
+  author: Readonly<Record<string, string>>,
+  attrs: Readonly<Record<string, string | undefined>>,
+  before: ReadonlySet<string> | undefined
+) {
+  const names = new Set(before)
+  for (const name in attrs) {
+    if (attrs[name] !== undefined && author[name] == null) {
+      names.add(name)
+    }
+  }
+  if (names.size > 0 && node.elementAttrs !== (author as object)) {
+    partWritten.set(node.elementAttrs, names)
+  }
+  return node
+}
+
+/** Of what parts wrote on an element, the attributes `over` says aren't the author's. */
+function madeOf(
+  made: ReadonlySet<string> | undefined,
+  over: ReadonlyArray<string> | undefined
+) {
+  if (!made || !over) {
+    return undefined
+  }
+  const names = new Set(over.filter((name) => made.has(name)))
+  return names.size > 0 ? names : undefined
+}
+
 // What an element of a part rendered with: the author's attributes, the
 // native ones the slot adds, the part's props, and all its attributes. The
 // render fills it as it builds the element.
@@ -504,6 +539,8 @@ type Shown = {
   attrs: Readonly<Record<string, unknown>>
   // Attributes the slot leaves to the part it shares its element with.
   yielded?: ReadonlyArray<string> | undefined
+  // Attributes another part on the element wrote, which aren't the author's.
+  made?: ReadonlySet<string> | undefined
   // The style Effect UI was given as the element's property, in the browser.
   style?: string | undefined
 }
@@ -550,7 +587,12 @@ const BindArgs = Schema.Struct({
 const attrsNow = (part: Part, shown: Shown) => ({
   ...shown.author,
   ...shown.native,
-  ...mergeAttrs(shown.author, partAttrs(part, shown.props), shown.yielded),
+  ...mergeAttrs(
+    shown.author,
+    partAttrs(part, shown.props),
+    shown.yielded,
+    shown.made
+  ),
 })
 
 // A URL's scheme as Effect UI's renderer reads it, ignoring ASCII controls and
@@ -1057,11 +1099,15 @@ function renderedKey(slot: string, props?: Record<string, unknown>) {
 function mergeAttrs(
   author: Readonly<Record<string, string>>,
   attrs: Attrs,
-  yielded?: ReadonlyArray<string>
+  yielded?: ReadonlyArray<string>,
+  made?: ReadonlySet<string>
 ) {
+  // Another part's attribute on a shared element isn't the author's, like a
+  // read-only rating's score as a field's control: the field's label still
+  // names it, as in the other adapters.
   const own = yieldToAuthor(
     attrs,
-    (name) => author[name] != null,
+    (name) => author[name] != null && !made?.has(name),
     (name) => author[name]
   )
   const result: Record<string, string | undefined> = {}
@@ -1357,6 +1403,14 @@ type PartsOptions = {
    * a field control's `data-slot`: the control stays its own part for styling.
    */
   readonly yieldTo?: {
+    readonly [slot: string]: ReadonlyArray<string>
+  }
+  /**
+   * Attributes another part on a slot's shared element writes that don't
+   * count as the author's, like a read-only rating's `aria-label` on a
+   * field's control, which the field's label still names.
+   */
+  readonly overParts?: {
     readonly [slot: string]: ReadonlyArray<string>
   }
   /**
@@ -1920,6 +1974,8 @@ function createParts<
             const shown = {} as Shown
             return builder
               .forward((node) => {
+                const before = partWritten.get(node.elementAttrs)
+                const made = madeOf(before, options.overParts?.[slot])
                 // Before the part takes its id, which the function may give.
                 const author = withGiven(node.elementAttrs, around, slot)
                 takeOwnId(part, author.id)
@@ -1928,7 +1984,7 @@ function createParts<
                 const attrs: Record<string, string | undefined> = {
                   ...givenOnly(node.elementAttrs, author),
                   ...nativeGiven,
-                  ...mergeAttrs(author, partAttrs(part, own), yielded),
+                  ...mergeAttrs(author, partAttrs(part, own), yielded, made),
                 }
                 // A button-like part's `type="button"` stays off an element
                 // that takes none, like a link, on the server too, which
@@ -1953,6 +2009,7 @@ function createParts<
                     : { ...nativeGiven, value: start }
                 shown.props = own
                 shown.yielded = yielded
+                shown.made = made
                 shown.attrs = { ...author, ...attrs }
                 const style = (shown.style = handStyle(
                   part,
@@ -1961,18 +2018,31 @@ function createParts<
                 ))
                 if (!content) {
                   const filled = withStyle(withText(node, attrs), style)
-                  return value === undefined
-                    ? filled
-                    : filled.prop("value", value)
+                  return written(
+                    value === undefined ? filled : filled.prop("value", value),
+                    author,
+                    attrs,
+                    before
+                  )
                 }
                 if (typeof document === "undefined") {
                   const filled = node.attrs(attrs) as unknown as {
                     children: (content: View.Content<never>) => typeof node
                   }
-                  return filled.children(content(instance))
+                  return written(
+                    filled.children(content(instance)),
+                    author,
+                    attrs,
+                    before
+                  )
                 }
                 keepServed(attrs.id)
-                return withStyle(node.attrs(attrs), style)
+                return written(
+                  withStyle(node.attrs(attrs), style),
+                  author,
+                  attrs,
+                  before
+                )
               })
               .forward((node) => (ownKey.has(slot) ? node.key(slot) : node))
               .onMount(BindPart({ part, shown }))
@@ -2236,6 +2306,7 @@ function createConnected<
             const shown = {} as Shown
             return builder
               .forward((node) => {
+                const before = partWritten.get(node.elementAttrs)
                 const author = withGiven(node.elementAttrs, around, slot)
                 takeOwnId(part, author.id)
                 const attrs = {
@@ -2247,7 +2318,12 @@ function createConnected<
                 shown.props = own
                 shown.attrs = { ...author, ...attrs }
                 shown.style = handStyle(part, renderedKey(slot, props), attrs)
-                return withStyle(node.attrs(attrs), shown.style)
+                return written(
+                  withStyle(node.attrs(attrs), shown.style),
+                  author,
+                  attrs,
+                  before
+                )
               })
               .onMount(BindPart({ part, shown }))
           }
