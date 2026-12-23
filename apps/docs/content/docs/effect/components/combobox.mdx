@@ -443,7 +443,7 @@ Pass a controller from `createComboboxController()`, from `@ui-sdk/effect/combob
 
 `side` and `align`, passed to `combobox.content` and to `present("content", props)`, place the popup around the input or chips. `anchor` can use a different element, and `combobox.arrow` follows the side chosen after collision handling. [Popups](../popups#place-the-content) covers offsets and available space.
 
-The page stays usable by default. `modal: "pointer"` makes an outside press only dismiss the list; `modal: true` also locks scrolling and makes the rest of the page inert. The popup uses the top layer and renders in place. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported yet; render the popup where its DOM should live.
+The page stays usable by default. `modal: "pointer"` makes an outside press only dismiss the list; `modal: true` also locks scrolling and makes the rest of the page inert. The popup uses the top layer and renders in place. Effect UI's renderer keeps an element where its view puts it, so `container` isn't supported; render the popup where its DOM should live.
 
 <ComponentExample
   name="combobox/positioning"
