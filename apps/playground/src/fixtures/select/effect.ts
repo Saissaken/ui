@@ -284,7 +284,12 @@ function fixture({ data = false }: { data?: boolean } = {}) {
         },
         view: (select) => {
           const alignment = { alignItemWithTrigger: align }
-          let content: View.Input<FixtureMessage, any> = null
+          let content: View.ElementBuilder<
+            FixtureMessage,
+            any,
+            any,
+            any
+          > | null = null
           if (wrapped) {
             content = select.present("content")
               ? select
