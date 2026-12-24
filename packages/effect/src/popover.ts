@@ -20,7 +20,8 @@ const Popover = /* @__PURE__ */ createParts(
     arrow: "div",
     shortcut: "span",
   },
-  { ownKey: ["viewport"] }
+  // A Field around the popover doesn't reach into it.
+  { ownKey: ["viewport"], field: "closes" }
 )
 
 /**

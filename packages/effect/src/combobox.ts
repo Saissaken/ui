@@ -63,6 +63,8 @@ const Combobox = /* @__PURE__ */ createParts(
     // may be an object.
     keyBy: { chip: chipKey, "chip-remove": chipKey },
     ownKey: ["viewport"],
+    // A disabled Field around it disables its input, trigger and form input.
+    field: "control",
     // These parts load the first time one renders.
     features: [
       comboboxArrow,

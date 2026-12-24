@@ -14,7 +14,7 @@ const RadioGroup = /* @__PURE__ */ createParts(
     input: "input",
     indicator: "span",
   },
-  { name: "RadioGroup" }
+  { field: "control", name: "RadioGroup" }
 )
 
 export { createRadioGroupController } from "@ui-sdk/core/radio"

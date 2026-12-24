@@ -20,7 +20,8 @@ const Drawer = /* @__PURE__ */ createParts(
     handle: "button",
     outlet: "div",
   },
-  { ownKey: ["viewport"] }
+  // A Field around the drawer doesn't reach into it.
+  { ownKey: ["viewport"], field: "closes" }
 )
 
 /**

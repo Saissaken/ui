@@ -7,12 +7,16 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `input` and `indicator`.
  * @experimental
  */
-const SegmentedControl = /* @__PURE__ */ createParts(segmentedControl, {
-  root: "div",
-  item: "div",
-  input: "input",
-  indicator: "span",
-})
+const SegmentedControl = /* @__PURE__ */ createParts(
+  segmentedControl,
+  {
+    root: "div",
+    item: "div",
+    input: "input",
+    indicator: "span",
+  },
+  { field: "control" }
+)
 
 export { createSegmentedControlController } from "@ui-sdk/core/segmented-control"
 export type {

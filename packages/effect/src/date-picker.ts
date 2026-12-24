@@ -33,6 +33,7 @@ const DatePicker = /* @__PURE__ */ createParts(
   // Each month's grid is its own part, keyed by its offset, and each preset by
   // its value, which may be a range.
   {
+    field: "control",
     keyBy: {
       grid: "offset",
       preset: (props) => JSON.stringify(props.value),

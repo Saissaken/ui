@@ -7,21 +7,25 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `area`, `areaThumb`, `areaCanvas`, `slider`, `sliderThumb`, `input`, `channelInput`, `swatch`, `eyeDropper`, `swatches`, `swatchItem` and `hiddenInput`.
  * @experimental
  */
-const ColorPicker = /* @__PURE__ */ createParts(colorPicker, {
-  root: "div",
-  area: "div",
-  "area-thumb": "div",
-  "area-canvas": "canvas",
-  slider: "div",
-  "slider-thumb": "div",
-  input: "input",
-  "channel-input": "input",
-  swatch: "div",
-  "eye-dropper": "button",
-  swatches: "div",
-  "swatch-item": "button",
-  "hidden-input": "input",
-})
+const ColorPicker = /* @__PURE__ */ createParts(
+  colorPicker,
+  {
+    root: "div",
+    area: "div",
+    "area-thumb": "div",
+    "area-canvas": "canvas",
+    slider: "div",
+    "slider-thumb": "div",
+    input: "input",
+    "channel-input": "input",
+    swatch: "div",
+    "eye-dropper": "button",
+    swatches: "div",
+    "swatch-item": "button",
+    "hidden-input": "input",
+  },
+  { field: "control" }
+)
 
 export { createColorPickerController } from "@ui-sdk/core/color-picker"
 export type {

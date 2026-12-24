@@ -443,6 +443,31 @@ const PartAttributesKey = Component.sharedKey({
     identifier: "UiSdk.PartAttributes",
   }),
 })
+// What a Field shares with the controls inside it, as the other adapters'
+// field context does: whether it's disabled. A popup's content closes it, so
+// a control there is the popup's own.
+type FieldShare = { readonly disabled: boolean }
+const FieldSchema = Schema.declare(
+  (value): value is FieldShare | null =>
+    value === null || (typeof value === "object" && "disabled" in value),
+  { identifier: "UiSdk.Field" }
+)
+const FieldKey = Component.sharedKey({
+  name: "UiSdk.Field",
+  schema: FieldSchema,
+})
+const fieldOn: FieldShare = { disabled: true }
+const fieldOff: FieldShare = { disabled: false }
+// The same options with `disabled`, kept per options object, so a disabled
+// field hands the instance new options only when its own change.
+const disabledBy = new WeakMap<object, Record<string, unknown>>()
+function withFieldDisabled(props: Record<string, unknown>) {
+  let merged = disabledBy.get(props)
+  if (!merged) {
+    disabledBy.set(props, (merged = { ...props, disabled: true }))
+  }
+  return merged
+}
 let givenAttrs:
   ((given: PartAttributes, slot: string) => Record<string, string>) | undefined
 const startGiving = (next: NonNullable<typeof givenAttrs>) =>
@@ -1414,6 +1439,14 @@ type PartsOptions = {
     readonly [slot: string]: ReadonlyArray<string>
   }
   /**
+   * How the component takes part in a Field around it: `"field"` shares the
+   * field's `disabled` with the controls inside it, `"control"` disables the
+   * whole control when that field is disabled, like a select's trigger and
+   * form input together, and `"closes"` keeps the field out of the
+   * component's content, like a popup's.
+   */
+  readonly field?: "field" | "control" | "closes"
+  /**
    * What a slot's element holds in a server render, for one the core fills
    * once bound, like a token input's editor. The client keeps that markup
    * for the core to read.
@@ -1684,7 +1717,27 @@ function createParts<
     model: CoreModel,
     message: CoreMessage,
     events: Events,
-    reads: { given: { provider: PartAttributesKey, optional: true } },
+    reads: {
+      given: { provider: PartAttributesKey, optional: true },
+      ...(options.field === "control" && {
+        field: { provider: FieldKey, optional: true },
+      }),
+    },
+    ...(options.field === "field" && {
+      shares: {
+        key: FieldKey,
+        schema: FieldSchema,
+        value: ({ props }: { props: Record<string, unknown> }) =>
+          props.disabled ? fieldOn : fieldOff,
+      },
+    }),
+    ...(options.field === "closes" && {
+      shares: {
+        key: FieldKey,
+        schema: FieldSchema,
+        value: () => null,
+      },
+    }),
   }).make({
     init: () => ({ version: 0, core: new Core() }),
     update: ($, message) =>
@@ -1739,9 +1792,15 @@ function createParts<
     ],
     parts: (p, model) => {
       startRender(model.core)
+      // A disabled Field around a control disables it, unless it says so itself.
+      const inField = (p.reads as { field?: FieldShare | null }).field
+      const props =
+        inField?.disabled && !p.props.disabled
+          ? withFieldDisabled(p.props)
+          : p.props
       const instance = instanceOf(
         model.core,
-        p.props,
+        props,
         `ui-sdk-${p.id("root")}`
       ) as unknown as PrimitiveInstance
       // From `PartAttributesProvider` around the root, for each part it

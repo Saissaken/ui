@@ -17,5 +17,5 @@ Last reviewed: the `effect-ui-adapter` branch (2026-11-28, the first version of 
 - **A toolbar's server markup has no single tab stop.** The server builds a parent's parts before its child components, so the toolbar can't tell which item is first.
 - **Composed items in a Select or Combobox don't show the selected label in server markup**, for the same reason.
 - **A range Slider in a Field isn't labelled by the field's label**: its group never hears of it.
-- **A Field doesn't pass `name` or `disabled` to a NumberInput, PasswordInput or Slider.**
+- **A Field doesn't pass `name` to a NumberInput, PasswordInput or Slider.** A disabled Field does disable the controls inside it, through a shared value, as the other adapters' field context does, except inside a popup's content.
 - **No inline preferences script.** Pages render `preferencesScript` themselves.

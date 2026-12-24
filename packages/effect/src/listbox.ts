@@ -6,17 +6,21 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `item`, `itemIndicator`, `itemIcon`, `group`, `groupLabel`, `separator`, `formInput` and `valueInput`.
  * @experimental
  */
-const Listbox = /* @__PURE__ */ createParts(listbox, {
-  root: "div",
-  item: "div",
-  "item-indicator": "span",
-  "item-icon": "span",
-  group: "div",
-  "group-label": "div",
-  separator: "div",
-  "form-input": "input",
-  "value-input": "input",
-})
+const Listbox = /* @__PURE__ */ createParts(
+  listbox,
+  {
+    root: "div",
+    item: "div",
+    "item-indicator": "span",
+    "item-icon": "span",
+    group: "div",
+    "group-label": "div",
+    separator: "div",
+    "form-input": "input",
+    "value-input": "input",
+  },
+  { field: "control" }
+)
 
 export { createListboxController } from "@ui-sdk/core/listbox"
 export type {

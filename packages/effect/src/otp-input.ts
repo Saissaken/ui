@@ -17,7 +17,7 @@ const OTPInput = /* @__PURE__ */ createParts(
     separator: "div",
   },
   // Each slot is its own part, keyed by its index.
-  { name: "OTPInput", keyBy: { slot: "index" } }
+  { field: "control", name: "OTPInput", keyBy: { slot: "index" } }
 )
 
 export { createOTPInputController } from "@ui-sdk/core/otp-input"

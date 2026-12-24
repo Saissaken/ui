@@ -27,7 +27,8 @@ const Autocomplete = /* @__PURE__ */ createParts(
     status: "div",
     arrow: "div",
   },
-  { ownKey: ["viewport"] }
+  // A disabled Field around it disables its input and trigger both.
+  { ownKey: ["viewport"], field: "control" }
 )
 
 export { createAutocompleteController } from "@ui-sdk/core/autocomplete"

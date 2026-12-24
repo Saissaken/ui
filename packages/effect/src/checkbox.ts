@@ -7,11 +7,15 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `input` and `indicator`.
  * @experimental
  */
-const Checkbox = /* @__PURE__ */ createParts(checkbox, {
-  root: "button",
-  input: "input",
-  indicator: "span",
-})
+const Checkbox = /* @__PURE__ */ createParts(
+  checkbox,
+  {
+    root: "button",
+    input: "input",
+    indicator: "span",
+  },
+  { field: "control" }
+)
 
 /**
  * Checkboxes that share a name and a list of checked values. The group, not

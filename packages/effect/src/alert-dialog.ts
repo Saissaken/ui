@@ -7,15 +7,20 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `backdrop`, `content`, `title`, `description`, `close` and `shortcut`.
  * @experimental
  */
-const AlertDialog = /* @__PURE__ */ createParts(alertDialog, {
-  trigger: "button",
-  backdrop: "div",
-  content: "div",
-  title: "h2",
-  description: "p",
-  close: "button",
-  shortcut: "kbd",
-})
+const AlertDialog = /* @__PURE__ */ createParts(
+  alertDialog,
+  {
+    trigger: "button",
+    backdrop: "div",
+    content: "div",
+    title: "h2",
+    description: "p",
+    close: "button",
+    shortcut: "kbd",
+  },
+  // A Field around the alert dialog doesn't reach into it.
+  { field: "closes" }
+)
 
 /**
  * A trigger outside the alert dialog, and the shortcut inside it,

@@ -28,7 +28,7 @@ const Slider = /* @__PURE__ */ createParts(
     input: "input",
   },
   // Each thumb, and its input, is its own part, keyed by its index.
-  { keyBy: { thumb: "index", "thumb-input": "index" } }
+  { field: "control", keyBy: { thumb: "index", "thumb-input": "index" } }
 )
 
 export { createSliderController } from "@ui-sdk/core/slider"

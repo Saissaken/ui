@@ -14,16 +14,20 @@ const numberInField = numberInput as WithOptions<
  * In a Field, pass `controlId: fieldControlId(field)` so the label names it.
  * @experimental
  */
-const NumberInput = /* @__PURE__ */ createParts(numberInField, {
-  root: "div",
-  group: "div",
-  control: "input",
-  increment: "button",
-  decrement: "button",
-  "scrub-area": "div",
-  "scrub-area-cursor": "div",
-  "hidden-input": "input",
-})
+const NumberInput = /* @__PURE__ */ createParts(
+  numberInField,
+  {
+    root: "div",
+    group: "div",
+    control: "input",
+    increment: "button",
+    decrement: "button",
+    "scrub-area": "div",
+    "scrub-area-cursor": "div",
+    "hidden-input": "input",
+  },
+  { field: "control" }
+)
 
 /**
  * A scrub area outside the number input, like an icon in a toolbar, and the

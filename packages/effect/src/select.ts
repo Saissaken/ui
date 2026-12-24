@@ -49,6 +49,8 @@ const Select = /* @__PURE__ */ createParts(
   },
   {
     ownKey: ["viewport"],
+    // A disabled Field around it disables its trigger and form input both.
+    field: "control",
     // These parts load the first time one renders.
     features: [
       selectArrow,

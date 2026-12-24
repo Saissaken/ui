@@ -8,11 +8,15 @@ import { createParts } from "./create-parts"
  * Its `view` gets the parts: `root`, `segment` and `hiddenInput`.
  * @experimental
  */
-const TimeInput = /* @__PURE__ */ createParts(timeInput, {
-  root: "div",
-  segment: "span",
-  "hidden-input": "input",
-})
+const TimeInput = /* @__PURE__ */ createParts(
+  timeInput,
+  {
+    root: "div",
+    segment: "span",
+    "hidden-input": "input",
+  },
+  { field: "control" }
+)
 
 export { createTimeInputController } from "@ui-sdk/core/time-input"
 export type {

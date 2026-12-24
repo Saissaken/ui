@@ -6,11 +6,16 @@ import { createConnected, createParts } from "./create-parts"
  * Its `view` gets the parts: `trigger`, `content` and `arrow`.
  * @experimental
  */
-const HoverCard = /* @__PURE__ */ createParts(hoverCard, {
-  trigger: "button",
-  content: "div",
-  arrow: "div",
-})
+const HoverCard = /* @__PURE__ */ createParts(
+  hoverCard,
+  {
+    trigger: "button",
+    content: "div",
+    arrow: "div",
+  },
+  // A Field around the card doesn't reach into it.
+  { field: "closes" }
+)
 
 /**
  * A trigger outside the card, connected through the card's `controller`. Until the card mounts, the trigger is a plain link.

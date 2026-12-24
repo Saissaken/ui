@@ -74,6 +74,7 @@ const TokenInput = /* @__PURE__ */ createParts(
     "form-input": "input",
   },
   {
+    field: "control",
     // Enter submits only when the consumer handles it.
     given: ["onSubmit"],
     // The value as markup, so a server render shows it. The core renders it

@@ -29,6 +29,8 @@ const Field = /* @__PURE__ */ createParts(
   // button never does. On another part's element, like a select's trigger,
   // the control stays that part for styling.
   {
+    // The controls inside it read whether it's disabled.
+    field: "field",
     yieldTo: { control: ["data-slot"] },
     // A label the control renders itself, like a read-only rating's score,
     // doesn't keep the field's label off it. The author's does.

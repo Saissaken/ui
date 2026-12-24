@@ -24,7 +24,8 @@ const Dialog = /* @__PURE__ */ createParts(
     shortcut: "kbd",
     viewport: "div",
   },
-  { ownKey: ["viewport"] }
+  // A Field around the dialog doesn't reach into it.
+  { ownKey: ["viewport"], field: "closes" }
 )
 
 /**
