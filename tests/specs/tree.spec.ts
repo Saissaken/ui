@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, lastAction, test } from "../fixtures"
 
@@ -14,6 +15,44 @@ const partOf = (page: Page, name: string, slot: string) =>
 async function expectFocused(page: Page, name: string) {
   await expect(item(page, name)).toBeFocused()
 }
+
+test("a pending item dims its row once, and not the rows in it", async ({
+  page,
+  framework,
+}) => {
+  test.skip(framework !== "web", "Plain markup, the same in every framework.")
+  await page.setContent(`
+    <div data-slot="tree">
+      <div data-slot="tree-item" data-pending>
+        <div data-slot="tree-label" id="label" data-pending>
+          <span data-slot="tree-indicator" id="arrow" data-pending></span><span>src</span>
+        </div>
+        <div data-slot="tree-group">
+          <div data-slot="tree-item"><div data-slot="tree-label" id="child">a.ts</div></div>
+        </div>
+      </div>
+    </div>
+  `)
+  await page.addStyleTag({
+    path: fileURLToPath(
+      new URL("../../packages/core/src/web.css", import.meta.url)
+    ),
+  })
+  const opacity = (id: string) =>
+    page.locator(`#${id}`).evaluate((el) => {
+      let total = 1
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const match = /opacity\(([\d.]+)\)/.exec(getComputedStyle(node).filter)
+        if (match) {
+          total *= Number(match[1])
+        }
+      }
+      return Math.round(total * 100) / 100
+    })
+  await expect.poll(() => opacity("label")).toBe(0.6)
+  expect(await opacity("arrow")).toBe(0.6)
+  expect(await opacity("child")).toBe(1)
+})
 
 test.describe("expanding and collapsing", () => {
   test.beforeEach(async ({ open }) => {
@@ -377,5 +416,45 @@ test.describe("positions", () => {
   test("the current page's item is marked", async ({ page, open }) => {
     await open("tree", { current: "intro.md", expanded: "docs" })
     await expect(item(page, "intro.md")).toHaveAttribute("aria-current", "page")
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("an item's checkbox shows checked, unchecked and mixed", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <span data-slot="tree-checkbox" id="on" data-checked></span>
+      <span data-slot="tree-checkbox" id="off" data-unchecked></span>
+      <span data-slot="tree-checkbox" id="mixed" data-indeterminate></span>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const look = (id: string) =>
+      page.locator(`#${id}`).evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const mark = getComputedStyle(el, "::before")
+        return {
+          size: [box.width, box.height],
+          fill: getComputedStyle(el).backgroundColor,
+          mark: mark.content === "none" ? null : mark.maskImage,
+        }
+      })
+    const [on, off, mixed] = [
+      await look("on"),
+      await look("off"),
+      await look("mixed"),
+    ]
+    expect(off.size).toEqual([16, 16])
+    expect(off.mark).toBeNull()
+    expect(on.fill).not.toBe(off.fill)
+    expect(on.mark).toBeTruthy()
+    expect(mixed.mark).toBeTruthy()
+    expect(mixed.mark).not.toBe(on.mark)
   })
 })

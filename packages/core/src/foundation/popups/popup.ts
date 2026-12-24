@@ -493,7 +493,7 @@ const resets = () =>
   ((globalThis as Record<symbol, unknown>)[
     Symbol.for("ui-sdk.popover-reset@2")
   ] ??= new WeakMap()) as WeakMap<
-    Document,
+    Document | ShadowRoot,
     { selectors: Set<string>; css: string }
   >
 
@@ -504,10 +504,10 @@ const resets = () =>
 // including utilities in layers, and still beats the browser's. Written again
 // with known selectors too, so a page that replaced its adopted sheets gets
 // it back.
-function resetPopoverStyles(doc: Document, selectors: string[]) {
-  let reset = resets().get(doc)
+function resetPopoverStyles(root: Document | ShadowRoot, selectors: string[]) {
+  let reset = resets().get(root)
   if (!reset) {
-    resets().set(doc, (reset = { selectors: new Set(), css: "" }))
+    resets().set(root, (reset = { selectors: new Set(), css: "" }))
   }
   const known = reset.selectors
   if (!selectors.every((selector) => known.has(selector))) {
@@ -524,7 +524,7 @@ function resetPopoverStyles(doc: Document, selectors: string[]) {
     reset.css = `@layer ui-sdk { :where(${list([...known])}) { inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; color: inherit; background: none }${cover} }`
   }
   if (reset.css) {
-    writeStyle(doc, "ui-sdk-popover-reset", reset.css)
+    writeStyle(root, "ui-sdk-popover-reset", reset.css)
   }
 }
 
@@ -698,7 +698,7 @@ function createPopupLayer<
   let layer: Layer | undefined
   let closedByPress = false
   let stopExit: (() => void) | undefined
-  let endExit: (() => void) | undefined
+  let endExit: ((later?: boolean) => void) | undefined
   let releaseInert: (() => void) | undefined
   let releaseWatcher: (() => void) | undefined
   let opener: PopupOpener = store.get().open ? "initial" : "imperative"
@@ -921,12 +921,16 @@ function createPopupLayer<
     let handingOver = mode === true && hadFocus && isHandingOver()
     let ended = false
     let held: (() => void) | undefined
-    const end = () => {
+    const end = (later = false) => {
       ended = true
       stopExit = endExit = undefined
       store.set({ mounted: false } as Partial<State>)
       hide()
-      complete(false, closed)
+      if (later) {
+        queueMicrotask(() => complete(false, closed))
+      } else {
+        complete(false, closed)
+      }
     }
     const stop = animateOutTogether(exiting, () => {
       if (handingOver) {
@@ -943,9 +947,9 @@ function createPopupLayer<
         stop()
       }
       stopExit = cancel
-      endExit = () => {
+      endExit = (later) => {
         cancel()
-        end()
+        end(later)
       }
     }
     releaseWatcher?.()
@@ -2018,8 +2022,10 @@ function createPopupLayer<
               active === el.ownerDocument.body ||
               composedContains(el, active))
           const from = upstream
-          // Removed mid-exit, the exit ends now rather than on a timer after it's gone.
-          endExit?.()
+          // Removed mid-exit, the exit ends now rather than on a timer after
+          // it's gone. It reports a microtask later, outside the framework's
+          // disposal, where Solid refuses state writes.
+          endExit?.(true)
           hide()
           // Removed from the page while open, like a dialog rendered only
           // while it's open, focus goes back to what opened it. New content
@@ -2038,9 +2044,13 @@ function createPopupLayer<
     },
     // Call from the content's keydown, for keys from this popup only.
     keydown,
-    // Call from the trigger's keydown. Tab from the trigger enters an open
-    // flowing popup, even when it renders somewhere else in the document.
+    // Call from the trigger's keydown. Escape there closes the popup before
+    // the trigger's ancestors hear it, like a tooltip's. Tab from the trigger
+    // enters an open flowing popup, even when it renders somewhere else.
     triggerKeydown(event: KeyboardEvent) {
+      if (event.key === "Escape" && layer) {
+        return escapeLayer(layer, event)
+      }
       const popup = shown?.el
       if (
         event.key !== "Tab" ||

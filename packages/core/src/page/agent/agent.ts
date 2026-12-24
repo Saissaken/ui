@@ -585,11 +585,14 @@ const isInertBox = (el: Element) => !!el.closest("[inert]")
 const onPage = (el: Element) =>
   boxesOf(el).some((box) => !isInertBox(box)) && !isOffLimits([el])
 
-// Inert content takes nothing from a person, like the page behind a modal
-// dialog or a carousel's slide out of view, so it takes nothing from an agent.
+// Inert content takes nothing from a person, like the page behind a modal dialog.
+// Parts with a box of their own say, since a child that isn't a part, like a
+// label beside inert controls, changes nothing. Children say only when none has.
 function isInert(parts: Bound[]) {
-  const boxes = parts.flatMap((part) => boxesOf(part.el))
-  return boxes.length > 0 && boxes.every(isInertBox)
+  const boxes = parts.map((part) => boxesOf(part.el))
+  const own = boxes.flatMap((box, at) => (box[0] === parts[at].el ? box : []))
+  const shown = own.length > 0 ? own : boxes.flat()
+  return shown.length > 0 && shown.every(isInertBox)
 }
 
 // A toast's action and close, which are on the page whenever the toast is,
@@ -2688,6 +2691,9 @@ function createAgent(
       }
       // Command's `run` takes one of its commands. Another component's own `run` takes what it says.
       const runsCommand = action === "run" && entry.component === "command"
+      // A trigger menu's `choose` takes one suggestion, which is read like a command.
+      const choosesSuggestion =
+        action === "choose" && entry.component === "trigger-menu"
       // A run with no command runs the highlighted one, so it's named here, where its marks are read
       // and the approved one is the one that runs.
       if (runsCommand && args[0] == null) {
@@ -2705,6 +2711,11 @@ function createAgent(
       if (runsCommand && typeof args[0] !== "string") {
         throw new Error(
           `Name one command to run in ${entry.label ?? entry.component} (${entry.ref}), by its value or label.`
+        )
+      }
+      if (choosesSuggestion && typeof args[0] !== "string") {
+        throw new Error(
+          `Name one suggestion to choose in ${entry.label ?? entry.component} (${entry.ref}), by its value.`
         )
       }
       // A combobox with `allowCustomValue` takes text that isn't an item.
@@ -3092,7 +3103,8 @@ function createAgent(
         (["setValue", "setChecked", "select", "open", "toggle"].includes(
           action
         ) ||
-          runsCommand)
+          runsCommand ||
+          choosesSuggestion)
       ) {
         const value = (instance.get() as Record<string, unknown>)[
           action === "setChecked" ? "checked" : "value"
@@ -3213,20 +3225,24 @@ function createAgent(
         }
         refuseBlocked()
         // A command the query or page hides has no element, so none of its marks.
-        const hidden = runsCommand
-          ? chosen.find(
-              (item) =>
-                !elementOf?.(item) &&
-                !bound(instance).some((part) => part.key === item)
-            )
-          : undefined
+        const hidden =
+          runsCommand || choosesSuggestion
+            ? chosen.find(
+                (item) =>
+                  !elementOf?.(item) &&
+                  !bound(instance).some(
+                    (part) =>
+                      part.key === item && (runsCommand || isShown(part.el))
+                  )
+              )
+            : undefined
         if (hidden !== undefined) {
           const label =
             (dataOf(entry, instance) ?? []).find(
               (item) => item.value === hidden
             )?.label || hidden
           throw new Error(
-            `"${label}" isn't shown in ${entry.label ?? entry.component} (${entry.ref}) now. Set the query or page that shows it, then run it.`
+            `"${label}" isn't shown in ${entry.label ?? entry.component} (${entry.ref}) now. ${choosesSuggestion ? "Set the query that shows it, then choose it." : "Set the query or page that shows it, then run it."}`
           )
         }
       }

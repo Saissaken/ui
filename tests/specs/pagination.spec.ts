@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { expect, test } from "../fixtures"
 import {
   paginationAction,
@@ -31,6 +32,33 @@ test("the first page is current to start with, or the default page", async ({
   await open("pagination", { page: "5" })
   expect(await current(page)).toEqual(["5"])
   expect(await range(page)).toBe("1 … 4 5 6 … 10")
+})
+
+test("the current page reads in a solid link", async ({ page, framework }) => {
+  test.skip(framework !== "web", "Plain markup, the same in every framework.")
+  await page.setContent(`
+    <ul data-slot="pagination-list">
+      <li><button data-slot="pagination-link" data-variant="solid" aria-current="page">2</button></li>
+      <li><button data-slot="pagination-link" id="plain" aria-current="page">2</button></li>
+    </ul>
+  `)
+  await page.addStyleTag({
+    path: fileURLToPath(
+      new URL("../../packages/core/src/web.css", import.meta.url)
+    ),
+  })
+  const colors = (selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.color, style.backgroundColor]
+    })
+  const [color, background] = await colors('[data-variant="solid"]')
+  expect(color).not.toBe(background)
+  expect([color, background]).toEqual(await colors("#plain"))
+  await page.locator('[data-variant="solid"]').hover()
+  const hovered = await colors('[data-variant="solid"]')
+  await page.locator("#plain").hover()
+  expect(hovered).toEqual(await colors("#plain"))
 })
 
 test("pressing a page goes there", async ({ page, open }) => {
@@ -201,4 +229,35 @@ test("a controlled pagination follows its owner", async ({
   expect(await current(page)).toEqual(["4"])
   await part(page, f.next).click()
   expect(await current(page)).toEqual(["5"])
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("First and Last look like Previous", async ({ page, framework }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <ul data-slot="pagination-list">
+        <li><button data-slot="pagination-first">First</button></li>
+        <li><button data-slot="pagination-previous">Previous</button></li>
+        <li><button data-slot="pagination-last">Last</button></li>
+      </ul>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const look = (slot: string) =>
+      page.locator(`[data-slot="pagination-${slot}"]`).evaluate((el) => {
+        const style = getComputedStyle(el)
+        return [
+          el.getBoundingClientRect().height,
+          style.backgroundColor,
+          style.borderTopColor,
+          style.cursor,
+        ]
+      })
+    const previous = await look("previous")
+    expect(await look("first")).toEqual(previous)
+    expect(await look("last")).toEqual(previous)
+  })
 })

@@ -353,6 +353,25 @@ describe("image cropper", () => {
     expect(attrs(cropper.part("selection", {})).tabindex).toBeUndefined()
   })
 
+  test.each(["box", "frame"] as const)(
+    "a %s takes touches only while there's something to drag",
+    (mode) => {
+      const takes = (cropper: ReturnType<typeof make>) =>
+        [
+          cropper.part("viewport", {}),
+          cropper.part("selection", {}),
+          cropper.part("handle", { position: "se" }),
+        ].map((part) => /touch-action:none/.test(String(attrs(part).style)))
+      const ready = make({ mode })
+      load(ready)
+      expect(takes(ready)).toEqual([mode === "frame", mode === "box", true])
+      const disabled = make({ mode, disabled: true })
+      load(disabled)
+      expect(takes(disabled)).toEqual([false, false, false])
+      expect(takes(make({ mode }))).toEqual([false, false, false])
+    }
+  )
+
   test("a drag or a pan stops where it is once the cropper is disabled", async () => {
     const pointer = (type: string, clientX: number) =>
       new PointerEvent(type, {
@@ -415,7 +434,7 @@ describe("image cropper", () => {
     }
   })
 
-  test("Escape during a drag or a pan puts the crop back, and reports the last pointer event", async () => {
+  test("Escape during a drag or a pan puts the crop back, reports the last pointer event and goes no further", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     const pointer = (type: string, clientX: number) =>
       new PointerEvent(type, {
@@ -457,9 +476,13 @@ describe("image cropper", () => {
       viewport.dispatchEvent(pointer("pointermove", 170))
       await frame()
       expect(cropper.api.getCrop()).not.toEqual(before)
-      document.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-      )
+      const escape = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      })
+      document.body.dispatchEvent(escape)
+      expect(escape.defaultPrevented).toBe(true)
       expect(cropper.api.getCrop()).toEqual(before)
       const [, details] = onCropChange.mock.lastCall!
       expect(details.reason).toBe("drag")
