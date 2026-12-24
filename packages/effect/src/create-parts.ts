@@ -1711,33 +1711,36 @@ function createParts<
     return next
   }
 
+  // How the component takes part in a Field, beside its typed options: what
+  // it reads or shares. Typed loosely, since each component has it or not.
+  const reads = {
+    given: { provider: PartAttributesKey, optional: true },
+    ...(options.field === "control" && {
+      field: { provider: FieldKey, optional: true },
+    }),
+  } as { given: { provider: typeof PartAttributesKey; optional: true } }
+  const fieldShares =
+    options.field === "field" || options.field === "closes"
+      ? {
+          shares: {
+            key: FieldKey,
+            schema: FieldSchema,
+            value:
+              options.field === "field"
+                ? ({ props }: { props: Record<string, unknown> }) =>
+                    props.disabled ? fieldOn : fieldOff
+                : () => null,
+          },
+        }
+      : undefined
   const component = Html.component({
     name,
     props: Opaque,
     model: CoreModel,
     message: CoreMessage,
     events: Events,
-    reads: {
-      given: { provider: PartAttributesKey, optional: true },
-      ...(options.field === "control" && {
-        field: { provider: FieldKey, optional: true },
-      }),
-    },
-    ...(options.field === "field" && {
-      shares: {
-        key: FieldKey,
-        schema: FieldSchema,
-        value: ({ props }: { props: Record<string, unknown> }) =>
-          props.disabled ? fieldOn : fieldOff,
-      },
-    }),
-    ...(options.field === "closes" && {
-      shares: {
-        key: FieldKey,
-        schema: FieldSchema,
-        value: () => null,
-      },
-    }),
+    reads,
+    ...(fieldShares as object as {}),
   }).make({
     init: () => ({ version: 0, core: new Core() }),
     update: ($, message) =>
