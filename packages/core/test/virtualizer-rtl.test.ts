@@ -89,5 +89,5 @@ test("a find in page match in a right to left list lays its stand-in over the ro
   match.dispatchEvent(new Event("beforematch", { bubbles: true }))
   // The list can't center the second to last row, so it ends 50px from the left edge.
   expect(el.scrollLeft).toBe(-49700)
-  expect(match.style).toMatchObject({ left: "50px", width: "50px" })
+  expect(match.style).toMatchObject({ left: "50px", width: "1px" })
 })

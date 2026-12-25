@@ -349,9 +349,10 @@ function attachFindable(host: FindableHost, parent: HTMLElement) {
       position: "absolute",
       left: `${left}px`,
       top: `${box.top + scroller.clientTop - origin.top + (horizontal ? 0 : start)}px`,
-      width: `${horizontal ? size : scroller.clientWidth}px`,
-      height: `${horizontal ? scroller.clientHeight : size}px`,
+      width: "1px",
+      height: "1px",
       overflow: "hidden",
+      whiteSpace: "nowrap",
       opacity: "0",
       pointerEvents: "none",
     })
@@ -359,20 +360,31 @@ function attachFindable(host: FindableHost, parent: HTMLElement) {
     const settle = () => {
       holding = false
       matching = -1
-      // The browser's own scroll misses the page around the list, so the row brings itself into view.
-      const target =
-        host.elements.get(index) ?? host.slots.get(index)?.find(Boolean)?.el
-      target?.scrollIntoView({ block: "nearest", inline: "nearest" })
+      // The browser's own scroll misses the page around the list and where
+      // the match lies in the row, so the row brings it into view itself.
+      const own = host.slots.get(index)
       // With slots, the row takes the matched text itself, highlight and all.
-      if (host.slots.get(index)?.some(Boolean)) {
+      if (own?.some(Boolean)) {
+        // The stand-in is one pixel on one line, so the piece find in page
+        // scrolled into it is the one that matched.
+        const box = el.getBoundingClientRect()
+        const range = doc.createRange()
+        const part = texts[index]?.findIndex((node) => {
+          range.selectNodeContents(node)
+          const { left, right } = range.getBoundingClientRect()
+          return right > box.left && left < box.right
+        })
+        const slot = own[part ?? -1] ?? own.find(Boolean)
         adopt(index)
+        slot?.el.scrollIntoView({ block: "nearest", inline: "nearest" })
         if (parked === index) {
           releaseParked()
         }
         return sync()
       }
-      // Inside its row, the match stays where find in page continues from: the next match is after this row.
       const row = host.elements.get(index)
+      row?.scrollIntoView({ block: "nearest", inline: "nearest" })
+      // Inside its row, the match stays where find in page continues from: the next match is after this row.
       if (parked === index && row) {
         Object.assign(el.style, {
           left: "0",
