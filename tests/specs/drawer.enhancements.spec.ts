@@ -326,6 +326,40 @@ test.describe("pressing", { tag: "@enhancement" }, () => {
     expect(await list.evaluate((el) => el.scrollTop)).toBe(0)
     await page.mouse.up()
   })
+
+  test.describe("by touch", () => {
+    test.use({ hasTouch: true })
+
+    test("a tap on text in a tall focusable block leaves the area where it is", async ({
+      page,
+      open,
+      browserName,
+    }) => {
+      test.skip(
+        browserName !== "chromium",
+        "Real touch input goes through Chromium's DevTools protocol."
+      )
+      await open("drawer", { snap: "1", scroll: "", driver: "pointer" })
+      await openDrawer(page)
+      await waitForRest(page)
+      const list = page.getByRole("list", { name: "Activity" })
+      const point = await list.evaluate((el) => {
+        const block = el.querySelector("li")!
+        block.tabIndex = -1
+        block.style.height = "2000px"
+        const box = block.getBoundingClientRect()
+        return { x: box.left + box.width / 2, y: box.top + 10 }
+      })
+      await page.touchscreen.tap(point.x, point.y)
+      await list.evaluate(async () => {
+        for (let frame = 0; frame < 20; frame++) {
+          await new Promise(requestAnimationFrame)
+        }
+      })
+      await expect(list.locator("li").first()).toBeFocused()
+      expect(await list.evaluate((el) => el.scrollTop)).toBe(0)
+    })
+  })
 })
 
 test.describe("compositor", { tag: "@enhancement" }, () => {
