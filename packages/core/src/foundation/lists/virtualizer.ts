@@ -358,11 +358,15 @@ function createVirtualizer(options: VirtualizerOptions) {
     }
     layout()
     // A row above the top that changes size would move what's in view, so
-    // the scroller moves with it.
+    // the scroller moves with it. A measured row across the top grows at its
+    // end, below the top, like content opening inside it.
+    const start = (starts[index] ?? 0) + margin()
+    const measuredBefore = sizes.has(key)
     const above =
       !!scroller &&
-      (starts[index] ?? 0) + margin() < offset &&
-      !(landed && !sizes.has(key))
+      (measuredBefore
+        ? start + sizeOf(index) <= offset
+        : start < offset && !landed)
     const change = size - sizeOf(index)
     sizes.set(key, size)
     // Only the rows after this one move, so a measurement reads no keys.

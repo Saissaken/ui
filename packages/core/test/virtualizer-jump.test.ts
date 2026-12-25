@@ -142,6 +142,25 @@ test("a measured row above the fold that resizes after a jump moves the scroller
   expect(el.scrollTop).toBe(2550)
 })
 
+test("a measured row across the top edge that grows leaves the scroller where it is", () => {
+  const { rows, el, scrollTo } = setup()
+  scrollTo(2540)
+  const top = el.scrollTop
+  const across = rows
+    .items()
+    .find((item) => item.start < top && item.start + item.size > top)!
+  let height = 100
+  const row = document.createElement("div")
+  row.getBoundingClientRect = () => ({ height, width: 300 }) as DOMRect
+  cleanups.push(rows.measure(across.index, row))
+  height = 1000
+  cleanups.push(rows.measure(across.index, row))
+  expect(el.scrollTop).toBe(top)
+  expect(rows.items().find((item) => item.index === across.index)!.size).toBe(
+    1000
+  )
+})
+
 test("rows measured at a position restored before connect leave the scroller there", () => {
   const rows = createVirtualizer({ count: () => 1000, estimate: () => 64 })
   const el = scroller(() => rows.size())
