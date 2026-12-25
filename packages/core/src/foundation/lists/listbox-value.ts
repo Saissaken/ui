@@ -76,6 +76,7 @@ function createValueSelection(config: {
     itemToValue?: (value: unknown) => string
     itemToLabel?: (value: unknown) => string
     isItemEqualToValue?: (itemValue: unknown, value: unknown) => boolean
+    emptyItems?: unknown
   }
   listbox: Listbox
   toKey: (value: unknown) => string
@@ -105,6 +106,7 @@ function createValueSelection(config: {
   let learned = false
   let lastLabels: string[] = []
   let relabeled = 0
+  let lastEmptyItems = options().emptyItems
   // A restored value's slots still waiting for their items, which submit their saved keys meanwhile.
   let restoring: Restoring | undefined
   let stopWaiting: (() => void) | undefined
@@ -284,13 +286,15 @@ function createValueSelection(config: {
     })
   }
 
-  // A new `itemToLabel` can name the value differently, like a name fetched
-  // after the value, with no item to tell the parts. Read once the options
-  // are written, since the old value may be one the new mapper doesn't know.
+  // A new `itemToLabel` or `emptyItems` can name the value differently, like
+  // a name fetched after the value, with no item to tell the parts. Read once
+  // the options are written, since the old value may be one they don't know.
   function relabel() {
-    if (!options().itemToLabel) {
+    const { itemToLabel, emptyItems } = options()
+    if (!itemToLabel && emptyItems === lastEmptyItems) {
       return
     }
+    lastEmptyItems = emptyItems
     const before = lastLabels
     queueMicrotask(() => {
       if (labels() !== before) {

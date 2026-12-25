@@ -27,6 +27,7 @@ import type {
 import { orientationOf } from "../../foundation/focus/collection"
 import { bindPageLocale, pageLocale } from "../../foundation/text/locale"
 import { live } from "../../foundation/kernel/live"
+import { selects } from "../../foundation/kernel/selects"
 
 /**
  * Why a number input's value wants to change.
@@ -250,6 +251,28 @@ function dataAttrs(state: State) {
   }
 }
 
+const unreadByField = {
+  initial: [],
+  text: [],
+  min: [],
+  max: [],
+  step: [],
+  largeStep: [],
+  smallStep: [],
+  format: [],
+  locale: [],
+  pageLocale: [],
+  wheel: [],
+  name: [],
+  form: [],
+  controlId: [],
+  platform: [],
+  cursor: [],
+} satisfies Record<
+  Exclude<keyof State, keyof NumberInputState | "formDisabled">,
+  readonly never[]
+>
+
 const controlIdOf = (state: State, id: string) =>
   state.controlId ?? `${id}-control`
 
@@ -349,6 +372,7 @@ const numberInputPrimitive = /* @__PURE__ */ definePrimitive({
   api: numberInputApi,
   slots: (slot) => ({
     root: slot<{}, NumberInputState>({
+      selects: selects(unreadByField),
       state: fieldState,
       attrs: dataAttrs,
       bind: (el, { api, store }) => {
@@ -374,11 +398,22 @@ const numberInputPrimitive = /* @__PURE__ */ definePrimitive({
     // Holds the input and its buttons.
     group: slot<{}, NumberInputState>({
       role: "group",
+      selects: selects(unreadByField),
       state: fieldState,
       attrs: dataAttrs,
     }),
 
     control: slot<{}, NumberInputState>({
+      selects: selects({
+        initial: [],
+        max: [],
+        largeStep: [],
+        smallStep: [],
+        wheel: [],
+        name: [],
+        form: [],
+        cursor: [],
+      }),
       state: fieldState,
       attrs: (state, { id }) => ({
         type: "text",

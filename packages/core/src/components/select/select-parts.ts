@@ -191,6 +191,48 @@ const unreadByItems = {
   readonly never[]
 >
 
+// Items announce the labels the value shows through `labels` and `mounts`.
+const unreadByValue = {
+  open: [],
+  mounted: [],
+  initial: [],
+  highlighted: [],
+  trigger: [],
+  prepared: [],
+  listed: [],
+  labeled: [],
+  multiple: [],
+  disabled: [],
+  readOnly: [],
+  required: [],
+  name: [],
+  form: [],
+  autoComplete: [],
+  formDisabled: [],
+  icons: [],
+  query: [],
+  composingFrom: [],
+  searchable: [],
+  focusInList: [],
+  virtualFocus: [],
+  status: [],
+  settled: [],
+  presentation: [],
+  groupLabels: [],
+  listing: [],
+  payload: [],
+  titled: [],
+  named: [],
+  described: [],
+  modal: [],
+} satisfies Record<
+  Exclude<
+    keyof SelectState,
+    "value" | "labels" | "mounts" | "items" | "pageLocale" | "placeholder"
+  >,
+  readonly never[]
+>
+
 // Focus stays in the search field while there is one, unless a touch screen reader moved it into the list.
 const searching = (state: SelectState) => state.searchable && !state.focusInList
 
@@ -304,6 +346,7 @@ const selectSlots = (slot: SlotFactory<SelectState, SelectApi>) => ({
       getMoreLabel: "value",
       text: "boolean",
     },
+    selects: selects(unreadByValue),
     state: (state, { api, props }) => {
       const labels = api.internal.selection.labels()
       return {
