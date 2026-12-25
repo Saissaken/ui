@@ -225,7 +225,8 @@ function createTriggerMenuController() {
     ) => boolean
     /**
      * Opens the menu for `trigger`, typing it at the caret first unless a match for it is already
-     * there, and resolves once it closes. Resolves exactly once and never rejects.
+     * there, and resolves once it closes. Right after a word, a space goes before the trigger, and
+     * where it still couldn't match, nothing is typed. Resolves exactly once and never rejects.
      */
     open: (
       options?: TriggerMenuChangeOptions<TriggerMenuOpenChangeReason> & {
@@ -456,7 +457,7 @@ type TriggerMenuItemState = {
 type TriggerMenuEmptyState = {
   /** Whether items are loading. */
   loading: boolean
-  /** Whether no item matches. */
+  /** Whether no item matches. False while items load and after a load fails. */
   empty: boolean
   /** The text after the trigger. */
   query: string

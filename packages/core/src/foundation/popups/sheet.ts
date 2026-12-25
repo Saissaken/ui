@@ -428,6 +428,7 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
         ]
       : []),
     on(el, "pointerdown", notePress, { capture: true }),
+    on(el, "keydown", notePress, { capture: true }),
     on(el, "focusin", revealWhenStill),
   ]
 
@@ -503,19 +504,18 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
     target.focus({ preventScroll: true })
   }
 
-  // A mouse or pen press focuses what it lands on, and scrolling that into
-  // view would slide it out from under the release.
-  let pressed = false
-  function notePress(event: PointerEvent) {
-    if (event.pointerType === "mouse" || event.pointerType === "pen") {
-      pressed = true
-      setTimeout(() => (pressed = false))
-    }
+  // A press focuses what it lands on, and scrolling that into view would
+  // slide it out from under the pointer. A touch focuses after the release,
+  // so the press counts until a key is pressed.
+  let pressed: Node | null = null
+  function notePress(event: Event) {
+    pressed = event.type === "pointerdown" ? (event.target as Node) : null
   }
 
   let revealAtRest = false
-  function revealWhenStill() {
-    if (pressed) {
+  function revealWhenStill(event: FocusEvent) {
+    if (pressed && (event.target as Node).contains(pressed)) {
+      revealAtRest = false
       return
     }
     if (driver.isMoving()) {
