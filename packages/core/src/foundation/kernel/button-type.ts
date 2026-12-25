@@ -13,4 +13,12 @@ function takesButtonType(localName: string) {
   )
 }
 
-export { isButtonType, takesButtonType }
+/**
+ * Whether a `type` the part didn't write, like the author's `submit`, outranks
+ * the part's own. A part's `button` only keeps a button from submitting its form.
+ */
+function outranksPartType(type: unknown, partType: unknown) {
+  return partType === "button" && (type === "submit" || type === "reset")
+}
+
+export { isButtonType, outranksPartType, takesButtonType }

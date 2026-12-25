@@ -8,6 +8,7 @@ import {
   references,
   subscribe,
 } from "./part"
+import { outranksPartType } from "./button-type"
 import type { Attrs, Part } from "./primitive-types"
 
 // A copied element carries references to ids its original's parts made,
@@ -276,6 +277,9 @@ function writeFirst(el: HTMLElement, attrs: Attrs, channel: string) {
     ) {
       continue
     }
+    if (name === "type" && outranksPartType(current, value)) {
+      continue
+    }
     written.set(name, value)
     if (current !== null) {
       keepFound(el, channel, name, current)
@@ -385,6 +389,15 @@ function writeAgain(
     }
     for (const name of authors) {
       written.delete(name)
+    }
+  }
+  // Unlike a name, a `submit` another part wrote, like a button's, outranks it too.
+  const type = written.get("type")
+  if (type !== undefined) {
+    const current = el.getAttribute("type")
+    if (current !== previous?.get("type") && outranksPartType(current, type)) {
+      written.delete("type")
+      ;(authors ??= new Set()).add("type")
     }
   }
   // A reference outranks `aria-label`, so one to ids ui-sdk made gives way to the author's.

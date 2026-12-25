@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../src/popover"
 import { Rating } from "../src/rating"
 import { Select, SelectLabel, SelectTrigger, SelectValue } from "../src/select"
 import { Switch } from "../src/switch"
+import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip"
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 Element.prototype.getAnimations ??= () => []
@@ -208,4 +209,16 @@ test("a combobox input beside its trigger in a field is named by the label passe
   const input = view.querySelector("input")!
   expect(input.getAttribute("aria-label")).toBe("Search projects")
   expect(input.hasAttribute("aria-labelledby")).toBe(false)
+})
+
+test("a tooltip trigger keeps the submit type it's given, so it still submits its form", async () => {
+  const view = await render(
+    <form>
+      <Tooltip>
+        <TooltipTrigger type="submit">Save</TooltipTrigger>
+        <TooltipContent>Save the draft</TooltipContent>
+      </Tooltip>
+    </form>
+  )
+  expect(view.querySelector("button")!.getAttribute("type")).toBe("submit")
 })
