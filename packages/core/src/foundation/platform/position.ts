@@ -573,11 +573,11 @@ function position(
     } else if (anchoring) {
       nameAnchor(anchoring.anchor)
     }
-    // The first placement never animates: a popup coming into view has no
-    // place to move from, and a `left` or `top` transition would fly it in
-    // from the corner. Later moves, between anchors, animate.
+    // The first placement never animates, or a `left` or `top` transition
+    // would fly the popup in from the corner. Later moves animate. One reopened
+    // while it animates out keeps its transitions, so it eases back.
     const first = !placed
-    const settles = first && entering.has(el)
+    const settles = first && (entering.has(el) || isTransitioning(el))
     const transition = el.style.transition
     if (first && !settles) {
       el.style.transition = "none"
@@ -861,6 +861,10 @@ const leftoverStyles = [
 
 const arrowOf = (options: PositionOptions) =>
   typeof options.arrow === "function" ? options.arrow() : options.arrow
+
+// jsdom has no getAnimations.
+const isTransitioning = (el: HTMLElement) =>
+  !!el.getAnimations?.().some((animation) => "transitionProperty" in animation)
 
 const optionsKey = (options: PositionOptions) =>
   [
