@@ -586,6 +586,18 @@ test.describe("submenu with a pointer", () => {
     await expect(menuNamed(page, "Share")).toBeVisible()
   })
 
+  test("typing after hovering the submenu trigger searches the submenu", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "File" }).click()
+    await page.getByRole("menuitem", { name: "Share" }).hover()
+    await expect(menuNamed(page, "Share")).toBeVisible()
+    await page.keyboard.press("c")
+    await expect(
+      page.getByRole("menuitem", { name: "Copy link" })
+    ).toBeFocused()
+  })
+
   test("moving diagonally toward the submenu keeps it open", async ({
     page,
   }) => {
