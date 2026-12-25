@@ -76,6 +76,33 @@ describe("steps", () => {
     expect(snapToStep(98765432101.23, cents)).toBe(98765432101.23)
     expect(stepValue(98765432101.23, 1, cents)).toBe(98765432101.24)
   })
+
+  test("steps through decimals on a grid that starts off zero", () => {
+    const range = { min: 36, max: 40, step: 0.1 }
+    const stepsFrom = (value: number, direction: 1 | -1, count: number) => {
+      for (let index = 0; index < count; index++) {
+        value = stepBy(value, { direction, size: "step" }, range)
+      }
+      return value
+    }
+    expect(stepsFrom(36, 1, 4)).toBe(36.4)
+    expect(stepsFrom(36, 1, 40)).toBe(40)
+    expect(stepsFrom(37, -1, 4)).toBe(36.6)
+    expect(stepsFrom(37, -1, 10)).toBe(36)
+  })
+
+  test("reaches a decimal max on a grid that starts off zero", () => {
+    const range = { min: 88, max: 90.6, step: 0.1 }
+    expect(maxOnGrid(range)).toBe(90.6)
+    expect(stepBy(88, { bound: "max" }, range)).toBe(90.6)
+    expect(snapToStep(90.6, range)).toBe(90.6)
+  })
+
+  test("keeps the top of the grid within a large max", () => {
+    const range = { min: 77496, max: 2017983360.7879956, step: 0.001 }
+    expect(maxOnGrid(range)).toBe(2017983360.787)
+    expect(snapToStep(range.max, range)).toBe(2017983360.787)
+  })
 })
 
 describe("formatting", () => {

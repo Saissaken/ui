@@ -31,11 +31,16 @@ function roundTo(value: number, decimals: number) {
   return Number(value.toFixed(Math.min(decimals, 100)))
 }
 
-// A count of steps without floating point noise. Noise grows with magnitude,
-// so it's cut by significant digits: 123456788.99999999 is 123456789. Doubles
-// hold 15 digits exactly, so 98765432101.23 still counts its cents.
-function stepCount(distance: number, step: number) {
-  return Number((distance / step).toPrecision(15))
+// A count of steps without floating point noise. Storing `value` and `base`
+// adds noise in proportion to them, like 2.99999999999997 steps from 36 to
+// 36.3, and dividing adds noise cut at the 15 digits a double holds exactly.
+function stepCount(value: number, base: number, step: number) {
+  const count = (value - base) / step
+  const nearest = Math.round(count)
+  const noise = (2 * Number.EPSILON * (Math.abs(value) + Math.abs(base))) / step
+  return Math.abs(count - nearest) <= noise
+    ? nearest
+    : Number(count.toPrecision(15))
 }
 
 /**
@@ -65,8 +70,11 @@ function maxOnGrid(range: StepRange) {
     return range.max
   }
   const base = stepBase(range)
-  const steps = Math.floor(stepCount(range.max - base, range.step))
-  return roundTo(base + steps * range.step, precisionOf(range))
+  const steps = Math.floor(stepCount(range.max, base, range.step))
+  const top = roundTo(base + steps * range.step, precisionOf(range))
+  return top > range.max
+    ? roundTo(base + (steps - 1) * range.step, precisionOf(range))
+    : top
 }
 
 // A value on the step grid, rounded with `round`, like `Math.floor` for where a drag on a track starts; not bounded.
@@ -80,7 +88,7 @@ function onGrid(
   }
   const base = stepBase(range)
   return roundTo(
-    base + round(stepCount(value - base, range.step)) * range.step,
+    base + round(stepCount(value, base, range.step)) * range.step,
     precisionOf(range)
   )
 }
@@ -107,7 +115,7 @@ function stepValue(value: number, steps: number, range: StepRange) {
     return clamp(value + steps, range.min, range.max)
   }
   const base = stepBase(range)
-  const position = stepCount(value - base, range.step)
+  const position = stepCount(value, base, range.step)
   const onGrid = Number.isInteger(position)
   const from = onGrid
     ? position
