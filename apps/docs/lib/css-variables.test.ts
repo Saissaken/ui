@@ -337,6 +337,32 @@ test("Data Attributes has a section per part that has data attributes", async ()
   }
 })
 
+test("Data Attributes lists an instant tooltip, a toast's type and swipe, and a submenu trigger", async () => {
+  const listed = async (component: string, part: string) =>
+    (await dataAttributeTables(component, "react")).styled
+      .find((each) => each.slot === part)
+      ?.attributes.map((each) => each.attribute)
+  expect(await listed("tooltip", "content")).toContain("data-instant")
+  expect(await listed("toast", "root")).toEqual(
+    expect.arrayContaining([
+      "data-type",
+      "data-front",
+      "data-swiping",
+      "data-swipe-direction",
+    ])
+  )
+  expect(await listed("toast", "action")).toEqual(["data-pending"])
+  expect(await listed("menu", "sub-trigger")).toEqual(
+    expect.arrayContaining([
+      "data-open",
+      "data-closed",
+      "data-disabled",
+      "data-highlighted",
+      "data-has-icon",
+    ])
+  )
+})
+
 test("a part section's anchor doesn't take the API Reference entry's", () => {
   for (const { page, source } of pages) {
     for (const { id } of [
