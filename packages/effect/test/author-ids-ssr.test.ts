@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { expect, test } from "vitest"
 import { Dialog } from "../src/dialog"
 import { Field } from "../src/field"
+import { PasswordInput } from "../src/password-input"
 import { Popover } from "../src/popover"
 import { contents } from "../src/primitive"
 import { Tabs } from "../src/tabs"
@@ -149,4 +150,23 @@ test("a label after its control points at the id passed to the control", async (
     )
   )
   expect(attribute(html, "<label", "for")).toBe("email")
+})
+
+test("a password field's toggle controls the id passed to its control", async () => {
+  const html = await renderToString(
+    page((h) =>
+      PasswordInput(h, {
+        props: {},
+        view: (password) =>
+          password
+            .root(h.div)
+            .children(
+              password.control(h.input).attr("id", "my-password"),
+              password.toggle(h.button).attr("aria-label", "Show password")
+            ),
+      })
+    )
+  )
+  expect(html).toContain('id="my-password"')
+  expect(html).toContain('aria-controls="my-password"')
 })

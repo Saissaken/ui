@@ -105,7 +105,7 @@ export { Example }
 
 Pass `signal` to `fetch` so a newer search can cancel the request. The Subscription cancels the load when the component unmounts. `filter: false` leaves matching and ordering to the server.
 
-Use the `status` and `empty` parts to show loading, error, and empty messages, as in the demo. The same pattern works with Select, Autocomplete, and Command.
+Use the `status` and `empty` parts to show loading, error, and empty messages, as in the demo. The `empty` part shows only once a load has finished with nothing to show. The same pattern works with Select, Autocomplete, and Command.
 
 ## Choose When to Load
 
