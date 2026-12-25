@@ -761,6 +761,21 @@ test.describe("positioning", () => {
       .toBe(8)
   })
 
+  test("the popover stays where it was when its trigger is removed", async ({
+    page,
+    open,
+  }) => {
+    await open("popover", { removable: "" })
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    const { x, y } = (await dialog(page).boundingBox())!
+    await page.getByRole("button", { name: "Remove trigger" }).click()
+    await expect(trigger(page)).toHaveCount(0)
+    await expect
+      .poll(async () => (await dialog(page).boundingBox())!)
+      .toMatchObject({ x, y })
+  })
+
   test("the popover exposes the space it has as CSS variables", async ({
     page,
   }) => {

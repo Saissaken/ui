@@ -520,20 +520,18 @@ function position(
     const resolved = resolve(options)
     const arrowPadding = Number(options.arrowPadding ?? 6)
     const anchor = anchorOf()
-    if (!anchor) {
-      return false
-    }
-    const node = "nodeType" in anchor ? (anchor as HTMLElement) : undefined
+    const node =
+      anchor && "nodeType" in anchor ? (anchor as HTMLElement) : undefined
     const shown = node && renderedRect(node)
     // An anchor that left the page or stopped rendering has no place to
     // follow, so a placed popup stays where it was rather than jumping to a corner.
-    if (node && placed && (!node.isConnected || !shown)) {
+    if (!anchor || (node && placed && (!node.isConnected || !shown))) {
       if (anchoring) {
         unanchor(anchoredAt)
       }
       // Only an anchor seen rendering, since jsdom renders nothing, and once
       // each time it hides, so a close that was canceled isn't asked again.
-      if (node.isConnected && renderedAnchor === node) {
+      if (node?.isConnected && renderedAnchor === node) {
         renderedAnchor = undefined
         onAnchorHidden?.()
       }
