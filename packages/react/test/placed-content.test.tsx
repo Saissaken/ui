@@ -2,7 +2,13 @@
 import * as React from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { flushSync } from "react-dom"
-import { afterEach, expect, test } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
+import {
+  NotPlaced,
+  Placed,
+  usePlaceContent,
+  usePlacedContent,
+} from "../src/children"
 import { Select, SelectContent, SelectTrigger } from "../src/select"
 
 ;(
@@ -154,4 +160,41 @@ test("content inside a component of the app's own that mounts as the root opens 
   expect(
     document.querySelector('[data-slot="select-trigger"]')!.ariaExpanded
   ).toBe("false")
+})
+
+test("the root's own content doesn't render again while content inside a component of the app's own is placed", async () => {
+  let placing: ReturnType<typeof usePlacedContent>[0] | undefined
+  let tick = () => {}
+  function Content() {
+    usePlaceContent()
+    return null
+  }
+  function StyledContent() {
+    return <Content />
+  }
+  function Root() {
+    const [, setCount] = React.useState(0)
+    tick = () => setCount((count) => count + 1)
+    const [place, own] = usePlacedContent(true)
+    placing = place
+    return (
+      <>
+        <Placed value={place}>
+          <StyledContent />
+        </Placed>
+        <NotPlaced own={own}>
+          <Content />
+        </NotPlaced>
+      </>
+    )
+  }
+  root = createRoot(host())
+  await React.act(async () => root!.render(<Root />))
+  const placed = vi.spyOn(placing!, "placed")
+  const showed = vi.spyOn(placing!, "showed")
+  for (let count = 0; count < 3; count++) {
+    await React.act(async () => tick())
+  }
+  expect(placed).not.toHaveBeenCalled()
+  expect(showed).not.toHaveBeenCalled()
 })

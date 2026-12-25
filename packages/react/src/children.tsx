@@ -56,6 +56,7 @@ function createPlacing(rerender: () => void) {
     showed(value: boolean) {
       own = value
     },
+    showsOnlyPlaced: () => mounted.size > 0 && !own,
     // After a commit, an own part out of step renders again.
     settle(wants: boolean) {
       wanted = wants
@@ -111,18 +112,23 @@ function usePlaceContent() {
  * counting it as placed. It goes after the root's children, which have
  * rendered by then.
  */
-function NotPlaced({
-  own,
-  children,
-}: {
-  own: { placing: Placing; version: number }
-  children: React.ReactNode
-}) {
-  const { placing } = own
-  const placed = placing.placed()
-  React.useLayoutEffect(() => placing.showed(!placed))
-  return placed ? null : <Placed value={null}>{children}</Placed>
-}
+const NotPlaced = React.memo(
+  function NotPlaced({
+    own,
+    children,
+  }: {
+    own: { placing: Placing; version: number }
+    children: React.ReactNode
+  }) {
+    const { placing } = own
+    const placed = placing.placed()
+    React.useLayoutEffect(() => placing.showed(!placed), [placing, placed])
+    return placed ? null : <Placed value={null}>{children}</Placed>
+  },
+  // Once a placed part is mounted and the own part shows nothing, it renders
+  // nothing whatever its props, so the root's renders skip it.
+  (_, next) => next.own.placing.showsOnlyPlaced()
+)
 
 const notLabelKey = Symbol.for("ui-sdk.not-label")
 
