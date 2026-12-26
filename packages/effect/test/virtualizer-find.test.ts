@@ -8,6 +8,7 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest"
 
 beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {}
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect()
   Object.defineProperty(HTMLElement.prototype, "onbeforematch", {
     value: null,
     writable: true,
