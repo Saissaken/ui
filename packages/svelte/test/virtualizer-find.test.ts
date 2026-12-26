@@ -7,6 +7,7 @@ import App from "./apps/virtualizer-find-app.svelte"
 
 beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {}
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect()
   Object.defineProperty(HTMLElement.prototype, "onbeforematch", {
     value: null,
     writable: true,

@@ -8,7 +8,7 @@ import { createScrollSnapDriver } from "../src/foundation/popups/sheet-scroll-sn
 
 const animations: { onfinish: (() => void) | null }[] = []
 Element.prototype.animate = function () {
-  const animation = { onfinish: null, startTime: 0, cancel() {} }
+  const animation = { onfinish: null, startTime: 0, cancel() {}, pause() {} }
   animations.push(animation)
   return animation as never
 }
@@ -30,7 +30,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup() {
+function setup(animate = false) {
   const host = document.createElement("div")
   const sheet = document.createElement("div")
   host.append(sheet)
@@ -63,7 +63,7 @@ function setup() {
     onMotion: none,
     onMotionStart: none,
   })
-  driver.open("full", false)
+  driver.open("full", animate)
   return { host, seen }
 }
 
@@ -86,6 +86,16 @@ test("a scroll from code that hides the sheet springs it back where it rested", 
   expect(animations).toHaveLength(1)
   animations[0].onfinish?.()
   expect(seen.rests.at(-1)).toBe("full")
+  expect(host.scrollTop).toBe(520)
+})
+
+test("a scroll from code while the sheet opens, like iOS Safari's when the keyboard leaves, is put back", () => {
+  const { host, seen } = setup(true)
+  host.scrollTop = 0
+  host.dispatchEvent(new Event("scroll"))
+  expect(host.scrollTop).toBe(520)
+  animations[0].onfinish?.()
+  expect(seen.rests).toEqual(["full"])
   expect(host.scrollTop).toBe(520)
 })
 

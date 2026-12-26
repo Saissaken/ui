@@ -5,6 +5,7 @@ import { createVirtualizer } from "../src/index"
 // jsdom has no find in page: stand in for it.
 beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {}
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect()
   Object.defineProperty(HTMLElement.prototype, "onbeforematch", {
     value: null,
     writable: true,
@@ -181,7 +182,7 @@ describe("findable rows", () => {
       position: "absolute",
       opacity: "0",
       top: "40px",
-      height: "20px",
+      height: "1px",
     })
     await frame()
     expect(match.parentElement).toBe(shown.get(500))
@@ -359,6 +360,32 @@ describe("findableText slots", () => {
     await frame()
     expect(shown.get(500)!.slots[0].firstChild).toBe(matchedText)
     expect(match.isConnected).toBe(false)
+  })
+
+  test("a match far along a wide row scrolls the piece that matched into view", async () => {
+    const { el, shown } = await slottedList()
+    // Find in page scrolled "needle" into the stand-in, which jsdom puts at 0.
+    const rect = vi
+      .spyOn(Range.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Range) {
+        const matched = this.startContainer.textContent === "needle"
+        return new DOMRect(matched ? -5 : -100, 0, 10, 20)
+      })
+    cleanups.push(() => rect.mockRestore())
+    const match = standIns(el).find(
+      (node) => node.textContent === "Row 500 needle"
+    )!
+    match.dispatchEvent(new Event("beforematch", { bubbles: true }))
+    const [number, word] = shown.get(500)!.slots
+    const scrolls = [number, word].map((slot) =>
+      vi.spyOn(slot, "scrollIntoView")
+    )
+    await frame()
+    expect(scrolls[0]).not.toHaveBeenCalled()
+    expect(scrolls[1]).toHaveBeenCalledWith({
+      block: "nearest",
+      inline: "nearest",
+    })
   })
 
   test("a ref that runs again with the same element keeps its text where it is", async () => {

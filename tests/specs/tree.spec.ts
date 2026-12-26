@@ -457,4 +457,30 @@ test.describe("web.css", () => {
     expect(mixed.mark).toBeTruthy()
     expect(mixed.mark).not.toBe(on.mark)
   })
+
+  test("the indicator turns its built-in chevron, never an svg of its own", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    const svg = '<svg viewBox="0 0 12 12"><path d="M1 1L5 5L1 9"/></svg>'
+    await page.setContent(`
+      <span data-slot="tree-indicator" id="closed"></span>
+      <span data-slot="tree-indicator" id="open" data-expanded></span>
+      <span data-slot="tree-indicator" id="custom">${svg}</span>
+      <span data-slot="tree-indicator" id="custom-open" data-expanded>${svg}</span>
+      <div dir="rtl"><span data-slot="tree-indicator" id="rtl"></span></div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const turn = (id: string) =>
+      page.locator(`#${id}`).evaluate((el) => ({
+        part: getComputedStyle(el).rotate,
+        chevron: getComputedStyle(el, "::before").rotate,
+      }))
+    expect(await turn("closed")).toEqual({ part: "none", chevron: "-90deg" })
+    expect(await turn("open")).toEqual({ part: "none", chevron: "none" })
+    expect(await turn("rtl")).toEqual({ part: "none", chevron: "90deg" })
+    expect((await turn("custom")).part).toBe("none")
+    expect((await turn("custom-open")).part).toBe("none")
+  })
 })

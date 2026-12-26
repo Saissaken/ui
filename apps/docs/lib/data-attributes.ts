@@ -225,6 +225,20 @@ const DIALOG_DESCRIPTIONS: Record<string, Description> = {
   },
 }
 
+// A toaster drops toasts raised where there's no document, as on the server.
+function withDocument(raise: () => void) {
+  const global = globalThis as { document?: object }
+  const lent = !global.document
+  global.document ??= {}
+  try {
+    raise()
+  } finally {
+    if (lent) {
+      delete global.document
+    }
+  }
+}
+
 // A file for the file input's samples.
 const docsFile = new File([""], "photo.png")
 
@@ -241,8 +255,12 @@ const components: Record<
     interactive: { file: string; slot: string }[]
     descriptions: Record<string, Description>
     // Parts whose names don't follow <Component><Slot>, like Checkbox for the
-    // checkbox root. `slot` is the data-slot, when the primitive's name differs.
-    parts?: Record<string, { react: string; web: string; slot?: string }>
+    // checkbox root. `slot` is the data-slot, when the primitive's name differs,
+    // and `from` the primitive's slot, when the part renders another's.
+    parts?: Record<
+      string,
+      { react: string; web: string; slot?: string; from?: string }
+    >
     // Attributes a slot writes only in states the samples can't reach, like
     // data-highlighted while an item has the highlight, per slot.
     extra?: Record<string, string[]>
@@ -278,13 +296,14 @@ const components: Record<
         ]
       }),
     samples: {
-      trigger: [{}],
+      trigger: [{}, { disabled: true }],
       "context-trigger": [{ id: "c" }, { id: "d", disabled: true }],
       content: [{}],
       item: [{ id: "a" }, { id: "b", disabled: true }],
       "checkbox-item": [
         { value: "a", defaultChecked: true },
         { value: "b", defaultChecked: false },
+        { value: "c", disabled: true },
       ],
       "item-indicator": [
         { id: "i", item: "checkbox-item", itemKey: "a", keepMounted: true },
@@ -294,11 +313,13 @@ const components: Record<
       "radio-item": [
         { group: "g", value: "a" },
         { group: "g", value: "b" },
+        { group: "g", value: "c", disabled: true },
       ],
       group: [{ id: "g" }],
       "group-label": [{ group: "g" }],
       separator: [{}],
       shortcut: [{}],
+      "sub-trigger": [{}, { disabled: true }],
       "item-icon": [{ id: "i", mirror: true }],
       arrow: [{}],
     },
@@ -309,9 +330,19 @@ const components: Record<
       { file: "menu/menu-api.ts", slot: "item" },
       { file: "menu/menu-api.ts", slot: "checkbox-item" },
       { file: "menu/menu-api.ts", slot: "radio-item" },
+      { file: "menu/menu-api.ts", slot: "sub-trigger" },
     ],
+    parts: {
+      "sub-trigger": {
+        react: "MenuSubTrigger",
+        web: "<ui-menu-sub-trigger>",
+        slot: "menu-trigger",
+        from: "trigger",
+      },
+    },
     extra: {
       item: ["data-has-icon"],
+      "sub-trigger": ["data-has-icon"],
       content: ["data-has-icons"],
       "context-trigger": ["data-open"],
       arrow: arrowAttributes,
@@ -350,6 +381,10 @@ const components: Record<
       },
       "context-trigger:data-closed": {
         text: "Present on an area while the menu isn't open from it.",
+      },
+      "sub-trigger:data-open": { text: "Present while its submenu is open." },
+      "sub-trigger:data-closed": {
+        text: "Present while its submenu is closed.",
       },
       "data-checked": {
         text: "Present on checked checkbox items, and on the radio item that's its group's value.",
@@ -2655,12 +2690,14 @@ const components: Record<
     instances: () =>
       [false, true].map((expanded) => {
         const toaster = createToaster({ overlays: createOverlays() })
-        toaster("Saved", {
-          id: "a",
-          duration: Infinity,
-          action: { label: "Undo", onAction: () => new Promise(() => {}) },
+        withDocument(() => {
+          toaster("Saved", {
+            id: "a",
+            duration: Infinity,
+            action: { label: "Undo", onAction: () => new Promise(() => {}) },
+          })
+          toaster.error("Failed", { id: "b", duration: Infinity })
         })
-        toaster.error("Failed", { id: "b", duration: Infinity })
         const region = withFeatures(
           toastRegion({ id: "docs", toaster, expanded }),
           [toastProgress]
@@ -2679,7 +2716,7 @@ const components: Record<
       progress: [{ id: "a" }],
     },
     interactive: [
-      { file: "toast/toast.ts", slot: "root" },
+      { file: "toast/toast-api.ts", slot: "root" },
       { file: "motion/presence.ts", slot: "root" },
       { file: "platform/keyboard.ts", slot: "region" },
     ],
@@ -2904,9 +2941,12 @@ const components: Record<
       { file: "motion/presence.ts", slot: "content" },
       { file: "platform/position.ts", slot: "content" },
     ],
-    extra: { arrow: arrowAttributes },
+    extra: { content: ["data-instant"], arrow: arrowAttributes },
     descriptions: {
       "data-open": { text: "Present while the tooltip is open." },
+      "data-instant": {
+        text: "Present when the tooltip opened at once, because another one was open a moment ago. Skip the transition with it.",
+      },
       "data-closed": {
         text: "Present while the tooltip is closed, including while it animates out.",
       },
@@ -3179,7 +3219,13 @@ const components: Record<
 }
 
 async function collect(component: string) {
-  const { instances, samples, interactive, extra = {} } = components[component]
+  const {
+    instances,
+    samples,
+    interactive,
+    extra = {},
+    parts = {},
+  } = components[component]
   const found = new Map<string, Map<string, Set<string>>>()
   const add = (slot: string, name: string, value: string) => {
     const attrs = found.get(slot) ?? new Map<string, Set<string>>()
@@ -3192,7 +3238,7 @@ async function collect(component: string) {
     for (const [slot, propsList] of Object.entries(samples)) {
       for (const props of propsList) {
         for (const [name, value] of Object.entries(
-          partAttrs(instance.part(slot, props))
+          partAttrs(instance.part(parts[slot]?.from ?? slot, props))
         )) {
           if (
             name.startsWith("data-") &&

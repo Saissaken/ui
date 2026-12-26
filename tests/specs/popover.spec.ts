@@ -761,6 +761,21 @@ test.describe("positioning", () => {
       .toBe(8)
   })
 
+  test("the popover stays where it was when its trigger is removed", async ({
+    page,
+    open,
+  }) => {
+    await open("popover", { removable: "" })
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    const { x, y } = (await dialog(page).boundingBox())!
+    await page.getByRole("button", { name: "Remove trigger" }).click()
+    await expect(trigger(page)).toHaveCount(0)
+    await expect
+      .poll(async () => (await dialog(page).boundingBox())!)
+      .toMatchObject({ x, y })
+  })
+
   test("the popover exposes the space it has as CSS variables", async ({
     page,
   }) => {
@@ -1041,6 +1056,35 @@ test.describe("animation", () => {
     await expect(dialog(page)).toHaveAttribute("data-open", "")
     await expect(dialog(page)).not.toHaveAttribute("data-closed")
     await expect(dialog(page)).not.toHaveAttribute("data-ending-style")
+  })
+
+  test("a popover reopened while it transitions out eases back from where it was", async ({
+    page,
+    open,
+    fixtureOptions,
+  }) => {
+    test.skip(
+      isSheet(fixtureOptions),
+      "A sheet slides in, with no starting style to fade from."
+    )
+    await open("popover", { animate: "" })
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await transitionedIn(dialog(page))
+    await slowTransitions(page)
+    await trigger(page).click()
+    const exiting = page.locator('[role="dialog"][data-ending-style]')
+    await expect.poll(() => opacityOf(exiting)).toBeLessThan(0.95)
+    const button = await trigger(page).elementHandle()
+    const { before, after } = await exiting.evaluate(async (el, button) => {
+      const opacity = () => Number(getComputedStyle(el).opacity)
+      const before = opacity()
+      button.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return { before, after: opacity() }
+    }, button)
+    expect(after).toBeGreaterThan(before - 0.05)
   })
 
   test("a popover closed without animation reports closed", async ({

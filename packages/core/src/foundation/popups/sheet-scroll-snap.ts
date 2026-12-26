@@ -61,6 +61,7 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
   let flip: {
     animation: Animation
     to: number
+    scrollTop: number
     extentAt: (elapsed: number) => number
     startTime: number
     isFade: boolean
@@ -195,7 +196,13 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
   }
 
   function onScroll() {
-    if (flip || closing) {
+    // A browser can scroll the host while the sheet moves, like iOS Safari when
+    // the keyboard leaves during an open, which would leave it below the screen.
+    if (flip) {
+      host.scrollTop = flip.scrollTop
+      return
+    }
+    if (closing) {
       return
     }
     if (touching || gesture) {
@@ -384,7 +391,8 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
     const isFade = reduced && Math.min(from, target) <= -toolbarBleed
     const shown = isFade ? Math.max(from, target) : target
     const scrolled = Math.max(extentAtTop, shown)
-    host.scrollTop = scrolled - extentAtTop
+    const scrollTop = scrolled - extentAtTop
+    host.scrollTop = scrollTop
     const motion = reduced
       ? reducedMotionSettle(from, target, isFade)
       : springMotion(from, target)
@@ -407,6 +415,7 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
     flip = {
       animation,
       to: target,
+      scrollTop,
       extentAt: isFade ? () => shown : motion.extentAt,
       startTime,
       isFade,

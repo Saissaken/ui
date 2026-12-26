@@ -520,20 +520,18 @@ function position(
     const resolved = resolve(options)
     const arrowPadding = Number(options.arrowPadding ?? 6)
     const anchor = anchorOf()
-    if (!anchor) {
-      return false
-    }
-    const node = "nodeType" in anchor ? (anchor as HTMLElement) : undefined
+    const node =
+      anchor && "nodeType" in anchor ? (anchor as HTMLElement) : undefined
     const shown = node && renderedRect(node)
     // An anchor that left the page or stopped rendering has no place to
     // follow, so a placed popup stays where it was rather than jumping to a corner.
-    if (node && placed && (!node.isConnected || !shown)) {
+    if (!anchor || (node && placed && (!node.isConnected || !shown))) {
       if (anchoring) {
         unanchor(anchoredAt)
       }
       // Only an anchor seen rendering, since jsdom renders nothing, and once
       // each time it hides, so a close that was canceled isn't asked again.
-      if (node.isConnected && renderedAnchor === node) {
+      if (node?.isConnected && renderedAnchor === node) {
         renderedAnchor = undefined
         onAnchorHidden?.()
       }
@@ -573,11 +571,11 @@ function position(
     } else if (anchoring) {
       nameAnchor(anchoring.anchor)
     }
-    // The first placement never animates: a popup coming into view has no
-    // place to move from, and a `left` or `top` transition would fly it in
-    // from the corner. Later moves, between anchors, animate.
+    // The first placement never animates, or a `left` or `top` transition
+    // would fly the popup in from the corner. Later moves animate. One reopened
+    // while it animates out keeps its transitions, so it eases back.
     const first = !placed
-    const settles = first && entering.has(el)
+    const settles = first && (entering.has(el) || isTransitioning(el))
     const transition = el.style.transition
     if (first && !settles) {
       el.style.transition = "none"
@@ -861,6 +859,10 @@ const leftoverStyles = [
 
 const arrowOf = (options: PositionOptions) =>
   typeof options.arrow === "function" ? options.arrow() : options.arrow
+
+// jsdom has no getAnimations.
+const isTransitioning = (el: HTMLElement) =>
+  !!el.getAnimations?.().some((animation) => "transitionProperty" in animation)
 
 const optionsKey = (options: PositionOptions) =>
   [

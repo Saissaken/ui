@@ -35,6 +35,7 @@ import {
 } from "../kernel/modality"
 import { isAfter } from "../kernel/order"
 import { isHandingOver } from "../kernel/primitive"
+import { whenConnected } from "../platform/connected"
 import { isBrowser } from "../platform/env"
 import {
   afterPaint,
@@ -1976,12 +1977,12 @@ function createPopupLayer<
   }
 
   return {
-    // Call from the content slot's `bind`. Content kept mounted binds while
-    // closed and shows when the popup opens. Vue sets refs on a client-only
-    // mount before the app is in the document, and a disconnected popup can't
-    // be shown, so it waits for that.
+    // Call from the content slot's `bind`. A disconnected popup can't be
+    // shown, so content bound before it's in the page, like Vue's refs on a
+    // client-only mount or Solid's `render` into a detached node, waits.
     bind(el: HTMLElement, config: AttachConfig = {}) {
       let cancelled = false
+      let stopWaiting: (() => void) | undefined
       const unregister = registerPopupElement(el)
       const start = () => {
         bound = { el, config }
@@ -1997,13 +1998,14 @@ function createPopupLayer<
         start()
       } else {
         queueMicrotask(() => {
-          if (!cancelled && el.isConnected) {
-            start()
+          if (!cancelled) {
+            stopWaiting = whenConnected(el, start)
           }
         })
       }
       return () => {
         cancelled = true
+        stopWaiting?.()
         // Read while the content's props are still there, for a return after it's gone.
         const setting = options.finalFocus?.() ?? "trigger"
         unregister()

@@ -4,7 +4,7 @@
 // calls.
 import { afterBind } from "./after-bind"
 import { buttonKeydown, buttonKeyup } from "./button-keys"
-import { isButtonType, takesButtonType } from "./button-type"
+import { isButtonType, outranksPartType, takesButtonType } from "./button-type"
 import { checkFocus, checkRole, dev, warn } from "#dev"
 import { enforceHidden, styleRoot } from "../platform/style"
 import { isComposing, on } from "./events"
@@ -427,6 +427,13 @@ function yieldToAuthor(
     if (attrs[name] !== undefined && authorOwned.has(name) && given(name)) {
       ;(result ??= { ...attrs })[name] = undefined
     }
+  }
+  if (
+    attrs.type === "button" &&
+    given("type") &&
+    (!valueOf || outranksPartType(valueOf("type"), attrs.type))
+  ) {
+    ;(result ??= { ...attrs }).type = undefined
   }
   // A reference outranks `aria-label`, so one to ids ui-sdk made gives way to the author's.
   if (

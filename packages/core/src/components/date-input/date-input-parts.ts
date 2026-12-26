@@ -8,7 +8,11 @@ import {
   type DateInputApi,
   type State,
 } from "./date-input-api"
-import type { DateInputSegmentData, EditableType } from "./date-input-model"
+import type {
+  DateInputSegmentData,
+  DateInputSegmentType,
+  EditableType,
+} from "./date-input-model"
 import {
   bindInternals,
   bindSegmentSubmit,
@@ -19,6 +23,7 @@ import {
   valueMissingMessage,
 } from "../../foundation/forms/form"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
+import { selects } from "../../foundation/kernel/selects"
 
 /**
  * What `render` functions and state-based class names of the root receive.
@@ -76,6 +81,18 @@ const currentSegment = (state: State, props: Partial<DateInputSegmentProps>) =>
   (props.segment && segmentFor(state, props.segment.key)) ??
   props.segment ??
   empty
+
+// A day's range depends on the month and year.
+const fieldsShownBy: Record<DateInputSegmentType, readonly EditableType[]> = {
+  literal: [],
+  year: ["year"],
+  month: ["month"],
+  day: ["day", "month", "year"],
+  hour: ["hour"],
+  minute: ["minute"],
+  second: ["second"],
+  dayPeriod: ["dayPeriod"],
+}
 
 // English, like Date Picker's, for what the browser has no message of its own.
 const badInputMessage = (state: State) =>
@@ -167,6 +184,7 @@ const disabledAttrs = (state: State) => ({
 const dateInputSlots = (slot: SlotFactory<State, DateInputApi>) => ({
   root: slot<{}, DateInputState>({
     role: "group",
+    selects: selects({ initial: [], name: [], form: [] }),
     state: (state) => ({
       value: state.value,
       segments: segmentsFor(state),
@@ -255,6 +273,23 @@ const dateInputSlots = (slot: SlotFactory<State, DateInputApi>) => ({
     role: (state, { props }) =>
       currentSegment(state, props).editable ? "spinbutton" : undefined,
     roles: ["spinbutton"],
+    selects: selects({
+      initial: [],
+      name: [],
+      fields: ({ props }) => fieldsShownBy[props.segment?.type ?? "literal"],
+      buffer: {
+        values: ({ props }) =>
+          props.segment?.editable ? [props.segment.type] : [],
+        moved(previous, next, notify) {
+          if (previous) {
+            notify(previous.type)
+          }
+          if (next) {
+            notify(next.type)
+          }
+        },
+      },
+    }),
     focus: (state, { props }) =>
       currentSegment(state, props).editable
         ? "native"
